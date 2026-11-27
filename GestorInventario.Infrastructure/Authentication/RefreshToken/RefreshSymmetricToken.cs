@@ -1,9 +1,7 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿
 using System.Text;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Application.Services.Authentication;
-using GestorInventario.Domain.Models;
-using GestorInventario.Infrastructure.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 
@@ -23,7 +21,7 @@ namespace GestorInventario.Infrastructure.Authentication.RefreshToken
             _logger = logger;
         }
 
-        protected override Task<SigningCredentials> GetSigningCredentialsAsync(Usuarios usuario)
+        protected override Task<SigningCredentials> GetSigningCredentialsAsync(TokenUserClaimsDto usuario)
         {
             var clave = _jwtTokenSettings.ObtenerClaveJWT();
 

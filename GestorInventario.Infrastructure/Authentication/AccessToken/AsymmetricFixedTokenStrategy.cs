@@ -1,7 +1,6 @@
 ﻿using System.Security.Cryptography;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Domain.Models;
-using GestorInventario.Infrastructure.Services;
 using Microsoft.IdentityModel.Tokens;
 
 namespace GestorInventario.Infrastructure.Authentication.AccessToken
@@ -11,7 +10,7 @@ namespace GestorInventario.Infrastructure.Authentication.AccessToken
         public AsymmetricFixedTokenStrategy(IJwtTokenSettings jwtTokenSettings)
             : base( jwtTokenSettings) { }
 
-        protected override Task<SigningCredentials> GetSigningCredentialsAsync(Usuarios usuario)
+        protected override Task<SigningCredentials> GetSigningCredentialsAsync(TokenUserClaimsDto usuario)
         {
             var privateKeyXml = _jwtTokenSettings.ObtenerClavePrivada();
 
@@ -24,7 +23,7 @@ namespace GestorInventario.Infrastructure.Authentication.AccessToken
             var credentials = new SigningCredentials(
                 new RsaSecurityKey(rsa.ExportParameters(true))
                 {
-                    KeyId = usuario.Id.ToString()
+                    KeyId = usuario.usuarioId.ToString()
                 },
                 SecurityAlgorithms.RsaSha256);
 

@@ -5,6 +5,6 @@ namespace GestorInventario.Application.Interfaces.Authentication
 {
     public interface ITokenService
     {
-        Task<LoginResponseDto> GenerarToken(Usuarios credencialesUsuario);
+        Task<LoginResponseDto> GenerarToken(int usuarioId);
     }
 }

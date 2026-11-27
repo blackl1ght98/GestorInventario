@@ -16,17 +16,23 @@ namespace GestorInventario.Infrastructure.Authentication.Login
             _policyExecutor = policyExecutor;
         }
 
-        public async Task<OperationResult<AuthSessionDetails>> AuthenticateAsync(LoginDto model)
+        public async Task<OperationResult<AuthResultDto>> AuthenticateAsync(LoginDto model)
         {
             var user = await _policyExecutor.ExecutePolicyAsync(() => _authService.Login(model.Email, model));
 
             if (!user.Success || user.Data == null)
             {
-                return OperationResult<AuthSessionDetails>.Fail(user.Message);
+                return OperationResult<AuthResultDto>.Fail(user.Message);
             }
 
-            // Retornamos un OK con los datos de sesión (MFA = false por defecto)
-            return OperationResult<AuthSessionDetails>.Ok( new AuthSessionDetails(user.Data),"Login exitoso");
+            var response = new AuthResultDto
+            {
+                Id = user.Data.Id,
+                RequiresMfa = false,
+                
+            };
+
+            return OperationResult<AuthResultDto>.Ok(response, "Login exitoso");
         }
     }
 }

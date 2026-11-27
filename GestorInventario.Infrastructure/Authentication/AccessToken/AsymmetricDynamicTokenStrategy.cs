@@ -1,8 +1,7 @@
 ﻿using System.Security.Cryptography;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Caching;
-using GestorInventario.Domain.Models;
-using GestorInventario.Infrastructure.Services;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 
@@ -22,7 +21,7 @@ namespace GestorInventario.Infrastructure.Authentication.AccessToken
            
         }
 
-        protected override async Task<SigningCredentials> GetSigningCredentialsAsync(Usuarios usuario)
+        protected override async Task<SigningCredentials> GetSigningCredentialsAsync(TokenUserClaimsDto usuario)
         {
             // Generación dinámica del par RSA
             using var rsa = RSA.Create(2048);
@@ -31,12 +30,12 @@ namespace GestorInventario.Infrastructure.Authentication.AccessToken
 
             // Guardamos la pública en caché de forma asíncrona
             await _cache.SetStringAsync(
-                $"{usuario.Id}PublicKey",
+                $"{usuario.usuarioId}PublicKey",
                 JsonConvert.SerializeObject(publicKey));
 
             // Devolvemos las credenciales con la clave privada
             return new SigningCredentials(
-                new RsaSecurityKey(privateKey) { KeyId = usuario.Id.ToString() },
+                new RsaSecurityKey(privateKey) { KeyId = usuario.usuarioId.ToString() },
                 SecurityAlgorithms.RsaSha256);
         }
 

@@ -23,21 +23,27 @@ namespace GestorInventario.Infrastructure.Authentication.Login
             _emailService = emailService;
         }
 
-        public async Task<OperationResult<AuthSessionDetails>> AuthenticateAsync(LoginDto model)
+        public async Task<OperationResult<AuthResultDto>> AuthenticateAsync(LoginDto model)
         {
             var user = await _policyExecutor.ExecutePolicyAsync(() => _authService.Login(model.Email, model));
 
             if (!user.Success || user.Data == null)
             {
-                return OperationResult<AuthSessionDetails>.Fail(user.Message);
+                return OperationResult<AuthResultDto>.Fail(user.Message);
             }
 
-            string mfaCode =RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            string mfaCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             await _cache.SetStringAsync($"MFA_{user.Data.Id}", mfaCode, TimeSpan.FromMinutes(5));
             await _emailService.SendMfaCodeEmail(user.Data.Email, mfaCode);
 
+            var response = new AuthResultDto
+            {
+                Id = user.Data.Id,
+                RequiresMfa = true
+            };
+
             // Retornamos un OK, pero indicamos que REQUIERE MFA 
-            return OperationResult<AuthSessionDetails>.Ok( new AuthSessionDetails(user.Data, true),"Código MFA enviado");
+            return OperationResult<AuthResultDto>.Ok(response, "Código MFA enviado");
         }
     }
 }

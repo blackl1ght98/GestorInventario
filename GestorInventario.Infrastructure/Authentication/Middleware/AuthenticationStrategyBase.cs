@@ -90,8 +90,8 @@ namespace GestorInventario.Infrastructure.Authentication.Middleware
                 return;
             }
 
-            var newAccessToken = await _tokenService.GenerarToken(user);
-            var newRefreshToken = await _refreshTokenService.GenerateTokenAsync(user);
+            var newAccessToken = await _tokenService.GenerarToken(user.Id);
+            var newRefreshToken = await _refreshTokenService.GenerateTokenAsync(user.Id);
             
             var minutos = _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos();
             var horas = _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras();

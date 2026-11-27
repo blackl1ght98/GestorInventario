@@ -15,10 +15,11 @@ namespace GestorInventario.Application.Services.Authentication
             _userRepository = userRepository;
         }
 
-        public async Task<OperationResult<AuthSessionDetails>> AuthenticateAsync(LoginDto credencialesUsuario)
+        public async Task<OperationResult<AuthResultDto>> AuthenticateAsync(LoginDto credencialesUsuario)
         {
             var user = await _userRepository.ExisteUsuarioConEmailAsync(credencialesUsuario.Email);
             return await _resolver.Resolve(user.IdRolNavigation.Nombre).AuthenticateAsync(credencialesUsuario);
+          
         }
     }
 }

@@ -1,6 +1,6 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Domain.Models;
 using Microsoft.IdentityModel.Tokens;
 
 namespace GestorInventario.Infrastructure.Authentication.RefreshToken
@@ -15,14 +15,11 @@ namespace GestorInventario.Infrastructure.Authentication.RefreshToken
             _jwtTokenSettings = jwtTokenSettings;
             
         }
-        protected abstract Task<SigningCredentials> GetSigningCredentialsAsync(Usuarios credencialesUsuario);
+        protected abstract Task<SigningCredentials> GetSigningCredentialsAsync(TokenUserClaimsDto credencialesUsuario);
 
-        public virtual async Task<string> GenerarTokenRefresco(Usuarios credencialesUsuario)
+        public virtual async Task<string> GenerarTokenRefresco(TokenUserClaimsDto credencialesUsuario)
         {
-            if (credencialesUsuario.IdRolNavigation is null)
-            {
-                throw new InvalidOperationException($"El usuario {credencialesUsuario.Id} no tiene un rol asignado.");
-            }
+          
 
             var credentials = await GetSigningCredentialsAsync(credencialesUsuario);
 

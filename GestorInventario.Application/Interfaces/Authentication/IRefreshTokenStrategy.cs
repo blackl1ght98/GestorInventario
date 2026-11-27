@@ -1,9 +1,11 @@
-﻿using GestorInventario.Domain.Models;
+﻿using GestorInventario.Application.DTOS.Auth;
+using GestorInventario.Application.DTOS.User;
+using GestorInventario.Domain.Models;
 
 namespace GestorInventario.Application.Interfaces.Authentication
 {
     public interface IRefreshTokenStrategy
     {
-        Task<string> GenerarTokenRefresco(Usuarios credencialesUsuario);
+        Task<string> GenerarTokenRefresco(TokenUserClaimsDto credencialesUsuario);
     }
 }

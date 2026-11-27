@@ -1,7 +1,6 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Domain.Models;
 using Microsoft.IdentityModel.Tokens;
 
 namespace GestorInventario.Infrastructure.Authentication.AccessToken
@@ -18,14 +17,11 @@ namespace GestorInventario.Infrastructure.Authentication.AccessToken
         }
 
         // Cada estrategia hija solo se encarga de proveer las credenciales de firma
-        protected abstract Task<SigningCredentials> GetSigningCredentialsAsync(Usuarios usuario);
+        protected abstract Task<SigningCredentials> GetSigningCredentialsAsync(TokenUserClaimsDto usuario);
 
-        public virtual async Task<LoginResponseDto> GenerateTokenAsync(Usuarios usuario)
+        public virtual async Task<LoginResponseDto> GenerateTokenAsync(TokenUserClaimsDto usuario)
         {
-            if (usuario.IdRolNavigation is null)
-            {
-                throw new InvalidOperationException($"El usuario {usuario.Id} no tiene un rol asignado.");
-            }
+           
 
             // Obtenemos las credenciales específicas de la estrategia (Symmetric, Asymmetric, etc.)
             var credentials = await GetSigningCredentialsAsync(usuario);
@@ -40,9 +36,9 @@ namespace GestorInventario.Infrastructure.Authentication.AccessToken
 
             return new LoginResponseDto
             {
-                Id = usuario.Id,
+                Id = usuario.usuarioId,
                 Token = new JwtSecurityTokenHandler().WriteToken(token),
-                Rol = usuario.IdRolNavigation.Nombre
+                Rol = usuario.nombreRol
             };
         }
         

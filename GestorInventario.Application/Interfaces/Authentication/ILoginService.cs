@@ -5,6 +5,6 @@ namespace GestorInventario.Application.Interfaces.Authentication
 {
     public interface ILoginService
     {
-        Task<OperationResult<AuthSessionDetails>> AuthenticateAsync(LoginDto credencialesUsuario);
+        Task<OperationResult<AuthResultDto>> AuthenticateAsync(LoginDto credencialesUsuario);
     }
 }

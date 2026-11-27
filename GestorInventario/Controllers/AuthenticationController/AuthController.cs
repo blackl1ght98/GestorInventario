@@ -83,7 +83,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 // 2. Si la estrategia indica es la que  requiere MFA....
                 if (result.Data.RequiresMfa)
                 {
-                    Response.Cookies.Append("mfa_pending", result.Data.User.Id.ToString(), new CookieOptions
+                    Response.Cookies.Append("mfa_pending", result.Data.Id.ToString(), new CookieOptions
                     {
                         HttpOnly = true,
                         Secure = true,
@@ -94,9 +94,9 @@ namespace GestorInventario.Controllers.AuthenticationController
                 }
 
                 // 3. Si NO requiere MFA, generamos tokens directamente
-                var tokenResponse = await _tokenService.GenerarToken(result.Data.User);
+                var tokenResponse = await _tokenService.GenerarToken(result.Data.Id);
                 SetAuthCookies(tokenResponse.Token, tokenResponse.RefreshToken);
-                var userId = result.Data.User.Id;
+                var userId = result.Data.Id;
                 var crearCarrito = await _carritoService.CrearCarritoUsuario(userId);
                 if (!crearCarrito.Success)
                 {
@@ -143,7 +143,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return View(); 
             }
 
-            var tokenResponse = await _tokenService.GenerarToken(result.Data);
+            var tokenResponse = await _tokenService.GenerarToken(result.Data.Id);
             SetAuthCookies(tokenResponse.Token, tokenResponse.RefreshToken);
             Response.Cookies.Delete("mfa_pending");
 

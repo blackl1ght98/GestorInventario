@@ -1,7 +1,6 @@
 ﻿using System.Text;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Domain.Models;
-using GestorInventario.Infrastructure.Services;
 using Microsoft.IdentityModel.Tokens;
 
 namespace GestorInventario.Infrastructure.Authentication.AccessToken
@@ -11,7 +10,7 @@ namespace GestorInventario.Infrastructure.Authentication.AccessToken
         public SymmetricTokenStrategy( IJwtTokenSettings claimsBuilder)
             : base( claimsBuilder) { }
 
-        protected override Task<SigningCredentials> GetSigningCredentialsAsync(Usuarios usuario)
+        protected override Task<SigningCredentials> GetSigningCredentialsAsync(TokenUserClaimsDto usuario)
         {
             var clave = _jwtTokenSettings.ObtenerClaveJWT();
 

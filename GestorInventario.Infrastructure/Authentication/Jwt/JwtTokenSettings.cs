@@ -2,6 +2,8 @@ using GestorInventario.Domain.Models;
 using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using GestorInventario.Application.DTOS.Auth;
+using GestorInventario.Application.DTOS.User;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Infrastructure.Configuration;
 
@@ -24,19 +26,15 @@ namespace GestorInventario.Infrastructure.Authentication.Jwt
             _environmentConfig = new EnvironmentConfig(configuration);
         }
 
-        public IReadOnlyList<Claim> CrearClaims(Usuarios usuario)
+        public IReadOnlyList<Claim> CrearClaims(TokenUserClaimsDto usuario)
         {
-            if (usuario.IdRolNavigation is null)
-            {
-                throw new InvalidOperationException(
-                    $"El usuario {usuario.Id} no tiene un rol asignado. No se puede generar token.");
-            }
+          
 
             return new[]
             {
-              new Claim(ClaimTypes.Email, usuario.Email),
-              new Claim(ClaimTypes.Role, usuario.IdRolNavigation.Nombre),
-              new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString())
+              new Claim(ClaimTypes.Email, usuario.userEmail),
+              new Claim(ClaimTypes.Role, usuario.nombreRol),
+              new Claim(ClaimTypes.NameIdentifier, usuario.usuarioId.ToString())
             };
         }
 
