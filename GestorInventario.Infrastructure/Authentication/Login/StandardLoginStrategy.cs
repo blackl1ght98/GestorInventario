@@ -20,14 +20,14 @@ namespace GestorInventario.Infrastructure.Authentication.Login
         {
             var user = await _policyExecutor.ExecutePolicyAsync(() => _authService.Login(model.Email, model));
 
-            if (!user.Success || user.Data == null)
+            if (!user.Success )
             {
                 return OperationResult<AuthResultDto>.Fail(user.Message);
             }
 
             var response = new AuthResultDto
             {
-                Id = user.Data.Id,
+                Id = user.Data.usuarioId,
                 RequiresMfa = false,
                 
             };

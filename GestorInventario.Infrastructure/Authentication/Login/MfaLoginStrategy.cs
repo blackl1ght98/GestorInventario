@@ -27,18 +27,18 @@ namespace GestorInventario.Infrastructure.Authentication.Login
         {
             var user = await _policyExecutor.ExecutePolicyAsync(() => _authService.Login(model.Email, model));
 
-            if (!user.Success || user.Data == null)
+            if (!user.Success )
             {
                 return OperationResult<AuthResultDto>.Fail(user.Message);
             }
 
             string mfaCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            await _cache.SetStringAsync($"MFA_{user.Data.Id}", mfaCode, TimeSpan.FromMinutes(5));
-            await _emailService.SendMfaCodeEmail(user.Data.Email, mfaCode);
+            await _cache.SetStringAsync($"MFA_{user.Data.usuarioId}", mfaCode, TimeSpan.FromMinutes(5));
+            await _emailService.SendMfaCodeEmail(user.Data.email, mfaCode);
 
             var response = new AuthResultDto
             {
-                Id = user.Data.Id,
+                Id = user.Data.usuarioId,
                 RequiresMfa = true
             };
 

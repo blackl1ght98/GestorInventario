@@ -143,11 +143,11 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return View(); 
             }
 
-            var tokenResponse = await _tokenService.GenerarToken(result.Data.Id);
+            var tokenResponse = await _tokenService.GenerarToken(result.Data);
             SetAuthCookies(tokenResponse.Token, tokenResponse.RefreshToken);
             Response.Cookies.Delete("mfa_pending");
 
-            await _carritoService.CrearCarritoUsuario(result.Data.Id);
+            await _carritoService.CrearCarritoUsuario(result.Data);
 
             return RedirectToAction("Index", "Home");
         }

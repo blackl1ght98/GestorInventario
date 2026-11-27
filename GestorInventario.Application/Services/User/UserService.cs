@@ -6,7 +6,6 @@ using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Mappers;
-using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -90,7 +89,7 @@ namespace GestorInventario.Application.Services.User
             bool cambioEmail = (emailActual != userVm.Email);
 
             
-            UpdateUsuarioFromDto(resultado, userVm);
+            UserMapper.MapToDto(resultado);
 
             string mensajeRespuesta = "Edición realizada con éxito.";
 
@@ -220,17 +219,7 @@ namespace GestorInventario.Application.Services.User
             _logger.LogInformation("Correo electrónico actualizado y confirmado con éxito para el usuario {UserId}", usuarioDb.Id);
             return OperationResult<string>.Ok("Validacion y cambio de correo exitosos");
         }
-        private static void UpdateUsuarioFromDto(Usuarios usuario, EditUserDto dto)
-        {
-           
-            usuario.Email = dto.Email;
-            usuario.NombreCompleto = dto.NombreCompleto;
-            usuario.FechaNacimiento = dto.FechaNacimiento ?? default;
-            usuario.Telefono = dto.Telefono ?? string.Empty;
-            usuario.Direccion = dto.Direccion;
-            usuario.Ciudad = dto.Ciudad;
-            usuario.CodigoPostal = dto.CodigoPostal;
-        }
+    
 
         public async Task<OperationResult<string>> CambiarEstadoUsuarioAsync(int id, bool activar)
         {

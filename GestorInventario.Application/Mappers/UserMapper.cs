@@ -26,18 +26,22 @@ public static class UserMapper
         };
     }
 
-   
-    /*
-     *  private static void UpdateUsuarioFromDto(Usuario usuario, EditUserDto dto)
+    public static EditUserDto MapToDto(Usuarios dto)
+    {
+       
+        return new EditUserDto
         {
-            int.TryParse(dto.CodigoPostal, out int cp);
-            usuario.Email = dto.Email;
-            usuario.NombreCompleto = dto.NombreCompleto;
-            usuario.FechaNacimiento = dto.FechaNacimiento ?? default;
-            usuario.Telefono = dto.Telefono ?? string.Empty;
-            usuario.Direccion = dto.Direccion;
-            usuario.Ciudad = dto.Ciudad;
-            usuario.CodigoPostal = cp;
-        }
-     */
+            Email = dto.Email,
+            NombreCompleto = dto.NombreCompleto,
+            FechaNacimiento = dto.FechaNacimiento ,
+            Telefono = dto.Telefono ?? string.Empty,
+            Direccion = dto.Direccion,
+            Ciudad = dto.Ciudad,
+            CodigoPostal = dto.CodigoPostal,
+        };
+
+    }
+
+   
+   
 }
