@@ -3,6 +3,7 @@ using System.Globalization;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Mappers;
 
 namespace GestorInventario.Application.Services.Syncs
 {
@@ -30,84 +31,12 @@ namespace GestorInventario.Application.Services.Syncs
             foreach (var planDto in planesPayPal.Plans)
             {
                 var existingPlan = await _paypalRepository.ObtenerPlanPorIdAsync(planDto.Id);
+                if (existingPlan is null)
+                    continue;
 
-
-                // ── Comparación campo a campo (igual que SubscriptionDetail) ──
-                bool hasChanges = !(
-                    existingPlan.Name == planDto.Name &&
-                    existingPlan.Description == planDto.Description &&
-                    existingPlan.Status == planDto.Status &&
-                    existingPlan.ProductId == planDto.ProductId &&
-
-                    // Ciclos de prueba
-                    existingPlan.TrialIntervalUnit == planDto.BillingCycles.FirstOrDefault(c => c.TenureType == "TRIAL")
-                        ?.Frequency.IntervalUnit &&
-                    existingPlan.TrialIntervalCount == planDto.BillingCycles
-                        .FirstOrDefault(c => c.TenureType == "TRIAL")?.Frequency.IntervalCount &&
-                    existingPlan.TrialTotalCycles == planDto.BillingCycles.FirstOrDefault(c => c.TenureType == "TRIAL")
-                        ?.TotalCycles &&
-
-                    // Ciclos regulares
-                    existingPlan.RegularIntervalUnit == planDto.BillingCycles
-                        ?.FirstOrDefault(c => c.TenureType == "REGULAR")?.Frequency?.IntervalUnit &&
-                    existingPlan.RegularIntervalCount == planDto.BillingCycles
-                        ?.FirstOrDefault(c => c.TenureType == "REGULAR")?.Frequency?.IntervalCount &&
-                    existingPlan.RegularTotalCycles == planDto.BillingCycles
-                        ?.FirstOrDefault(c => c.TenureType == "REGULAR")?.TotalCycles &&
-
-                    // Moneda
-                    existingPlan.CurrencyCode == planDto.BillingCycles?.FirstOrDefault()?.PricingScheme?.FixedPrice
-                        ?.CurrencyCode
-                );
-
-                // Comparar precios decimales por si cambiaron
-                var trialPrice = planDto.BillingCycles?.FirstOrDefault(c => c.TenureType == "TRIAL")?.PricingScheme
-                    ?.FixedPrice?.Value;
-                var regularPrice = planDto.BillingCycles?.FirstOrDefault(c => c.TenureType == "REGULAR")?.PricingScheme
-                    ?.FixedPrice?.Value;
-
-                if (trialPrice != null && decimal.TryParse(trialPrice, CultureInfo.InvariantCulture, out var tPrice))
-                    hasChanges = hasChanges || existingPlan.TrialFixedPrice != tPrice;
-
-                if (regularPrice != null &&
-                    decimal.TryParse(regularPrice, CultureInfo.InvariantCulture, out var rPrice))
-                    hasChanges = hasChanges || existingPlan.RegularFixedPrice != rPrice;
-
-                if (hasChanges)
+                if (PayPalPlanMapper.HasChanges(existingPlan, planDto))
                 {
-                    // ── Actualizar campos directamente (sin mapper intermedio) ──
-                    existingPlan.Name = planDto.Name;
-                    existingPlan.Description = planDto.Description;
-                    existingPlan.Status = planDto.Status;
-                    existingPlan.ProductId = planDto.ProductId;
-
-                    var trialCycle = planDto.BillingCycles?.FirstOrDefault(c => c.TenureType == "TRIAL");
-                    var regularCycle = planDto.BillingCycles?.FirstOrDefault(c => c.TenureType == "REGULAR")
-                                       ?? planDto.BillingCycles?.LastOrDefault();
-
-                    if (trialCycle != null)
-                    {
-                        existingPlan.TrialIntervalUnit = trialCycle.Frequency?.IntervalUnit;
-                        existingPlan.TrialIntervalCount = trialCycle.Frequency?.IntervalCount;
-                        existingPlan.TrialTotalCycles = trialCycle.TotalCycles;
-                        if (trialCycle.PricingScheme?.FixedPrice?.Value != null)
-                            existingPlan.TrialFixedPrice = decimal.Parse(trialCycle.PricingScheme.FixedPrice.Value,
-                                CultureInfo.InvariantCulture);
-                    }
-
-                    if (regularCycle != null)
-                    {
-                        existingPlan.RegularIntervalUnit = regularCycle.Frequency?.IntervalUnit;
-                        existingPlan.RegularIntervalCount = regularCycle.Frequency.IntervalCount;
-                        existingPlan.RegularTotalCycles = regularCycle.TotalCycles;
-                        if (regularCycle.PricingScheme?.FixedPrice?.Value != null)
-                            existingPlan.RegularFixedPrice = decimal.Parse(regularCycle.PricingScheme.FixedPrice.Value,
-                                CultureInfo.InvariantCulture);
-                    }
-
-                    existingPlan.CurrencyCode = planDto.BillingCycles?.FirstOrDefault()?.PricingScheme?.FixedPrice
-                        ?.CurrencyCode;
-
+                    PayPalPlanMapper.ApplyToExistingPlan(existingPlan, planDto);
                     await _paypalRepository.ActualizarPlanAsync(existingPlan);
                     actualizados++;
                 }

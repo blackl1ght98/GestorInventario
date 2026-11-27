@@ -103,7 +103,7 @@ namespace GestorInventario.Application.Mappers
                 NextBillingTime = billingInfo?.NextBillingTime ?? MinSqlDate,
 
                 // ── Último pago ──
-                LastPaymentTime = billingInfo?.LastPayment?.Time ?? MinSqlDate,
+                LastPaymentTime = billingInfo?.LastPayment?.Time,
                 LastPaymentAmount = ParseDecimal(billingInfo?.LastPayment?.Amount?.Value),
                 LastPaymentCurrency = billingInfo?.LastPayment?.Amount?.CurrencyCode ?? string.Empty,
 

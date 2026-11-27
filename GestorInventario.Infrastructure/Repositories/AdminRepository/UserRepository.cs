@@ -29,11 +29,9 @@ namespace GestorInventario.Infrastructure.Repositories.AdminRepository
         }
         public async Task<List<string>> ObtenerEmailsAdministradoresAsync(CancellationToken stoppingToken = default)
         {
-           
             return await _context.Usuarios
                 .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString() && u.Email != null)
                 .Select(u => u.Email)
-                .Distinct()
                 .ToListAsync(stoppingToken);
         }
         public IQueryable<Usuarios> ObtenerUsuarios()

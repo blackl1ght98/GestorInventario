@@ -72,8 +72,9 @@ namespace GestorInventario.Application.Services.ShopCart
             }
         }
 
-        // Método para crear un shopCart si no existe
-        public async Task<OperationResult<Pedidos>> CrearCarritoUsuario(int userId)
+        // Método para crear un carrito si no existe
+        //propiedades que uso: ID
+        public async Task<OperationResult<int>> CrearCarritoUsuario(int userId)
         {
             try
             {
@@ -93,12 +94,12 @@ namespace GestorInventario.Application.Services.ShopCart
                     await _orderRepository.AgregarPedidoAsync(carrito);
                 }
 
-                return OperationResult<Pedidos>.Ok(carrito);
+                return OperationResult<int>.Ok(carrito.Id);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Ocurrio un error inesperado");
-                return OperationResult<Pedidos>.Fail("Error al crear el carrito");
+                return OperationResult<int>.Fail("Error al crear el carrito");
             }
         }
 
@@ -153,8 +154,8 @@ namespace GestorInventario.Application.Services.ShopCart
                 return OperationResult<string>.Fail("Error al gestionar el shopCart");
             }
 
-            var carrito = carritoResult.Unwrap();
-            var detalleExistente = await _productRepository.ObtenerDetallesCarrito(carrito.Id, idProducto);
+            var carritoId = carritoResult.Unwrap();
+            var detalleExistente = await _productRepository.ObtenerDetallesCarrito(carritoId, idProducto);
 
             if (detalleExistente != null)
             {
@@ -165,7 +166,7 @@ namespace GestorInventario.Application.Services.ShopCart
             {
                 var detalle = new DetallePedido
                 {
-                    PedidoId = carrito.Id,
+                    PedidoId = carritoId,
                     ProductoId = idProducto,
                     Cantidad = cantidad
                 };

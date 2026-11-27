@@ -26,7 +26,7 @@ public class EnvironmentConfig
     public string DbHost     => GetOrThrow("DB_HOST", "DatabaseSettings:DBHost");
     public string DbName     => GetOrThrow("DB_NAME", "DatabaseSettings:DBName");
     public string DbUserName => GetOrThrow("DB_SQLUSER", "DatabaseSettings:DBUserName");
-    public string DbPassword => GetOrThrow("DB_SQLUSER_PASSWORD", "DatabaseSettings :DBPassword");
+    public string DbPassword => GetOrThrow("DB_SQLUSER_PASSWORD", "DatabaseSettings:DBPassword");
 
     #endregion
 

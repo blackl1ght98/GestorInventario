@@ -59,12 +59,12 @@ namespace GestorInventario.Controllers.PaypalControllers
                     Currency = currency,
                 };
                 var confirmar = await _pedidoService.ConfirmarPagoDelPedidoAsync(captured, paymentId);
-                var result = confirmar.Unwrap();
+                var pedidoId = confirmar.Data;
                 if (finalResult.Success)
                 {
                     // Tras confirmar, sincronizamos los datos reales con PayPal y
                     // llevamos al usuario directamente al detalle de su pago.
-                    return RedirectToAction(nameof(Sincronizar), new { paymentId = paymentId, pedidoId = result.Id });
+                    return RedirectToAction(nameof(Sincronizar), new { paymentId = paymentId, pedidoId = pedidoId });
                 }
                 else
                 {
@@ -137,7 +137,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             {
                 var result = await _pedidoService.SincronizarDetallePagoAsync(paymentId, pedidoId);
 
-                if (!result.Success || result.Data == null)
+                if (!result.Success )
                 {
                     _logger.LogError("Sincronización fallida para pago {PaymentId}: {Message}",
                         paymentId, result.Message);

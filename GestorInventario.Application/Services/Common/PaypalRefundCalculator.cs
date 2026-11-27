@@ -62,16 +62,5 @@ namespace GestorInventario.Application.Services.Common
                 return OperationResult<RefundCalculadorDto>.Fail($"Error inesperado: {ex.Message}");
             }
         }
-
-        private static decimal ParseDecimalSeguro(string? value, string campo)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-                throw new InvalidOperationException($"El campo '{campo}' no contiene un valor válido.");
-
-            if (!decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var result))
-                throw new InvalidOperationException($"No se pudo parsear el campo '{campo}': {value}");
-
-            return result;
-        }
     }
 }

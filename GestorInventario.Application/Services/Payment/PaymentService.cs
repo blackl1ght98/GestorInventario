@@ -322,7 +322,7 @@ namespace GestorInventario.Application.Services.Payment
             }
         }
 
-        public async Task<OperationResult<PayPalPaymentItems>> ProcesarRembolso(
+        public async Task<OperationResult<string>> ProcesarRembolso(
             PayPalOrderDetailsDto detalles,
             int usuarioActual,
             RefundDto form,
@@ -332,7 +332,7 @@ namespace GestorInventario.Application.Services.Payment
             // Lista para almacenar los ítems de PayPal
             var paypalItems = new List<PayPalPaymentItems>();
             if (paypalItems == null || !paypalItems.Any())
-                return OperationResult<PayPalPaymentItems>.Fail("No hay ítems para el seguimiento");
+                return OperationResult<string>.Fail("No hay ítems para el seguimiento");
             // Procesar items
             foreach (var item in detalles.Items)
             {
@@ -391,10 +391,10 @@ namespace GestorInventario.Application.Services.Payment
             {
                 _logger.LogError(
                     $"No se encontraron ítems en PurchaseUnits para el reembolso del order {form.NumeroPedido}.");
-                return OperationResult<PayPalPaymentItems>.Fail("No se puede procesar el rembolso sin items asociados");
+                return OperationResult<string>.Fail("No se puede procesar el rembolso sin items asociados");
             }
 
-            return OperationResult<PayPalPaymentItems>.Ok(paypalItems.First());
+            return OperationResult<string>.Ok("Rembolso procesado con exito");
         }
     }
 }

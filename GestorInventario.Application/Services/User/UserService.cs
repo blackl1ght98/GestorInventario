@@ -124,21 +124,26 @@ namespace GestorInventario.Application.Services.User
             return OperationResult<string>.Ok(mensajeRespuesta);
         }
 
-        public async Task<OperationResult<Usuarios>> EliminarUsuarioAsync(int id)
+        public async Task<OperationResult<string>> EliminarUsuarioAsync(int id)
         {
             var usuario = await _userRepository.ObtenerUsuarioConProveedoresYPedidosAsync(id);
 
             if (usuario is null)
-                return OperationResult<Usuarios>.Fail();
+                return OperationResult<string>.Fail();
 
             if (usuario.Pedidos.Any())
-                return OperationResult<Usuarios>.Fail("El usuario no se puede eliminar porque tiene pedidos asociados");
+                return OperationResult<string>.Fail("El usuario no se puede eliminar porque tiene pedidos asociados");
 
             if (usuario.Proveedores.Any())
-                return OperationResult<Usuarios>.Fail(
+                return OperationResult<string>.Fail(
                     "El usuario no se puede eliminar porque tiene proveedores asociados");
-
-            return await _userRepository.EliminarUsuarioAsync(usuario);
+            var eliminar =await _userRepository.EliminarUsuarioAsync(usuario);
+            if (!eliminar.Success)
+            {
+                return OperationResult<string>.Fail(eliminar.Message);
+            }
+            return OperationResult<string>.Ok("Usuario eliminado correctamente");
+            
         }
 
         public async Task<OperationResult<string>> ValidarRegistro(ConfirmRegistrationDto confirmar)

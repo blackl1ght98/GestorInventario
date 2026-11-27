@@ -38,12 +38,14 @@ public static class SubscriptionDetailsMapper
                 NextBillingTime = response.BillingInfo.NextBillingTime,
                 LastPayment = new LastPaymentDto
                 {
+                    Time =  response.BillingInfo.LastPayment.Time,
                     Amount = new AmountDto
                     {
                         Value = response.BillingInfo.LastPayment.Amount.Value,
                         CurrencyCode = response.BillingInfo.LastPayment.Amount.CurrencyCode
                     }
                 },
+                
                 FinalPaymentTime = response.BillingInfo.FinalPaymentTime,
                 CycleExecutions = response.BillingInfo.CycleExecutions.Select(c => new CycleExecutionDto
                 {

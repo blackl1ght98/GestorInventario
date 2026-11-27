@@ -18,7 +18,7 @@ namespace GestorInventario.Application.Services.Subscription
             _logger = logger;
         }
 
-        public async Task<SubscriptionDetails> CreateSubscriptionDetailAsync(PaypalSubscriptionDto subscriptionDetails,
+        public async Task<SubscriptionDto> CreateSubscriptionDetailAsync(PaypalSubscriptionDto subscriptionDetails,
             string planId)
         {
             try
@@ -28,10 +28,67 @@ namespace GestorInventario.Application.Services.Subscription
                 var detallesSuscripcion = SubscriptionMappers.MapPayPalSubscriptionToEntity(
                     subscriptionDetails,
                     plan);
+                
+                var existingSubscription = await _paypalRepository
+                    .ObtenerSubscriptionIdAsync(subscriptionDetails.Id);
+                int trialIntervalCount = detallesSuscripcion.TrialIntervalCount ?? 0;
+                int trialTotalCycles = detallesSuscripcion.TrialTotalCycles ?? 0;
+                int trialDays = trialIntervalCount > 0 ? trialIntervalCount * trialTotalCycles : 0;
 
-                await SaveOrUpdateSubscriptionDetailsAsync(detallesSuscripcion);
+                // Lógica de negocio: Determinar si está en período de prueba activo
+                bool enPeriodoPruebaActivo =
+                    detallesSuscripcion.Status == "ACTIVE" &&
+                    detallesSuscripcion.NextBillingTime.HasValue &&
+                    DateTime.UtcNow < detallesSuscripcion.NextBillingTime.Value &&
+                    detallesSuscripcion.LastPaymentTime <= new DateTime(1900, 1, 1);
+                var dto = new SubscriptionDto
+                {
+                    SubscriberName = detallesSuscripcion.SubscriberName,
+                    SubscriptionId = detallesSuscripcion.SubscriptionId,
+                    PlanId = plan.Id,
+                    CyclesCompleted = detallesSuscripcion.CyclesCompleted,
+                    CyclesRemaining = detallesSuscripcion.CyclesRemaining,
+                    Status = detallesSuscripcion.Status,
+                    SubscriberEmail = detallesSuscripcion.SubscriberEmail,
+                    PayerId = detallesSuscripcion.PayerId,
+                    StartDate = detallesSuscripcion.StartTime,
+                    EnPeriodoPrueba = enPeriodoPruebaActivo,
+                    FinalPaymentTime = detallesSuscripcion.FinalPaymentTime,
+                    LastPaymentAmount = detallesSuscripcion.LastPaymentAmount,
+                    LastPaymentCurrency = detallesSuscripcion.LastPaymentCurrency,
+                    LastPaymentTime = detallesSuscripcion.LastPaymentTime,
+                    MostrarCiclos = detallesSuscripcion.CyclesCompleted > 0 ||
+                                    detallesSuscripcion.CyclesRemaining > 0 ||
+                                    detallesSuscripcion.TotalCycles > 0 ||
+                                    trialDays > 0,
+                    NextBillingTime = detallesSuscripcion.NextBillingTime,
+                    OutstandingBalance = detallesSuscripcion.OutstandingBalance,
+                    OutstandingCurrency = detallesSuscripcion.OutstandingCurrency,
+                    StatusUpdateDate = detallesSuscripcion.StatusUpdateTime,
+                    TotalCycles = detallesSuscripcion.TotalCycles,
+                    TrialDays = trialDays
+                };
+                if (existingSubscription is null)
+                {
+                    await _paypalRepository.AgregarDetallesSubscripcionAsync(detallesSuscripcion);
+                    _logger.LogInformation("Suscripción creada: {SubscriptionId}",
+                        subscriptionDetails.Id);
+                    return dto;
+                }
 
-                return detallesSuscripcion;
+                // Si no hay cambios, salimos sin escribir en BD .
+                var hasChanges = SubscriptionMappers.TryUpdateFromPayPal(
+                    existingSubscription, detallesSuscripcion);
+                if (!hasChanges)
+                {
+                    _logger.LogDebug("Suscripción sin cambios: {SubscriptionId}",
+                        subscriptionDetails.Id);
+                    return dto;
+                }
+
+                await _paypalRepository.ActualizarDetallesSubscripcionAsync(existingSubscription);
+
+                return dto;
             }
             catch (Exception ex)
             {
@@ -40,33 +97,7 @@ namespace GestorInventario.Application.Services.Subscription
             }
         }
 
-        private async Task SaveOrUpdateSubscriptionDetailsAsync(SubscriptionDetails subscriptionDetails)
-        {
-            var existingSubscription = await _paypalRepository
-                .ObtenerSubscriptionIdAsync(subscriptionDetails.SubscriptionId);
-
-            if (existingSubscription is null)
-            {
-                await _paypalRepository.AgregarDetallesSubscripcionAsync(subscriptionDetails);
-                _logger.LogInformation("Suscripción creada: {SubscriptionId}",
-                    subscriptionDetails.SubscriptionId);
-                return;
-            }
-
-            // Si no hay cambios, salimos sin escribir en BD .
-            var hasChanges = SubscriptionMappers.TryUpdateFromPayPal(
-                existingSubscription, subscriptionDetails);
-            if (!hasChanges)
-            {
-                _logger.LogDebug("Suscripción sin cambios: {SubscriptionId}",
-                    subscriptionDetails.SubscriptionId);
-                return;
-            }
-
-            await _paypalRepository.ActualizarDetallesSubscripcionAsync(existingSubscription);
-            _logger.LogInformation("Suscripción actualizada: {SubscriptionId}",
-                subscriptionDetails.SubscriptionId);
-        }
+       
 
         public async Task SaveUserSubscriptionAsync(int userId, string subscriptionId, string subscriberName,
             string planId)

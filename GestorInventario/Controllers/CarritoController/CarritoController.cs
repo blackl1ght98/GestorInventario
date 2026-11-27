@@ -46,19 +46,34 @@ namespace GestorInventario.Controllers.CarritoController
             {
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
 
+                int carritoId;
+
                 var carrito = await _policyExecutor.ExecutePolicyAsync(
                     () => _shopCartRepository.ObtenerCarritoUsuario(usuarioId)
                 );
-                // Crear shopCart automáticamente si no existe
+
+
                 if (carrito == null)
                 {
                     var carritoUsuario = await _policyExecutor.ExecutePolicyAsync(
                         () => _carritoService.CrearCarritoUsuario(usuarioId)
                     );
-                    carrito = carritoUsuario.Data;
+
+                    if (!carritoUsuario.Success)
+                    {
+                        TempData["ErrorMessage"] = carritoUsuario.Message ?? "No se pudo crear el carrito.";
+                        return RedirectToAction("Error", "Home");
+                    }
+
+                    carritoId = carritoUsuario.Data;
                 }
+                else
+                {
+                    carritoId = carrito.Id;
+                }
+
                 var itemsDelCarrito = _policyExecutor.ExecutePolicy(
-                    () => _shopCartRepository.ObtenerItemsConDetalles(carrito.Id)
+                    () => _shopCartRepository.ObtenerItemsConDetalles(carritoId)
                 );
                 var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
                     _paginationService.PaginarAsync(itemsDelCarrito, paginacion)

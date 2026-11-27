@@ -28,7 +28,7 @@ namespace GestorInventario.Application.Services.Products
             _imageOptimizerService = image;
         }
 
-        public async Task<OperationResult<Productos>> CrearProducto(ProductoDto model)
+        public async Task<OperationResult<string>> CrearProducto(ProductoDto model)
         {
             var barcodeResult = await _barCodeService.GenerateUniqueBarCodeAsync(
                 BarcodeType.EAN_13, "", true);
@@ -70,7 +70,7 @@ namespace GestorInventario.Application.Services.Products
             var existeProducto = await _productRepository
                 .ExisteNombreProductoAsync(producto.NombreProducto);
             if (existeProducto)
-                return OperationResult<Productos>.Fail(
+                return OperationResult<string>.Fail(
                     "Ya hay un product con ese nombre, proporcione otro nombre");
 
             await _productRepository.AgregarProductoAsync(producto);
@@ -78,7 +78,7 @@ namespace GestorInventario.Application.Services.Products
                 "Producto creado exitosamente: {NombreProducto}, UpcCode: {UpcCode}",
                 producto.NombreProducto, producto.CodigoBarras);
 
-            return OperationResult<Productos>.Ok(producto);
+            return OperationResult<string>.Ok("Producto creado con exitosamente");
         }
 
         public async Task<OperationResult<string>> EditarProducto(EditarProductoDto model, int usuarioId)

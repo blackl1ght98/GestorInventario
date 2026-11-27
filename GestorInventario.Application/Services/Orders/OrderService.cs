@@ -1,5 +1,4 @@
-﻿
-using GestorInventario.Application.DTOS.Orders;
+﻿using GestorInventario.Application.DTOS.Orders;
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
@@ -47,13 +46,13 @@ public class OrderService : IOrderService
         return OperationResult<string>.Fail("No se puede eliminar un order con historial");
     }
 
-    public async Task<OperationResult<PayPalPaymentDetails>> SincronizarDetallePagoAsync(
+    public async Task<OperationResult<string>> SincronizarDetallePagoAsync(
         string id, int pedidoId)
     {
         var detallesPayPal = await _paypalOrderService.ObtenerDetallesPagoEjecutadoAsync(id);
 
         if (!detallesPayPal.Success)
-            return OperationResult<PayPalPaymentDetails>.Fail(detallesPayPal.Message);
+            return OperationResult<string>.Fail(detallesPayPal.Message);
 
         var detalles = detallesPayPal.Unwrap();
 
@@ -82,17 +81,16 @@ public class OrderService : IOrderService
         await ProcesarRefundsAsync(detalles, detalleBD, pedidoId);
         await ProcesarItemsAsync(detalles, detalleBD);
 
-        return OperationResult<PayPalPaymentDetails>.Ok(detalleBD);
+        return OperationResult<string>.Ok("Sincronizacion exitosa");
     }
+
     /// <summary>
     ///     Busca el detalle en BD. Si no existe, lo crea.
     ///     Si existe, lo elimina y reutiliza la instancia.
     /// </summary>
-    
     private async Task<PayPalPaymentDetails> ObtenerOCrearDetallePagoAsync(
         string id, PayPalOrderDetailsDto detalles)
     {
-
         var existente = await _paymentRepository.ObtenerDetallesPago(id);
 
         if (existente == null)
@@ -165,7 +163,6 @@ public class OrderService : IOrderService
                 CreateTime = capture.CreateTime.ToDateTimeSafe(),
                 UpdateTime = capture.UpdateTime.ToDateTimeSafe(),
                 PedidoId = pedidoId
-                
             };
 
             await _paymentRepository.AgregarCaptureAsync(paypalCapture);
@@ -185,7 +182,7 @@ public class OrderService : IOrderService
 
         foreach (var refund in detalles.Refunds)
         {
-            var paypalRefund = new PayPalPaymentRefunds 
+            var paypalRefund = new PayPalPaymentRefunds
             {
                 PaymentId = detallePago.Id,
                 RefundId = refund.RefundId,
@@ -227,7 +224,8 @@ public class OrderService : IOrderService
             await _paymentRepository.AgregarPagoItemAsync(paymentItem);
         }
     }
- public async Task<OperationResult<Pedidos>> ConfirmarPagoDelPedidoAsync(
+
+    public async Task<OperationResult<int>> ConfirmarPagoDelPedidoAsync(
         PaymentCapturedDto capture,
         string paymentId)
     {
@@ -236,7 +234,7 @@ public class OrderService : IOrderService
             string.IsNullOrWhiteSpace(paymentId))
         {
             _logger.LogWarning("Parámetros inválidos al confirmar pago: captureId, currency u paymentId vacíos");
-            return OperationResult<Pedidos>.Fail();
+            return OperationResult<int>.Fail();
         }
 
         int userId = _currentUserAccessor.GetCurrentUserId();
@@ -245,7 +243,7 @@ public class OrderService : IOrderService
         if (pedido == null)
         {
             _logger.LogWarning("No se encontró order pendiente para el usuario {UsuarioId}", userId);
-            return OperationResult<Pedidos>.Fail();
+            return OperationResult<int>.Fail();
         }
 
 
@@ -264,8 +262,6 @@ public class OrderService : IOrderService
                 Description = $"Pedido #{pedido.NumeroPedido} - pendiente de sincronización con PayPal",
                 CreateTime = DateTime.UtcNow,
                 UpdateTime = DateTime.UtcNow,
-             
-                
             };
             await _paymentRepository.AgregarDetallePagoAsync(paymentDetail);
         }
@@ -295,7 +291,7 @@ public class OrderService : IOrderService
 
         await _orderRepository.ActualizarPedidoAsync(pedido);
 
-        return OperationResult<Pedidos>.Ok(pedido, "Pago confirmado. Pendiente de sincronización con PayPal.");
+        return OperationResult<int>.Ok(pedido.Id, "Pago confirmado. Pendiente de sincronización con PayPal.");
     }
 
     public async Task AddInfoTrackingOrder(int pedidoId, string tracking, string carrier)
@@ -309,6 +305,7 @@ public class OrderService : IOrderService
         pedido.Transportista = carrier;
         await _orderRepository.ActualizarPedidoAsync(pedido);
     }
+
     public async Task<OperationResult<DetalleOrdenDto>> GetOrderDetailsAsync(int id)
     {
         var pedido = await _orderRepository.ObtenerPedidoConDetallesAsync(id);

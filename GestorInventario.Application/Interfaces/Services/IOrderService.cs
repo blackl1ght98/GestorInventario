@@ -9,9 +9,9 @@ namespace GestorInventario.Application.Interfaces.Services
     {
         Task<OperationResult<string>> EliminarPedido(int Id);
 
-        Task<OperationResult<PayPalPaymentDetails>> SincronizarDetallePagoAsync(string id, int pedidoId);
+        Task<OperationResult<string>> SincronizarDetallePagoAsync(string id, int pedidoId);
     
-        Task<OperationResult<Pedidos>> ConfirmarPagoDelPedidoAsync(PaymentCapturedDto capture, string paymentId);
+        Task<OperationResult<int>> ConfirmarPagoDelPedidoAsync(PaymentCapturedDto capture, string paymentId);
       
         Task AddInfoTrackingOrder(int pedidoId, string tracking, string carrier);
         Task<OperationResult<DetalleOrdenDto>> GetOrderDetailsAsync(int id);
