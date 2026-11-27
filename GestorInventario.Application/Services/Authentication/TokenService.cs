@@ -9,46 +9,40 @@ namespace GestorInventario.Application.Services.Authentication
     public class TokenService : ITokenService
     {
         private readonly IUserRepository _userRepository;
-        private readonly ITokenStrategyResolver _tokenStrategyResolver;
-        private readonly IRefreshTokenService _refreshTokenService;
+        private readonly IJwtTokenGenerator _tokenGenerator;
 
         public TokenService(
             IUserRepository userRepository,
-            ITokenStrategyResolver tokenStrategyResolver,
-            IRefreshTokenService refreshTokenService)
+            IJwtTokenGenerator tokenGenerator)
         {
             _userRepository = userRepository;
-            _tokenStrategyResolver = tokenStrategyResolver;
-            _refreshTokenService = refreshTokenService;
+            _tokenGenerator = tokenGenerator;
         }
 
         public async Task<LoginResponseDto> GenerarToken(int usuarioId)
         {
-            // 1. Obtener el usuario fresco de la base de datos
             var usuarioDB = await _userRepository.ObtenerUsuarioPorId(usuarioId);
             if (usuarioDB is null)
                 throw new ArgumentException("El usuario no existe en la base de datos.");
+
             var dto = new TokenUserClaimsDto
             {
-                usuarioId =  usuarioDB.Id,
+                usuarioId = usuarioDB.Id,
                 nombreRol = usuarioDB.IdRolNavigation.Nombre,
-                userEmail =  usuarioDB.Email,
-
+                userEmail = usuarioDB.Email
             };
-            // 2. Generar el Access Token usando la estrategia correspondiente
-            var tokenPrincipal = await _tokenStrategyResolver.ResolveToken().GenerateTokenAsync(dto);
 
-            // 3. Generar el Refresh Token
-            var tokenRefresco = await _refreshTokenService.GenerateTokenAsync(usuarioDB.Id);
+            var accessToken = await _tokenGenerator.GenerateAccessTokenAsync(dto);
+            var refreshToken = await _tokenGenerator.GenerateRefreshTokenAsync(dto);
 
-            // 4. Combinar todo en la respuesta final
             return new LoginResponseDto
             {
-                Id = tokenPrincipal.Id,
-                Token = tokenPrincipal.Token,
-                Rol = tokenPrincipal.Rol,
-                RefreshToken = tokenRefresco
+                Id = dto.usuarioId,
+                Token = accessToken,
+                Rol = dto.nombreRol,
+                RefreshToken = refreshToken
             };
         }
     }
-}
+    }
+

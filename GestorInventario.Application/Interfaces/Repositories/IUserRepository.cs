@@ -29,7 +29,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<OperationResult<Usuarios>> AgregarUsuarioAsync(Usuarios usuario);
         Task<List<Usuarios>> ObtenerUsuariosAsync();
 
-        Task<Usuarios> ExisteUsuarioConEmailAsync(string email);
+        Task<Usuarios?> ObtenerPorEmailConRolAsync(string email);
         //Operaciones
 
         

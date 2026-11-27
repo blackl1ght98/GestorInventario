@@ -24,14 +24,12 @@ public class DynamicAsymmetricAuthStrategy : AuthenticationStrategyBase
     private readonly ILogger<DynamicAsymmetricAuthStrategy> _logger;
 
     public DynamicAsymmetricAuthStrategy(
-     
-        ITokenService tokenService,
+        IJwtTokenGenerator generator,
         IUserRepository userRepository,
-        IRefreshTokenService refreshTokenStrategy,
         IJwtTokenSettings jwtTokenSettings,
         IHybridCacheService cache,
         ILogger<DynamicAsymmetricAuthStrategy> logger)
-    :base(tokenService,userRepository,refreshTokenStrategy,jwtTokenSettings)
+    :base(userRepository,generator, jwtTokenSettings)
     {
 
        

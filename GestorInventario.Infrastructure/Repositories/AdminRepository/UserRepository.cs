@@ -96,7 +96,7 @@ namespace GestorInventario.Infrastructure.Repositories.AdminRepository
         {
             return await _context.Usuarios.AnyAsync(x => x.Email == email);
         }
-        public async Task<Usuarios> ExisteUsuarioConEmailAsync(string email)
+        public async Task<Usuarios?> ObtenerPorEmailConRolAsync(string email)
         {
             return await _context.Usuarios.Include(x=>x.IdRolNavigation).FirstOrDefaultAsync(x => x.Email == email);
         }

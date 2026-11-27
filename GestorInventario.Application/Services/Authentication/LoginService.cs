@@ -17,7 +17,11 @@ namespace GestorInventario.Application.Services.Authentication
 
         public async Task<OperationResult<AuthResultDto>> AuthenticateAsync(LoginDto credencialesUsuario)
         {
-            var user = await _userRepository.ExisteUsuarioConEmailAsync(credencialesUsuario.Email);
+            var user = await _userRepository.ObtenerPorEmailConRolAsync(credencialesUsuario.Email);
+            if (user is null)
+            {
+                return OperationResult<AuthResultDto>.Fail("El email y/o la contraseña son incorrectos.");
+            }
             return await _resolver.Resolve(user.IdRolNavigation.Nombre).AuthenticateAsync(credencialesUsuario);
           
         }

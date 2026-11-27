@@ -32,13 +32,14 @@ using GestorInventario.Application.Services.ShopCart;
 using GestorInventario.Application.Services.Subscription;
 using GestorInventario.Application.Services.Syncs;
 using GestorInventario.Application.Services.User;
-
+using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Infrastructure.Authentication.Hash;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.Infrastructure.Authentication.Resolvers;
 using GestorInventario.Infrastructure.BackgroundServices;
 using GestorInventario.Infrastructure.Caching;
 using GestorInventario.Infrastructure.Data;
+using GestorInventario.Infrastructure.Interfaces;
 using GestorInventario.Infrastructure.Interfaces.Middleware;
 using GestorInventario.Infrastructure.Notifications.Email.EmailServices;
 using GestorInventario.Infrastructure.Notifications.InternalNotification;
@@ -99,9 +100,9 @@ namespace GestorInventario.Composition
             services.AddScoped<ITokenService, TokenService>();
       
             services.AddScoped<IAuthService, AuthService>();           
-            services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+         
             services.AddScoped<ILoginService, LoginService>();
-            services.AddScoped<ITokenStrategyResolver, TokenStrategyResolver>();
+            
             services.AddScoped<ILoginStrategyResolver, LoginStrategyResolver>();
             services.AddScoped<IMidlewareResolver, MidlewareResolver>();
            
@@ -170,6 +171,8 @@ namespace GestorInventario.Composition
 
             //-- Tokens --
             services.AddSingleton<IJwtTokenSettings,JwtTokenSettings>();
+            services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+            services.AddSingleton<ISigningCredentialsProvider, SigningCredentialsProvider>();
             return services;
         }
 

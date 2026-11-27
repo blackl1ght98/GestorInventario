@@ -144,6 +144,7 @@ namespace GestorInventario.Controllers.AuthenticationController
             }
 
             var tokenResponse = await _tokenService.GenerarToken(result.Data);
+            var p = tokenResponse.RefreshToken;
             SetAuthCookies(tokenResponse.Token, tokenResponse.RefreshToken);
             Response.Cookies.Delete("mfa_pending");
 

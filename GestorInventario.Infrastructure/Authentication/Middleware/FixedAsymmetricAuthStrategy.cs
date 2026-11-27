@@ -11,10 +11,11 @@ namespace GestorInventario.Infrastructure.Authentication.Middleware
     {
         private readonly ILogger<FixedAsymmetricAuthStrategy> _logger;
 
-        public FixedAsymmetricAuthStrategy( ITokenService tokenService, IUserRepository userRepository, 
-            IRefreshTokenService refreshTokenStrategy, IJwtTokenSettings jwtTokenSettings , 
+        public FixedAsymmetricAuthStrategy(  IUserRepository userRepository, 
+           IJwtTokenSettings jwtTokenSettings , 
+            IJwtTokenGenerator generator,
             ILogger<FixedAsymmetricAuthStrategy> logger)
-        :base(tokenService, userRepository, refreshTokenStrategy,jwtTokenSettings)
+            :base(userRepository,generator, jwtTokenSettings)
         {
          
             _logger = logger;

@@ -1,5 +1,6 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Infrastructure.Interfaces.Middleware;
@@ -10,20 +11,20 @@ namespace GestorInventario.Infrastructure.Authentication.Middleware
 {
     public abstract class AuthenticationStrategyBase : IAuthenticationMiddlewareStrategy
     {
-        private readonly ITokenService _tokenService;
+       
         private readonly IUserRepository _userRepository;
-        private readonly IRefreshTokenService _refreshTokenService;
+        private readonly IJwtTokenGenerator _tokenGenerator;
         protected readonly IJwtTokenSettings _jwtTokenSettings;
 
         protected AuthenticationStrategyBase(
-            ITokenService tokenService,
+         
             IUserRepository userRepository,
-            IRefreshTokenService refreshTokenService,
+            IJwtTokenGenerator generator,
             IJwtTokenSettings jwtTokenSettings)
         {
-            _tokenService = tokenService;
+         
             _userRepository = userRepository;
-            _refreshTokenService = refreshTokenService;
+          _tokenGenerator = generator;
             _jwtTokenSettings = jwtTokenSettings;
         }
 
@@ -89,14 +90,19 @@ namespace GestorInventario.Infrastructure.Authentication.Middleware
                 RedirectToLogin(context);
                 return;
             }
-
-            var newAccessToken = await _tokenService.GenerarToken(user.Id);
-            var newRefreshToken = await _refreshTokenService.GenerateTokenAsync(user.Id);
+            var dto = new TokenUserClaimsDto
+            {
+                usuarioId = user.Id,
+                nombreRol = user.IdRolNavigation.Nombre,
+                userEmail = user.Email
+            };
+            var newAccessToken = await _tokenGenerator.GenerateAccessTokenAsync(dto);
+            var newRefreshToken = await _tokenGenerator.GenerateRefreshTokenAsync(dto);
             
             var minutos = _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos();
             var horas = _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras();
 
-            context.Response.Cookies.Append("auth", newAccessToken.Token, new CookieOptions
+            context.Response.Cookies.Append("auth", newAccessToken, new CookieOptions
             {
                 HttpOnly = true,
                 SameSite = SameSiteMode.Lax,
@@ -111,7 +117,7 @@ namespace GestorInventario.Infrastructure.Authentication.Middleware
                 Secure = true,
                 Expires = DateTime.UtcNow.AddHours(horas)
             });
-            var principal = await ValidateAccessTokenAsync(newAccessToken.Token);
+            var principal = await ValidateAccessTokenAsync(newAccessToken);
             if (principal != null)
             {
                 context.User = principal;

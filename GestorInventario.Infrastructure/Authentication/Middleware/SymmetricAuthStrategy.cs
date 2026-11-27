@@ -13,12 +13,13 @@ namespace GestorInventario.Infrastructure.Authentication.Middleware
         private readonly ILogger<SymmetricAuthStrategy> _logger;
 
         public SymmetricAuthStrategy(
-            ITokenService tokenService,
+          
             IUserRepository userRepository,
-            IRefreshTokenService refreshTokenStrategy,
+            IJwtTokenGenerator generator,
+        
             IJwtTokenSettings jwtTokenSettings,
             ILogger<SymmetricAuthStrategy> logger)
-            : base(tokenService, userRepository, refreshTokenStrategy, jwtTokenSettings)
+            :base(userRepository,generator, jwtTokenSettings)
         {
             _logger = logger;
         }
