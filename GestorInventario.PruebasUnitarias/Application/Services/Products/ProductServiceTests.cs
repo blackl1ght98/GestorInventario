@@ -1,393 +1,292 @@
-﻿using GestorInventario.Application.Services.Products;
-using GestorInventario.Domain.enums.Productos;
-using GestorInventario.Domain.Models;
-using GestorInventario.Shared.Utilities;
-using Microsoft.Extensions.Logging;
-using Moq;
-using System;
-using System.Threading.Tasks;
 using GestorInventario.Application.DTOS.Barcode;
 using GestorInventario.Application.DTOS.Products;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Application.Services.Products;
+using GestorInventario.Domain.enums.Productos;
+using GestorInventario.Domain.Models;
+using GestorInventario.Shared.Utilities;
+using Microsoft.Extensions.Logging;
+using Moq;
 using Xunit;
 
-namespace GestorInventario.PruebasUnitarias.Application.Services.Products
+namespace GestorInventario.PruebasUnitarias.Application.Services.Products;
+
+/// <summary>
+/// Pruebas de decisiones de negocio de ProductService. Archivos, imágenes y
+/// códigos de barras se mockean: solo importa cuándo se crean/borran.
+/// </summary>
+public class ProductServiceTests
 {
-    /// <summary>
-    /// Tests para ProductService.
-    /// Este servicio maneja archivos, imágenes y códigos de barras,
-    /// pero nosotros NO testeamos eso. Testeamos las decisiones de negocio:
-    /// - Validar nombre duplicado
-    /// - Solo borrar archivos si la BD confirmó
-    /// - Manejar product no encontrado
-    /// Los servicios de archivos/imágenes/barcode se mockean (son infraestructura).
-    /// </summary>
-    public class ProductServiceTests
+    private readonly Mock<IGestorArchivos> _mockArchivos = new();
+    private readonly Mock<IBarCodeService> _mockBarcode = new();
+    private readonly Mock<ILogger<ProductService>> _mockLogger = new();
+    private readonly Mock<IProductRepository> _mockRepo = new();
+    private readonly Mock<IImageOptimizerService> _mockImageOptimizer = new();
+    private readonly ProductService _sut;
+
+    public ProductServiceTests()
     {
-        private readonly Mock<IGestorArchivos> _mockArchivos;
-        private readonly Mock<IBarCodeService> _mockBarcode;
-        private readonly Mock<ILogger<ProductService>> _mockLogger;
-        private readonly Mock<IProductRepository> _mockRepo;
-        private readonly Mock<IImageOptimizerService> _mockImageOptimizer;
-        private readonly ProductService _sut;
+        _sut = new ProductService(
+            _mockArchivos.Object,
+            _mockBarcode.Object,
+            _mockLogger.Object,
+            _mockRepo.Object,
+            _mockImageOptimizer.Object);
 
-        public ProductServiceTests()
+        _mockBarcode.Setup(b => b.GenerateUniqueBarCodeAsync(
+                It.IsAny<BarcodeType>(), It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync(new BarcodeResultDto { Code = "ABC123", ImagePath = "/img/bar.png" });
+    }
+
+    private static ProductoDto NuevoDto(string nombre = "NuevoProducto") => new()
+    {
+        NombreProducto = nombre,
+        Descripcion = "descripcion",
+        Cantidad = 10,
+        Precio = 100
+    };
+
+    private static EditarProductoDto NuevoDtoEdicion(int id = 1, string nombre = "ProductoEditado") => new()
+    {
+        Id = id,
+        NombreProducto = nombre,
+        Descripcion = "editado",
+        Cantidad = 20,
+        Precio = 200
+    };
+
+    // ------------------------------------------------------------ CrearProducto
+
+    [Fact]
+    public async Task CrearProducto_NombreDuplicado_DevuelveFail()
+    {
+        var dto = NuevoDto("ProductoExistente");
+        _mockRepo.Setup(r => r.ExisteNombreProductoAsync("ProductoExistente")).ReturnsAsync(true);
+
+        var resultado = await _sut.CrearProducto(dto);
+
+        Assert.False(resultado.Success);
+        Assert.Contains("Ya hay un product con ese nombre", resultado.Message);
+        _mockRepo.Verify(r => r.AgregarProductoAsync(It.IsAny<Productos>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CrearProducto_CaminoFelizSinImagen_CreaProductoYDevuelveOk()
+    {
+        var dto = NuevoDto();
+        _mockRepo.Setup(r => r.ExisteNombreProductoAsync(dto.NombreProducto)).ReturnsAsync(false);
+        _mockRepo.Setup(r => r.AgregarProductoAsync(It.IsAny<Productos>()))
+            .ReturnsAsync(OperationResult<Productos>.Ok());
+
+        var resultado = await _sut.CrearProducto(dto);
+
+        Assert.True(resultado.Success);
+        _mockRepo.Verify(r => r.AgregarProductoAsync(It.Is<Productos>(p =>
+            p.NombreProducto == "NuevoProducto" &&
+            p.CodigoBarras == "ABC123" &&
+            p.Imagen == "")), Times.Once);
+        _mockImageOptimizer.Verify(i => i.OptimizeAndSaveImageAsync(
+            It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CrearProducto_ConImagen_ProcesaImagenYLaAsigna()
+    {
+        var dto = NuevoDto("ProductoConFoto");
+        dto.ArchivoImagenBytes = new byte[] { 1, 2, 3 };
+        dto.ArchivoImagenNombre = "foto.jpg";
+
+        _mockRepo.Setup(r => r.ExisteNombreProductoAsync(dto.NombreProducto)).ReturnsAsync(false);
+        _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
+                dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, "imagenes", false))
+            .ReturnsAsync("/imagenes/foto_optimizada.jpg");
+        _mockRepo.Setup(r => r.AgregarProductoAsync(It.IsAny<Productos>()))
+            .ReturnsAsync(OperationResult<Productos>.Ok());
+
+        var resultado = await _sut.CrearProducto(dto);
+
+        Assert.True(resultado.Success);
+        _mockRepo.Verify(r => r.AgregarProductoAsync(It.Is<Productos>(p =>
+            p.Imagen == "/imagenes/foto_optimizada.jpg")), Times.Once);
+    }
+
+    // ------------------------------------------------------------ EditarProducto
+
+    [Fact]
+    public async Task EditarProducto_ProductoNoExiste_DevuelveFail()
+    {
+        _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(99)).ReturnsAsync((Productos)null!);
+
+        var resultado = await _sut.EditarProducto(NuevoDtoEdicion(99), usuarioId: 1);
+
+        Assert.False(resultado.Success);
+        _mockRepo.Verify(r => r.ActualizarProductoAsync(It.IsAny<Productos>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task EditarProducto_SinCambioDeImagen_ActualizaSinTocarArchivos()
+    {
+        var dto = NuevoDtoEdicion();
+        var producto = new Productos
         {
-            _mockArchivos = new Mock<IGestorArchivos>();
-            _mockBarcode = new Mock<IBarCodeService>();
-            _mockLogger = new Mock<ILogger<ProductService>>();
-            _mockRepo = new Mock<IProductRepository>();
-            _mockImageOptimizer = new Mock<IImageOptimizerService>();
+            Id = 1,
+            NombreProducto = "ProductoViejo",
+            Imagen = "/imagenes/vieja.jpg",
+            Cantidad = 10,
+            Precio = 100,
+            CodigoBarrasImagen = "/barcodes/viejo.png"
+        };
+        _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(1)).ReturnsAsync(producto);
+        _mockRepo.Setup(r => r.ActualizarProductoAsync(producto))
+            .ReturnsAsync(OperationResult<Productos>.Ok());
 
-            _sut = new ProductService(
-                _mockArchivos.Object,
-                _mockBarcode.Object,
-                _mockLogger.Object,
-                _mockRepo.Object,
-                _mockImageOptimizer.Object);
-        }
+        var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
 
-        // ============================================================
-        // CrearProducto
-        // ============================================================
+        Assert.True(resultado.Success);
+        Assert.Equal("ProductoEditado", producto.NombreProducto);
+        Assert.Equal("/imagenes/vieja.jpg", producto.Imagen);
+        _mockImageOptimizer.Verify(i => i.OptimizeAndSaveImageAsync(
+            It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
 
-        [Fact]
-        public async Task CrearProducto_NombreDuplicado_DevuelveFail()
+    [Fact]
+    public async Task EditarProducto_ConImagenNueva_BorraAnteriorSiBdConfirma()
+    {
+        var dto = NuevoDtoEdicion();
+        dto.ArchivoImagenBytes = new byte[] { 4, 5, 6 };
+        dto.ArchivoImagenNombre = "nueva.jpg";
+
+        var producto = new Productos
         {
-            // Arrange
-            var dto = new ProductoDto
-            {
-                NombreProducto = "ProductoExistente",
-                Cantidad = 10,
-                Precio = 100,
-                Descripcion="Producto"
-            };
+            Id = 1,
+            NombreProducto = "ProductoViejo",
+            Imagen = "/imagenes/vieja.jpg",
+            CodigoBarrasImagen = "/barcodes/viejo.png"
+        };
+        _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(1)).ReturnsAsync(producto);
+        _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
+                dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, "imagenes", false))
+            .ReturnsAsync("/imagenes/nueva_optimizada.jpg");
+        _mockRepo.Setup(r => r.ActualizarProductoAsync(producto))
+            .ReturnsAsync(OperationResult<Productos>.Ok());
 
-            // El barcode se genera SIEMPRE (lo hace antes de la validación)
-            _mockBarcode.Setup(b => b.GenerateUniqueBarCodeAsync(
-                    It.IsAny<BarcodeType>(), It.IsAny<string>(), It.IsAny<bool>()))
-                .Returns(Task.FromResult(new BarcodeResultDto { Code = "123", ImagePath = "/img/bar.png" }));
+        var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
 
-            // El repositorio dice que YA existe un product con ese nombre
-            _mockRepo.Setup(r => r.ExisteNombreProductoAsync("ProductoExistente"))
-                .Returns(Task.FromResult(true));
+        Assert.True(resultado.Success);
+        Assert.Equal("/imagenes/nueva_optimizada.jpg", producto.Imagen);
+        _mockArchivos.Verify(a => a.BorrarArchivo("vieja.jpg", "imagenes"), Times.Once);
+    }
 
-            // Act
-            var resultado = await _sut.CrearProducto(dto);
+    [Fact]
+    public async Task EditarProducto_BdFalla_NoBorraImagenAnterior()
+    {
+        var dto = NuevoDtoEdicion();
+        dto.ArchivoImagenBytes = new byte[] { 4, 5, 6 };
+        dto.ArchivoImagenNombre = "nueva.jpg";
 
-            // Assert
-            Assert.False(resultado.Success);
-            Assert.Contains("Ya hay un product con ese nombre", resultado.Message);
+        var producto = new Productos { Id = 1, Imagen = "/imagenes/vieja.jpg" };
+        _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(1)).ReturnsAsync(producto);
+        _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
+                It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync("/imagenes/nueva.jpg");
+        _mockRepo.Setup(r => r.ActualizarProductoAsync(producto))
+            .ReturnsAsync(OperationResult<Productos>.Fail("Error de BD"));
 
-            // Verificamos que NUNCA intentó guardar en BD
-            _mockRepo.Verify(r => r.AgregarProductoAsync(It.IsAny<Producto>()), Times.Never);
-        }
+        await _sut.EditarProducto(dto, usuarioId: 1);
 
-        [Fact]
-        public async Task CrearProducto_CaminoFelizSinImagen_CreaProductoYDevuelveOk()
+        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    // ------------------------------------------------------------ EliminarProducto
+
+    [Fact]
+    public async Task EliminarProducto_ProductoNoExiste_DevuelveFail()
+    {
+        _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(99)).ReturnsAsync((Productos)null!);
+
+        var resultado = await _sut.EliminarProducto(99);
+
+        Assert.False(resultado.Success);
+        Assert.Equal("No hay productos para eliminar", resultado.Message);
+    }
+
+    [Fact]
+    public async Task EliminarProducto_ConArchivos_BorraImagenYBarcodeSiBdConfirma()
+    {
+        var producto = new Productos
         {
-            // Arrange
-            var dto = new ProductoDto
-            {
-                NombreProducto = "NuevoProducto",
-                Cantidad = 10,
-                Precio = 100,
-                Descripcion="nuevo"
-            };
+            Id = 1,
+            NombreProducto = "ProductoAEliminar",
+            Imagen = "/imagenes/producto1.jpg",
+            CodigoBarrasImagen = "/barcodes/code1.png"
+        };
+        _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(1)).ReturnsAsync(producto);
+        _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
+            .ReturnsAsync(OperationResult<Productos>.Ok("Eliminado"));
 
-            _mockBarcode.Setup(b => b.GenerateUniqueBarCodeAsync(
-                    It.IsAny<BarcodeType>(), It.IsAny<string>(), It.IsAny<bool>()))
-                .Returns(Task.FromResult(new BarcodeResultDto { Code = "ABC123", ImagePath = "/img/bar.png" }));
+        var resultado = await _sut.EliminarProducto(1);
 
-            _mockRepo.Setup(r => r.ExisteNombreProductoAsync("NuevoProducto"))
-                .Returns(Task.FromResult(false));
+        Assert.True(resultado.Success);
+        _mockArchivos.Verify(a => a.BorrarArchivo("producto1.jpg", "imagenes"), Times.Once);
+        _mockArchivos.Verify(a => a.BorrarArchivo("code1.png", "barcodes"), Times.Once);
+    }
 
-            _mockRepo.Setup(r => r.AgregarProductoAsync(It.IsAny<Producto>()))
-                .Returns(Task.FromResult(OperationResult<Producto>.Ok()));
-
-            // Act
-            var resultado = await _sut.CrearProducto(dto);
-
-            // Assert
-            Assert.True(resultado.Success);
-            Assert.NotNull(resultado.Data);
-            Assert.Equal("NuevoProducto", resultado.Data.NombreProducto);
-            Assert.Equal("ABC123", resultado.Data.CodigoBarras);
-            Assert.True(string.IsNullOrEmpty(resultado.Data.Imagen)); // No tiene imagen
-
-            // Verificamos que NO se llamó al optimizador de imágenes
-            _mockImageOptimizer.Verify(i => i.OptimizeAndSaveImageAsync(
-                It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task CrearProducto_CaminoFelizConImagen_ProcesaImagenYCreaProducto()
+    [Fact]
+    public async Task EliminarProducto_SoloTieneImagen_NoBorraNada()
+    {
+        var producto = new Productos
         {
-            // Arrange
-            var dto = new ProductoDto
-            {
-                NombreProducto = "ProductoConFoto",
-                Cantidad = 5,
-                Precio = 50,
-                ArchivoImagenBytes = new byte[] { 1, 2, 3 }, // ← SÍ tiene imagen
-                ArchivoImagenNombre = "foto.jpg",
-                Descripcion="product con foto"
-            };
+            Id = 2,
+            Imagen = "/imagenes/producto2.jpg",
+            CodigoBarrasImagen = null!
+        };
+        _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(2)).ReturnsAsync(producto);
+        _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
+            .ReturnsAsync(OperationResult<Productos>.Ok("Eliminado"));
 
-            _mockBarcode.Setup(b => b.GenerateUniqueBarCodeAsync(
-                    It.IsAny<BarcodeType>(), It.IsAny<string>(), It.IsAny<bool>()))
-                .Returns(Task.FromResult(new BarcodeResultDto { Code = "XYZ789", ImagePath = "/img/bar.png" }));
+        var resultado = await _sut.EliminarProducto(2);
 
-            _mockRepo.Setup(r => r.ExisteNombreProductoAsync("ProductoConFoto"))
-                .Returns(Task.FromResult(false));
+        Assert.True(resultado.Success);
+        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
 
-            // El optimizador de imágenes devuelve una ruta ficticia
-            _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
-                    dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, "imagenes"))
-                .Returns(Task.FromResult("/imagenes/foto_optimizada.jpg"));
-
-            _mockRepo.Setup(r => r.AgregarProductoAsync(It.IsAny<Producto>()))
-                .Returns(Task.FromResult(OperationResult<Producto>.Ok()));
-
-            // Act
-            var resultado = await _sut.CrearProducto(dto);
-
-            // Assert
-            Assert.True(resultado.Success);
-            Assert.Equal("/imagenes/foto_optimizada.jpg", resultado.Data.Imagen);
-        }
-
-        // ============================================================
-        // EditarProducto
-        // ============================================================
-
-        [Fact]
-        public async Task EditarProducto_ProductoNoExiste_DevuelveFail()
+    [Fact]
+    public async Task EliminarProducto_SinArchivos_EliminaSinBorrarNada()
+    {
+        var producto = new Productos
         {
-            // Arrange
-            var dto = new EditarProductoDto { Id = 99, NombreProducto = "Cualquiera",Descripcion="cualquiera" };
+            Id = 3,
+            Imagen = null!,
+            CodigoBarrasImagen = null!
+        };
+        _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(3)).ReturnsAsync(producto);
+        _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
+            .ReturnsAsync(OperationResult<Productos>.Ok("Eliminado"));
 
-            _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(99))
-                .Returns(Task.FromResult<Producto>(null!));
+        var resultado = await _sut.EliminarProducto(3);
 
-            // Act
-            var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
+        Assert.True(resultado.Success);
+        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
 
-            // Assert
-            Assert.False(resultado.Success);
-            Assert.Equal("Producto no encontrado", resultado.Message);
-        }
-
-        [Fact]
-        public async Task EditarProducto_SinCambioDeImagen_ActualizaSinTocarArchivos()
+    [Fact]
+    public async Task EliminarProducto_BdFalla_NoBorraArchivos()
+    {
+        var producto = new Productos
         {
-            // Arrange
-            var dto = new EditarProductoDto
-            {
-                Id = 1,
-                NombreProducto = "ProductoEditado",
-                Cantidad = 20,
-                Precio = 200,
-                Descripcion="Edita"
-                // Sin imagen nueva
-            };
+            Id = 4,
+            Imagen = "/imagenes/producto4.jpg",
+            CodigoBarrasImagen = "/barcodes/code4.png"
+        };
+        _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(4)).ReturnsAsync(producto);
+        _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
+            .ReturnsAsync(OperationResult<Productos>.Fail("Error de BD"));
 
-            var productoExistente = new Producto
-            {
-                Id = 1,
-                NombreProducto = "ProductoViejo",
-                Imagen = "/imagenes/vieja.jpg",
-                Cantidad = 10,
-                Precio = 100
-            };
+        await _sut.EliminarProducto(4);
 
-            _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(1))
-                .Returns(Task.FromResult(productoExistente));
-
-            _mockRepo.Setup(r => r.ActualizarProductoAsync(productoExistente))
-                .Returns(Task.FromResult(OperationResult<Producto>.Ok()));
-
-            // Act
-            var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
-
-            // Assert
-            Assert.True(resultado.Success);
-            // La imagen sigue siendo la vieja (no se cambió)
-            Assert.Equal("/imagenes/vieja.jpg", productoExistente.Imagen);
-
-            // Verificamos que NO se llamó al optimizador (no había imagen nueva)
-            _mockImageOptimizer.Verify(i => i.OptimizeAndSaveImageAsync(
-                It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-
-            // Verificamos que NO se borró la imagen anterior (no se generó nueva)
-            _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task EditarProducto_ConImagenNueva_BorraAnteriorSiBdConfirma()
-        {
-            // Arrange
-            var dto = new EditarProductoDto
-            {
-                Id = 1,
-                NombreProducto = "ProductoEditado",
-                Cantidad = 20,
-                Precio = 200,
-                ArchivoImagenBytes = new byte[] { 4, 5, 6 },
-                ArchivoImagenNombre = "nueva.jpg",
-                Descripcion="editado"
-            };
-
-            var productoExistente = new Producto
-            {
-                Id = 1,
-                NombreProducto = "ProductoViejo",
-                Imagen = "/imagenes/vieja.jpg", // ← imagen anterior que debe borrarse
-                Cantidad = 10,
-                Precio = 100
-            };
-
-            _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(1))
-                .Returns(Task.FromResult(productoExistente));
-
-            // El optimizador guarda la nueva imagen
-            _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
-                    dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, "imagenes"))
-                .Returns(Task.FromResult("/imagenes/nueva_optimizada.jpg"));
-
-            // La BD confirma el update
-            _mockRepo.Setup(r => r.ActualizarProductoAsync(productoExistente))
-                .Returns(Task.FromResult(OperationResult<Producto>.Ok()));
-
-            // Act
-            var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
-
-            // Assert
-            Assert.True(resultado.Success);
-            Assert.Equal("/imagenes/nueva_optimizada.jpg", productoExistente.Imagen);
-
-            // Verificamos que SÍ se borró la imagen anterior (porque BD confirmó y había imagen previa)
-            _mockArchivos.Verify(a => a.BorrarArchivo("vieja.jpg", "imagenes"), Times.Once);
-        }
-
-        [Fact]
-        public async Task EditarProducto_BdFalla_NoBorraImagenAnterior()
-        {
-            // Arrange
-            var dto = new EditarProductoDto
-            {
-                Id = 1,
-                NombreProducto = "ProductoEditado",
-                ArchivoImagenBytes = new byte[] { 4, 5, 6 },
-                ArchivoImagenNombre = "nueva.jpg",
-                Descripcion="editado"
-            };
-
-            var productoExistente = new Producto
-            {
-                Id = 1,
-                Imagen = "/imagenes/vieja.jpg"
-            };
-
-            _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(1))
-                .Returns(Task.FromResult(productoExistente));
-
-            _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
-                    It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<string>()))
-                .Returns(Task.FromResult("/imagenes/nueva.jpg"));
-
-            // La BD FALLA (no confirma el update)
-            _mockRepo.Setup(r => r.ActualizarProductoAsync(productoExistente))
-                .Returns(Task.FromResult(OperationResult<Producto>.Fail("Error de BD")));
-
-            // Act
-            var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
-
-            // Assert
-            // Verificamos que NO se borró la imagen anterior (porque BD no confirmó)
-            _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-        }
-
-        // ============================================================
-        // EliminarProducto
-        // ============================================================
-
-        [Fact]
-        public async Task EliminarProducto_ProductoNoExiste_DevuelveFail()
-        {
-            // Arrange
-            _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(99))
-                .Returns(Task.FromResult<Producto>(null!));
-
-            // Act
-            var resultado = await _sut.EliminarProducto(99);
-
-            // Assert
-            Assert.False(resultado.Success);
-            Assert.Equal("No hay productos para eliminar", resultado.Message);
-        }
-
-        [Fact]
-        public async Task EliminarProducto_ConArchivos_BorraImagenYBarcodeSiBdConfirma()
-        {
-            // Arrange
-            var producto = new Producto
-            {
-                Id = 1,
-                NombreProducto = "ProductoAEliminar",
-                Imagen = "/imagenes/producto1.jpg",
-                CodigoBarrasImagen = "/barcodes/code1.png"
-            };
-
-            _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(1))
-                .Returns(Task.FromResult(producto));
-
-            // La BD confirma la eliminación
-            _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
-                .Returns(Task.FromResult(OperationResult<Producto>.Ok("Eliminado")));
-
-            _mockArchivos.Setup(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()))
-                .Returns(Task.CompletedTask);
-
-            // Act
-            var resultado = await _sut.EliminarProducto(1);
-
-            // Assert
-            Assert.True(resultado.Success);
-
-            // Verificamos que se borraron AMBOS archivos (imagen y barcode)
-            _mockArchivos.Verify(a => a.BorrarArchivo("producto1.jpg", "imagenes"), Times.Once);
-            _mockArchivos.Verify(a => a.BorrarArchivo("code1.png", "barcodes"), Times.Once);
-        }
-
-        [Fact]
-        public async Task EliminarProducto_SinArchivos_EliminaSinBorrarNada()
-        {
-            // Arrange
-            var producto = new Producto
-            {
-                Id = 2,
-                NombreProducto = "ProductoSinFoto",
-                Imagen = null,
-                CodigoBarrasImagen = null
-            };
-
-            _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(2))
-                .Returns(Task.FromResult(producto));
-
-            _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
-                .Returns(Task.FromResult(OperationResult<Producto>.Ok("Eliminado")));
-
-            // Act
-            var resultado = await _sut.EliminarProducto(2);
-
-            // Assert
-            Assert.True(resultado.Success);
-
-            // Verificamos que NO se intentó borrar nada (no había archivos)
-            _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-        }
+        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 }

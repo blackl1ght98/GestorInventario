@@ -1,8 +1,8 @@
 ﻿using GestorInventario.Application.DTOS.Auth;
-using GestorInventario.Application.DTOS.User;
+
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
-using GestorInventario.Domain.Models;
+
 
 namespace GestorInventario.Application.Services.Authentication
 {

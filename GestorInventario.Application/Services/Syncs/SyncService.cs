@@ -1,5 +1,4 @@
 ﻿using GestorInventario.Shared.Utilities;
-using System.Globalization;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;

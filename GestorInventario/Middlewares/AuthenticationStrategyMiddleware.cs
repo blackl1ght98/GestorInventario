@@ -22,9 +22,8 @@ namespace GestorInventario.Middlewares
 
         public async Task InvokeAsync(
             HttpContext context,
-            IMidlewareResolver resolver)  
+            IAuthenticationMiddlewareStrategy strategy)
         {
-            var strategy = resolver.ResolveMiddleware();
             await strategy.ProcessAuthentication(context, () => _next(context));
         }
     }

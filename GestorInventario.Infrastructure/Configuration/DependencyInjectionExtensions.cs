@@ -34,6 +34,7 @@ using GestorInventario.Application.Services.Syncs;
 using GestorInventario.Application.Services.User;
 using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Infrastructure.Authentication.Hash;
+using GestorInventario.Infrastructure.Authentication.Middleware;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.Infrastructure.Authentication.Resolvers;
 using GestorInventario.Infrastructure.BackgroundServices;
@@ -104,7 +105,7 @@ namespace GestorInventario.Composition
             services.AddScoped<ILoginService, LoginService>();
             
             services.AddScoped<ILoginStrategyResolver, LoginStrategyResolver>();
-            services.AddScoped<IMidlewareResolver, MidlewareResolver>();
+            services.AddScoped<IAuthenticationMiddlewareStrategy, AuthenticationStrategy>();
            
             
             // Servicios de Notificaciones y Documentos
@@ -173,6 +174,7 @@ namespace GestorInventario.Composition
             services.AddSingleton<IJwtTokenSettings,JwtTokenSettings>();
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
             services.AddSingleton<ISigningCredentialsProvider, SigningCredentialsProvider>();
+            services.AddSingleton<ITokenValidationKeyProvider, TokenValidationKeyProvider>();
             return services;
         }
 

@@ -1,25 +1,21 @@
-﻿using GestorInventario.Application.Services.Common;
 using GestorInventario.Infrastructure.Caching;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using StackExchange.Redis;
+using Xunit;
 
 namespace GestorInventario.PruebasUnitarias.Application.Services.Common;
 
 public class HybridCacheServiceTest
 {
-    private readonly Mock<IDistributedCache> _distributedCacheMock;
-    private readonly IMemoryCache _memoryCache; // real, no mock — ver nota abajo
-    private readonly Mock<IConnectionMultiplexer> _redisMock;
+    private readonly Mock<IDistributedCache> _distributedCacheMock = new();
+    private readonly IMemoryCache _memoryCache = new MemoryCache(new MemoryCacheOptions());
+    private readonly Mock<IConnectionMultiplexer> _redisMock = new();
     private readonly HybridCacheService _sut;
 
     public HybridCacheServiceTest()
     {
-        _distributedCacheMock = new Mock<IDistributedCache>();
-        _memoryCache = new MemoryCache(new MemoryCacheOptions());
-        _redisMock = new Mock<IConnectionMultiplexer>();
-
         _sut = new HybridCacheService(_distributedCacheMock.Object, _memoryCache, _redisMock.Object);
     }
 
@@ -31,10 +27,10 @@ public class HybridCacheServiceTest
         await _sut.SetStringAsync("clave", "valor", TimeSpan.FromMinutes(5));
 
         _distributedCacheMock.Verify(d => d.SetAsync(
-            "clave",
-            It.IsAny<byte[]>(),
-            It.IsAny<DistributedCacheEntryOptions>(),
-            It.IsAny<CancellationToken>()),
+                "clave",
+                It.IsAny<byte[]>(),
+                It.IsAny<DistributedCacheEntryOptions>(),
+                It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -46,11 +42,9 @@ public class HybridCacheServiceTest
         await _sut.SetStringAsync("clave", "valor");
 
         _distributedCacheMock.Verify(d => d.SetAsync(
-            It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-
-        var valorGuardado = await _sut.GetStringAsync("clave");
-        Assert.Equal("valor", valorGuardado);
+            It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("valor", await _sut.GetStringAsync("clave"));
     }
 
     [Fact]
@@ -61,11 +55,9 @@ public class HybridCacheServiceTest
         await sutSinRedis.SetStringAsync("clave2", "valor2");
 
         _distributedCacheMock.Verify(d => d.SetAsync(
-            It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-
-        var valorGuardado = await sutSinRedis.GetStringAsync("clave2");
-        Assert.Equal("valor2", valorGuardado);
+            It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("valor2", await sutSinRedis.GetStringAsync("clave2"));
     }
 
     [Fact]
@@ -75,9 +67,7 @@ public class HybridCacheServiceTest
         _distributedCacheMock.Setup(d => d.GetAsync("clave", It.IsAny<CancellationToken>()))
             .ReturnsAsync(System.Text.Encoding.UTF8.GetBytes("valor-redis"));
 
-        var resultado = await _sut.GetStringAsync("clave");
-
-        Assert.Equal("valor-redis", resultado);
+        Assert.Equal("valor-redis", await _sut.GetStringAsync("clave"));
     }
 
     [Fact]
@@ -87,21 +77,31 @@ public class HybridCacheServiceTest
 
         await _sut.RemoveAsync("clave");
 
-        _distributedCacheMock.Verify(d => d.RemoveAsync("clave", It.IsAny<CancellationToken>()), Times.Once);
+        _distributedCacheMock.Verify(
+            d => d.RemoveAsync("clave", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task RemoveAsync_RedisDesconectado_EliminaDeMemoryCache()
     {
-        _redisMock.Setup(r => r.IsConnected).Returns(true);
-        await _sut.SetStringAsync("clave3", "valor3"); // redis "activo" en el Setup pero mockeado, no persiste nada real
-
         _redisMock.Setup(r => r.IsConnected).Returns(false);
-        _memoryCache.Set("clave3", "valor3"); // lo guardamos manualmente en memoria para la prueba de remove
+        _memoryCache.Set("clave3", "valor3");
 
         await _sut.RemoveAsync("clave3");
 
-        var resultado = await _sut.GetStringAsync("clave3");
-        Assert.Null(resultado);
+        Assert.Null(await _sut.GetStringAsync("clave3"));
+    }
+
+    [Fact]
+    public async Task SetLocalYGetLocal_SiempreUsanMemoryCache()
+    {
+        _redisMock.Setup(r => r.IsConnected).Returns(true);
+
+        _sut.SetLocal("local", "valor-local");
+
+        Assert.Equal("valor-local", _sut.GetLocal("local"));
+        _distributedCacheMock.Verify(d => d.SetAsync(
+            It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 }

@@ -1,5 +1,5 @@
-﻿using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Infrastructure.Authentication.Configuration;
+﻿using GestorInventario.Infrastructure.Authentication.Configuration;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,21 +11,18 @@ namespace GestorInventario.Infrastructure.Configuration
             this IServiceCollection services,
             IConfiguration configuration)
         {
-            var envConfig = new EnvironmentConfig(configuration);
+            var mode = new EnvironmentConfig(configuration).AuthMode;
 
-            // Seleccionamos la estrategia según el modo de autenticación
-            IConfigurationAuthenticationStrategy strategy = envConfig.AuthMode switch
+            if (mode is not ("Symmetric" or "AsymmetricFixed" or "AsymmetricDynamic"))
             {
-                "Symmetric" => new SymmetricAuthenticationStrategy(),
-                "AsymmetricFixed" => new AsymmetricFixedAuthenticationStrategy(),
-                "AsymmetricDynamic" => new AsymmetricDynamicAuthenticationStrategy(),
-                _ => throw new InvalidOperationException(
-                    $"Modo de autenticación no soportado: {envConfig.AuthMode}. " +
-                    $"Valores válidos: Symmetric, AsymmetricFixed, AsymmetricDynamic.")
-            };
+                throw new InvalidOperationException(
+                    $"Modo de autenticación no soportado: {mode}. " +
+                    "Valores válidos: Symmetric, AsymmetricFixed, AsymmetricDynamic.");
+            }
 
-            // Ejecutamos la configuración de la estrategia elegida
-            strategy.Configure(services, configuration);
+            services.AddBaseCookieAuth(
+                securePolicy: CookieSecurePolicy.Always,
+                includeAccessDeniedPath: mode == "AsymmetricDynamic");
 
             return services;
         }

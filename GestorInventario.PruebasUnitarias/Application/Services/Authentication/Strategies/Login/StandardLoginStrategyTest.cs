@@ -1,61 +1,60 @@
-﻿using GestorInventario.Application.DTOS.Auth;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Resilience;
-using GestorInventario.Application.Services.Authentication;
-using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Authentication.Login;
 using GestorInventario.Shared.Utilities;
 using Moq;
+using Xunit;
 
 namespace GestorInventario.PruebasUnitarias.Application.Services.Authentication.Strategies.Login;
 
 public class StandardLoginStrategyTest
 {
-    private readonly Mock<IAuthService> _authServiceMock;
-    private readonly Mock<IPolicyExecutor> _policyExecutorMock;
+    private readonly Mock<IAuthService> _authServiceMock = new();
+    private readonly Mock<IPolicyExecutor> _policyExecutorMock = new();
     private readonly StandardLoginStrategy _sut;
 
     public StandardLoginStrategyTest()
     {
-        _authServiceMock = new Mock<IAuthService>();
-        _policyExecutorMock = new Mock<IPolicyExecutor>();
-
         _sut = new StandardLoginStrategy(_authServiceMock.Object, _policyExecutorMock.Object);
 
         _policyExecutorMock
-            .Setup(p => p.ExecutePolicyAsync(It.IsAny<Func<Task<OperationResult<Usuario>>>>()))
-            .Returns<Func<Task<OperationResult<Usuario>>>>(func => func());
+            .Setup(p => p.ExecutePolicyAsync(It.IsAny<Func<Task<OperationResult<(int, string)>>>>()))
+            .Returns<Func<Task<OperationResult<(int, string)>>>>(func => func());
     }
+
+    private static LoginDto CrearModelo() => new()
+    {
+        Email = "test@test.com",
+        Password = "123456789"
+    };
 
     [Fact]
     public async Task AuthenticateAsync_LoginFallido_RetornaFail()
     {
-        var model = new LoginDto { Email = "test@test.com", Password = "123456789" };
+        var modelo = CrearModelo();
+        _authServiceMock.Setup(a => a.Login(modelo.Email, modelo))
+            .ReturnsAsync(OperationResult<(int, string)>.Fail("Credenciales incorrectas"));
 
-        _authServiceMock
-            .Setup(a => a.Login(model.Email, model))
-            .ReturnsAsync(OperationResult<Usuario>.Fail("Credenciales incorrectas"));
-
-        var resultado = await _sut.AuthenticateAsync(model);
+        var resultado = await _sut.AuthenticateAsync(modelo);
 
         Assert.False(resultado.IsSuccess);
         Assert.Equal("Credenciales incorrectas", resultado.Message);
+        Assert.Null(resultado.Data);
     }
 
     [Fact]
     public async Task AuthenticateAsync_LoginExitoso_RetornaOkSinRequerirMfa()
     {
-        var model = new LoginDto { Email = "test@test.com", Password = "123456789" };
-        var usuario = new Usuario { Id = 1, Email = "test@test.com" };
+        var modelo = CrearModelo();
+        _authServiceMock.Setup(a => a.Login(modelo.Email, modelo))
+            .ReturnsAsync(OperationResult<(int, string)>.Ok((1, "test@test.com")));
 
-        _authServiceMock
-            .Setup(a => a.Login(model.Email, model))
-            .ReturnsAsync(OperationResult<Usuario>.Ok( usuario));
-
-        var resultado = await _sut.AuthenticateAsync(model);
+        var resultado = await _sut.AuthenticateAsync(modelo);
 
         Assert.True(resultado.IsSuccess);
-        Assert.Equal(usuario, resultado.Data.User);
+        Assert.Equal("Login exitoso", resultado.Message);
+        Assert.Equal(1, resultado.Data!.Id);
         Assert.False(resultado.Data.RequiresMfa);
     }
 }

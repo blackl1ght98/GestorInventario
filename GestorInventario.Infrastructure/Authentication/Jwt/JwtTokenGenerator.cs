@@ -22,7 +22,6 @@ public class JwtTokenGenerator:IJwtTokenGenerator
     public async Task<string> GenerateAccessTokenAsync(TokenUserClaimsDto usuario)
     {
         var credentials = await _credentialsProvider.GetCredentialsAsync(usuario, TokenPurpose.Access);
-
         var minutos = _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos();
         return WriteToken(usuario, credentials, DateTime.UtcNow.AddMinutes(minutos));
     }

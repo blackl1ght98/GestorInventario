@@ -1,82 +1,152 @@
-﻿using System;
-using System.Linq;
 using System.Security.Claims;
-using GestorInventario.Domain.Models;
+using System.Security.Cryptography;
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Infrastructure.Authentication.Jwt;
+using GestorInventario.PruebasUnitarias.Helpers;
 using Microsoft.Extensions.Configuration;
-using Moq;
 using Xunit;
 
-namespace GestorInventario.PruebasUnitarias.Application.Services.Authentication.Jwt
+namespace GestorInventario.PruebasUnitarias.Application.Services.Authentication.Jwt;
+
+[Collection(EnvironmentVariablesCollection.Name)]
+public class JwtTokenSettingsTests
 {
-    /// <summary>
-    /// Tests para JwtTokenSettings.
-    /// Esta clase es 99% infraestructura (lectura de config, carga de claves RSA),
-    /// pero tiene una regla de negocio pura: no generar claims si el usuario no tiene rol.
-    /// </summary>
-    public class JwtTokenSettingsTests
+    private static IConfiguration Configurar(params (string Key, string? Value)[] valores)
     {
-        // Helper: crea el SUT con un IConfiguration vacío (no lo usamos en estos tests).
-        private static JwtTokenSettings CrearSut()
+        return new ConfigurationBuilder()
+            .AddInMemoryCollection(valores.ToDictionary(v => v.Key, v => v.Value))
+            .Build();
+    }
+
+    private static JwtTokenSettings CrearSut(IConfiguration? configuration = null)
+        => new(configuration ?? Configurar());
+
+    private static TokenUserClaimsDto CrearDto() => new()
+    {
+        userEmail = "user@test.com",
+        nombreRol = "Administrador",
+        usuarioId = 5
+    };
+
+    [Fact]
+    public void CrearClaims_DevuelveEmailRolYNameIdentifier()
+    {
+        var sut = CrearSut();
+
+        var claims = sut.CrearClaims(CrearDto());
+
+        Assert.Equal(3, claims.Count);
+        Assert.Contains(claims, c => c.Type == ClaimTypes.Email && c.Value == "user@test.com");
+        Assert.Contains(claims, c => c.Type == ClaimTypes.Role && c.Value == "Administrador");
+        Assert.Contains(claims, c => c.Type == ClaimTypes.NameIdentifier && c.Value == "5");
+    }
+
+    [Fact]
+    public void CrearClaims_ValoresVacios_TambienGeneraClaims()
+    {
+        var sut = CrearSut();
+        var dto = new TokenUserClaimsDto
         {
-            var configMock = new Mock<IConfiguration>();
-            return new JwtTokenSettings(configMock.Object);
-        }
+            userEmail = string.Empty,
+            nombreRol = string.Empty,
+            usuarioId = 0
+        };
 
-        // -----------------------------------------------------------
-        // Test 1: Si el usuario no tiene rol cargado, no se pueden generar claims.
-        // Debe lanzar excepción con mensaje descriptivo.
-        // -----------------------------------------------------------
-        [Fact]
-        public void CrearClaims_UsuarioSinRol_LanzaInvalidOperationException()
-        {
-            // Arrange
-            var sut = CrearSut();
-            var usuarioSinRol = new Usuario
-            {
-                Id = 1,
-                Email = "pepe@test.com"
-                // IdRolNavigation es null por defecto
-            };
+        var claims = sut.CrearClaims(dto);
 
-            // Act & Assert
-            var ex = Assert.Throws<InvalidOperationException>(
-                () => sut.CrearClaims(usuarioSinRol));
+        Assert.Equal(3, claims.Count);
+        Assert.Contains(claims, c => c.Type == ClaimTypes.NameIdentifier && c.Value == "0");
+    }
 
-            Assert.Contains("no tiene un rol asignado", ex.Message);
-        }
+    [Fact]
+    public void ObtenerIssuerYObtenerAudience_LeenConfiguracion()
+    {
+        using var env = new EnvironmentVariableScope(
+            ("JWT_ISSUER", null), ("JWT_AUDIENCE", null));
+        var sut = CrearSut(Configurar(
+            ("Jwt:Issuer", "mi-issuer"),
+            ("Jwt:Audience", "mi-audience")));
 
-        // -----------------------------------------------------------
-        // Test 2: Si el usuario tiene rol, los claims deben contener
-        // email, rol y el ID del usuario como NameIdentifier.
-        // -----------------------------------------------------------
-        [Fact]
-        public void CrearClaims_UsuarioConRol_DevuelveClaimsCorrectos()
-        {
-            // Arrange
-            var sut = CrearSut();
-            var usuario = new Usuario
-            {
-                Id = 5,
-                Email = "user@test.com",
-                IdRolNavigation = new Role { Nombre = "Administrador" }
-            };
+        Assert.Equal("mi-issuer", sut.ObtenerIssuer());
+        Assert.Equal("mi-audience", sut.ObtenerAudience());
+    }
 
-            // Act
-            var claims = sut.CrearClaims(usuario);
+    [Fact]
+    public void ObtenerDuraciones_SinConfiguracion_DevuelveValoresPorDefecto()
+    {
+        using var env = new EnvironmentVariableScope(
+            ("ACCESS_TOKEN_MINUTES", null), ("REFRESH_TOKEN_HOURS", null));
+        var sut = CrearSut();
 
-            // Assert
-            Assert.Equal(3, claims.Count);
+        Assert.Equal(10, sut.ObtenerDuracionAccessTokenMinutos());
+        Assert.Equal(24, sut.ObtenerDuracionRefreshTokenHoras());
+    }
 
-            // Verificamos que existen los 3 claims esperados con los valores correctos
-            Assert.Contains(claims, c =>
-                c.Type == ClaimTypes.Email && c.Value == "user@test.com");
+    [Fact]
+    public void ObtenerDuraciones_ConConfiguracion_DevuelveValoresConfigurados()
+    {
+        using var env = new EnvironmentVariableScope(
+            ("ACCESS_TOKEN_MINUTES", null), ("REFRESH_TOKEN_HOURS", null));
+        var sut = CrearSut(Configurar(
+            ("Jwt:AccessTokenMinutes", "20"),
+            ("Jwt:RefreshTokenHours", "48")));
 
-            Assert.Contains(claims, c =>
-                c.Type == ClaimTypes.Role && c.Value == "Administrador");
+        Assert.Equal(20, sut.ObtenerDuracionAccessTokenMinutos());
+        Assert.Equal(48, sut.ObtenerDuracionRefreshTokenHoras());
+    }
 
-            Assert.Contains(claims, c =>
-                c.Type == ClaimTypes.NameIdentifier && c.Value == "5");
-        }
+    [Fact]
+    public void ObtenerDuracionAccessTokenMinutos_ValorInvalido_LanzaInvalidOperationException()
+    {
+        using var env = new EnvironmentVariableScope(("ACCESS_TOKEN_MINUTES", null));
+        var sut = CrearSut(Configurar(("Jwt:AccessTokenMinutes", "no-es-un-numero")));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sut.ObtenerDuracionAccessTokenMinutos());
+
+        Assert.Contains("debe ser un entero positivo", ex.Message);
+    }
+
+    [Fact]
+    public void ObtenerClaveJWT_LeeConfiguracion()
+    {
+        using var env = new EnvironmentVariableScope(("CLAVE_JWT", null));
+        var sut = CrearSut(Configurar(("JWT:ClaveJWT", "clave-simetrica")));
+
+        Assert.Equal("clave-simetrica", sut.ObtenerClaveJWT());
+    }
+
+    [Fact]
+    public void ObtenerPublicKeyFixed_SinClave_LanzaInvalidOperationException()
+    {
+        using var env = new EnvironmentVariableScope(("PUBLIC_KEY", null));
+        var sut = CrearSut();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sut.ObtenerPublicKeyFixed());
+
+        Assert.Contains("[CONFIG ERROR] Falta la variable obligatoria: PUBLIC_KEY", ex.Message);
+    }
+
+    [Fact]
+    public void ObtenerPublicKeyFixed_XmlValido_DevuelveRsa()
+    {
+        using var env = new EnvironmentVariableScope(("PUBLIC_KEY", null));
+        using var rsa = RSA.Create(2048);
+        var sut = CrearSut(Configurar(("Jwt:PublicKey", rsa.ToXmlString(false))));
+
+        var resultado = sut.ObtenerPublicKeyFixed();
+
+        Assert.NotNull(resultado);
+        Assert.Equal(rsa.ExportParameters(false).Modulus, resultado.ExportParameters(false).Modulus);
+    }
+
+    [Fact]
+    public void ObtenerPublicKeyFixed_XmlInvalido_LanzaInvalidOperationException()
+    {
+        using var env = new EnvironmentVariableScope(("PUBLIC_KEY", null));
+        var sut = CrearSut(Configurar(("Jwt:PublicKey", "no-es-xml")));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sut.ObtenerPublicKeyFixed());
+
+        Assert.Contains("no es un XML RSA válido", ex.Message);
     }
 }
