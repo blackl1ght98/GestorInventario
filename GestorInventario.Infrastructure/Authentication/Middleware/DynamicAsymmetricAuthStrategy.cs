@@ -5,6 +5,7 @@ using System.Text;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Caching;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.Infrastructure.Interfaces.Middleware;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -56,7 +57,7 @@ public class DynamicAsymmetricAuthStrategy : AuthenticationStrategyBase
                 _logger.LogWarning("Token sin 'kid'");
                 return null;
             }
-            var publicKeyParams = await RetrievePublicKeyAsync($"{kid}PublicKey");
+            var publicKeyParams = await RetrievePublicKeyAsync(JwtCacheKeys.Build(kid, TokenPurpose.Access));
             if (publicKeyParams is null)
             {
                 _logger.LogWarning("Clave pública no encontrada en caché para kid: {Kid}", kid);
@@ -123,7 +124,7 @@ public class DynamicAsymmetricAuthStrategy : AuthenticationStrategyBase
             return false;
         }
 
-        var publicKeyParams = await RetrievePublicKeyAsync($"{kid}PublicKeyRefresco");
+        var publicKeyParams = await RetrievePublicKeyAsync(JwtCacheKeys.Build(kid, TokenPurpose.Refresh));
         if (publicKeyParams is null)
         {
             _logger.LogWarning("Clave pública de refresco no encontrada en caché para kid: {Kid}, sub: {Sub}", kid, subject ?? "N/A");

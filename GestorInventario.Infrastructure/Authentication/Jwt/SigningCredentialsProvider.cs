@@ -31,16 +31,13 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
             _logger = logger;
         }
 
-        public Task<SigningCredentials> GetCredentialsAsync(
-            TokenUserClaimsDto usuario,
-            string? cacheKeySuffix = null,
-            TimeSpan? cacheTtl = null)
+        public Task<SigningCredentials> GetCredentialsAsync(TokenUserClaimsDto usuario, TokenPurpose purpose)
         {
             return _environmentConfig.AuthMode switch
             {
                 "Symmetric" => Task.FromResult(GetSymmetricCredentials()),
                 "AsymmetricFixed" => Task.FromResult(GetAsymmetricFixedCredentials(usuario)),
-                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(usuario, cacheKeySuffix ?? "PublicKey", cacheTtl),
+                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(usuario, purpose),
                 _ => throw new InvalidOperationException($"Modo de autenticación no soportado: {_environmentConfig.AuthMode}.")
             };
         }
@@ -86,16 +83,16 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
 
         private async Task<SigningCredentials> GetAsymmetricDynamicCredentialsAsync(
             TokenUserClaimsDto usuario,
-            string cacheKeySuffix,
-            TimeSpan? cacheTtl)
+            TokenPurpose purpose)
         {
             using var rsa = RSA.Create(2048);
             var privateKey = rsa.ExportParameters(true);
             var publicKey = rsa.ExportParameters(false);
 
-            var cacheKey = $"{usuario.usuarioId}{cacheKeySuffix}";
+            var cacheKey = JwtCacheKeys.Build(usuario.usuarioId, purpose);
             var serializedPublicKey = JsonConvert.SerializeObject(publicKey);
 
+            var cacheTtl = JwtCacheKeys.TtlFor(purpose);
             if (cacheTtl.HasValue)
                 await _cache.SetStringAsync(cacheKey, serializedPublicKey, cacheTtl.Value);
             else

@@ -21,9 +21,7 @@ public class JwtTokenGenerator:IJwtTokenGenerator
 
     public async Task<string> GenerateAccessTokenAsync(TokenUserClaimsDto usuario)
     {
-        var credentials = await _credentialsProvider.GetCredentialsAsync(
-            usuario,
-            cacheKeySuffix: "PublicKey");
+        var credentials = await _credentialsProvider.GetCredentialsAsync(usuario, TokenPurpose.Access);
 
         var minutos = _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos();
         return WriteToken(usuario, credentials, DateTime.UtcNow.AddMinutes(minutos));
@@ -31,10 +29,7 @@ public class JwtTokenGenerator:IJwtTokenGenerator
 
     public async Task<string> GenerateRefreshTokenAsync(TokenUserClaimsDto usuario)
     {
-        var credentials = await _credentialsProvider.GetCredentialsAsync(
-            usuario,
-            cacheKeySuffix: "PublicKeyRefresco",
-            cacheTtl: TimeSpan.FromDays(30));
+        var credentials = await _credentialsProvider.GetCredentialsAsync(usuario, TokenPurpose.Refresh);
 
         var horas = _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras();
         return WriteToken(usuario, credentials, DateTime.UtcNow.AddHours(horas));
