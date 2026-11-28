@@ -1,7 +1,7 @@
 ﻿using GestorInventario.Application.DTOS.Supplier;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
-using GestorInventario.Domain.Models;
+using GestorInventario.Application.Mappers;
 using GestorInventario.Shared.Utilities;
 
 
@@ -24,13 +24,7 @@ public class ProviderService : IProviderService
             return OperationResult<string>.Fail("Ya existe un proveedor registrado con ese nombre");
         }
 
-        var proveedor = new Proveedores()
-        {
-            NombreProveedor = model.NombreProveedor,
-            Contacto = model.Contacto,
-            Direccion = model.Direccion,
-            IdUsuario = model.IdUsuario
-        };
+        var proveedor = ProviderMapper.CrearProveedor(model);
         await _repository.AddAsync(proveedor);
 
         return OperationResult<string>.Ok("Proveedor creado con exito");
@@ -44,22 +38,14 @@ public class ProviderService : IProviderService
             return OperationResult<string>.Fail("Ya existe otro proveedor registrado con ese nombre");
         }
         if (proveedor == null)
-
         {
             return OperationResult<string>.Fail();
         }
 
-        await ActualizarProveedor(proveedor, model);
-        return OperationResult<string>.Ok("Proveedor editado con éxito");
-    }
-
-    private async Task ActualizarProveedor(Proveedores proveedor, EditarProveedorDto model)
-    {
-        proveedor.NombreProveedor = model.NombreProveedor;
-        proveedor.Contacto = model.Contacto;
-        proveedor.Direccion = model.Direccion;
-        proveedor.IdUsuario = model.IdUsuario;
+        ProviderMapper.EditarProveedor(proveedor, model);
         await _repository.UpdateAsync(proveedor);
+
+        return OperationResult<string>.Ok("Proveedor editado con éxito");
     }
 
     public async Task<OperationResult<string>> EliminarProveedor(int Id)

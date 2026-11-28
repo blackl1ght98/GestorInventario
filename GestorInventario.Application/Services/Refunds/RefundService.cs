@@ -5,11 +5,11 @@ using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Application.Mappers;
 using GestorInventario.Application.Services.Common;
 using GestorInventario.Domain.Common;
 using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Domain.enums.Pedido;
-using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -130,9 +130,7 @@ namespace GestorInventario.Application.Services.Refunds
             // ==========================================
             // 5. LÓGICA DE BASE DE DATOS UNIFICADA (CONFIRMACIÓN)
             // ==========================================
-
-            // A. Crear el registro del reembolso directamente con estado Aprobado y su RefundId definitivo
-            var nuevoRembolso = new Rembolso
+            var dto = new NewRefundDto
             {
                 NumeroPedido = pedidoCompleto.NumeroPedido,
                 NombreCliente = pedido.IdUsuarioNavigation?.NombreCompleto,
@@ -148,6 +146,8 @@ namespace GestorInventario.Application.Services.Refunds
                 Currency = pedidoCompleto.Currency,
                 TipoRembolso = TipoRembolso.Parcial.ToString(),
             };
+            // A. Crear el registro del reembolso directamente con estado Aprobado y su RefundId definitivo
+            var nuevoRembolso = RembolsoMapper.CrearRembolso(dto);
             await _paypalRepository.AgregarRembolsoAsync(nuevoRembolso);
 
             // B. Marcar el detalle específico como reembolsado
@@ -279,7 +279,7 @@ namespace GestorInventario.Application.Services.Refunds
             // como historial: el total se guarda como un registro nuevo.
             if (rembolsoExistente == null || rembolsoExistente.ReembolsoCompletado == true)
             {
-                var rembolso = new Rembolso
+                var dto = new NewRefundDto
                 {
                     NumeroPedido = pedido.NumeroPedido,
                     NombreCliente = pedido.IdUsuarioNavigation?.NombreCompleto,
@@ -295,7 +295,7 @@ namespace GestorInventario.Application.Services.Refunds
                     Currency = pedido.Currency,
                     TipoRembolso = TipoRembolso.Total.ToString(),
                 };
-
+                var rembolso = RembolsoMapper.CrearRembolso(dto);
                 await _paypalRepository.AgregarRembolsoAsync(rembolso);
                 return OperationResult<string>.Ok("Rembolso procesado con éxito");
             }
