@@ -2,7 +2,6 @@
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Mappers;
-using GestorInventario.Domain.Models;
 using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Application.Services.Subscription
@@ -99,26 +98,18 @@ namespace GestorInventario.Application.Services.Subscription
 
        
 
-        public async Task SaveUserSubscriptionAsync(int userId, string subscriptionId, string subscriberName,
-            string planId)
+        public async Task SaveUserSubscriptionAsync(SaveSubcriptionDto subscriptionDto)
         {
             // Verificar si la relación ya existe
-            var existingRelation = await _paypalRepository.ObtenerSubscricionUsuarioAsync(userId, subscriptionId);
+            var existingRelation = await _paypalRepository.ObtenerSubscricionUsuarioAsync(subscriptionDto.UserId, subscriptionDto.SubscriptionId);
 
             if (existingRelation == null)
             {
-                var userSubscription = new UserSubscription
-                {
-                    UserId = userId,
-                    SubscriptionId = subscriptionId,
-                    NombreSusbcriptor = subscriberName,
-                    PaypalPlanId = planId
-                };
-
+                var userSubscription =   SubscriptionMappers.MapToEntity(subscriptionDto);
                 await _paypalRepository.AgregarSubscripcionUsuarioAsync(userSubscription);
 
                 _logger.LogInformation(
-                    $"Relación UserSubscription creada para usuario {userId}, suscripción {subscriptionId}");
+                    $"Relación UserSubscription creada para usuario {subscriptionDto.UserId}, suscripción {subscriptionDto.SubscriberName}");
             }
         }
 

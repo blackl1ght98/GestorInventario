@@ -94,9 +94,14 @@ namespace GestorInventario.Controllers.PaypalControllers
 
                 var detallesSuscripcion =
                     await _subscriptionService.CreateSubscriptionDetailAsync(subscriptionDetails.Data, planId);
-
-                await _subscriptionService.SaveUserSubscriptionAsync(usuarioId, subscription_id,
-                    detallesSuscripcion.SubscriberName, detallesSuscripcion.PlanId);
+                var dto = new SaveSubcriptionDto
+                {
+                    SubscriberName = detallesSuscripcion.SubscriberName,
+                    SubscriptionId = subscription_id,
+                    PlanId = planId,
+                    UserId = usuarioId,
+                };
+                await _subscriptionService.SaveUserSubscriptionAsync(dto);
 
                 TempData["SuccessMessage"] = "¡Suscripción confirmada con éxito!";
                 return RedirectToAction("DetallesSuscripcion", new { id = subscription_id });

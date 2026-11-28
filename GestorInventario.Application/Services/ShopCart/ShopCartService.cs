@@ -1,9 +1,8 @@
-﻿using GestorInventario.Application.Interfaces.Repositories;
+﻿using GestorInventario.Application.DTOS.ShopCart;
+using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
-using GestorInventario.Application.Services.Common;
-using GestorInventario.Domain.enums.Pedido;
-using GestorInventario.Domain.Models;
+using GestorInventario.Application.Factories;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -82,15 +81,8 @@ namespace GestorInventario.Application.Services.ShopCart
 
                 if (carrito == null)
                 {
-                    carrito = new Pedidos
-                    {
-                        IdUsuario = userId,
-                        NumeroPedido = GenerarNumPedido.GenerarNumeroPedido(),
-                        FechaPedido = DateTime.UtcNow,
-                        EstadoPedido = EstadoPedido.Carrito.ToString(),
-                        EsCarrito = true,
-                        Currency = "EUR"
-                    };
+                    carrito = PedidosFactory.CrearCarrito(userId);
+
                     await _orderRepository.AgregarPedidoAsync(carrito);
                 }
 
@@ -130,51 +122,46 @@ namespace GestorInventario.Application.Services.ShopCart
             return OperationResult<string>.Ok("Incremento realizado con exito");
         }
 
-        public async Task<OperationResult<string>> AgregarProductoAlCarrito(int idProducto, int cantidad, int usuarioId)
+        public async Task<OperationResult<string>> AgregarProductoAlCarrito(AddProductShopCartDto productoDto)
         {
-            if (cantidad <= 0)
+            if (productoDto.Cantidad <= 0)
             {
                 return OperationResult<string>.Fail("La cantidad debe ser mayor a cero.");
             }
 
-            var producto = await _productRepository.ObtenerProductoPorIdAsync(idProducto);
+            var producto = await _productRepository.ObtenerProductoPorIdAsync(productoDto.IdProducto);
             if (producto == null)
             {
                 return OperationResult<string>.Fail();
             }
 
-            if (producto.Cantidad < cantidad)
+            if (producto.Cantidad < productoDto.Cantidad)
             {
                 return OperationResult<string>.Fail("No hay suficientes productos en stock.");
             }
 
-            var carritoResult = await CrearCarritoUsuario(usuarioId);
+            var carritoResult = await CrearCarritoUsuario(productoDto.UsuarioId);
             if (!carritoResult.IsSuccess)
             {
                 return OperationResult<string>.Fail("Error al gestionar el shopCart");
             }
 
             var carritoId = carritoResult.Unwrap();
-            var detalleExistente = await _productRepository.ObtenerDetallesCarrito(carritoId, idProducto);
+            var detalleExistente = await _productRepository.ObtenerDetallesCarrito(carritoId, productoDto.IdProducto);
 
             if (detalleExistente != null)
             {
-                detalleExistente.Cantidad += cantidad;
+                detalleExistente.Cantidad += productoDto.Cantidad;
                 await _orderRepository.ActualizarDetallePedidoAsync(detalleExistente);
             }
             else
             {
-                var detalle = new DetallePedido
-                {
-                    PedidoId = carritoId,
-                    ProductoId = idProducto,
-                    Cantidad = cantidad
-                };
+                var detalle = PedidosFactory.CrearDetalle(carritoId, productoDto.IdProducto, productoDto.Cantidad);
                 await _orderRepository.AgregarDetallePedidoAsync(detalle);
             }
 
             // Actualizar el inventario (Reserva de stock)
-            producto.Cantidad -= cantidad;
+            producto.Cantidad -= productoDto.Cantidad;
             await _productRepository.ActualizarProductoAsync(producto);
 
             return OperationResult<string>.Ok("Producto agregado con exito");

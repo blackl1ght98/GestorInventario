@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Carrito;
+using GestorInventario.Application.DTOS.ShopCart;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
@@ -223,7 +224,14 @@ namespace GestorInventario.Controllers.CarritoController
             try
             {
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _carritoService.AgregarProductoAlCarrito(idProducto, cantidad, usuarioId));
+                var dto = new AddProductShopCartDto
+                {
+                    Cantidad = cantidad,
+                    IdProducto =  idProducto,
+                    UsuarioId =  usuarioId,
+
+                };
+                var success = await _policyExecutor.ExecutePolicyAsync(() => _carritoService.AgregarProductoAlCarrito(dto));
                 if (!success.Success)
                 {
                     TempData["ErrorMessage"] = success.Message;

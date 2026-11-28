@@ -1,3 +1,4 @@
+using GestorInventario.Application.DTOS.ShopCart;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
@@ -264,7 +265,8 @@ public class ShopCartTest
     [Fact]
     public async Task AgregarProductoAlCarrito_CantidadInvalida_DevuelveFail()
     {
-        var resultado = await _sut.AgregarProductoAlCarrito(1, 0, 1);
+        var dto = new AddProductShopCartDto { IdProducto = 1, Cantidad = 0, UsuarioId = 1 };
+        var resultado = await _sut.AgregarProductoAlCarrito(dto);
 
         Assert.False(resultado.Success);
         Assert.Equal("La cantidad debe ser mayor a cero.", resultado.Message);
@@ -276,7 +278,8 @@ public class ShopCartTest
         _mockProducto.Setup(p => p.ObtenerProductoPorIdAsync(1))
             .ReturnsAsync(new Productos { Id = 1, Cantidad = 2 });
 
-        var resultado = await _sut.AgregarProductoAlCarrito(1, 5, 1);
+        var dto = new AddProductShopCartDto { IdProducto = 1, Cantidad = 5, UsuarioId = 1 };
+        var resultado = await _sut.AgregarProductoAlCarrito(dto);
 
         Assert.False(resultado.Success);
         Assert.Contains("No hay suficientes productos en stock", resultado.Message);
@@ -295,7 +298,8 @@ public class ShopCartTest
         _mockProducto.Setup(p => p.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.AgregarProductoAlCarrito(5, 2, 1);
+        var dto = new AddProductShopCartDto { IdProducto = 5, Cantidad = 2, UsuarioId = 1 };
+        var resultado = await _sut.AgregarProductoAlCarrito(dto);
 
         Assert.True(resultado.Success);
         Assert.Equal("Producto agregado con exito", resultado.Message);
@@ -318,7 +322,8 @@ public class ShopCartTest
         _mockProducto.Setup(p => p.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.AgregarProductoAlCarrito(5, 3, 1);
+        var dto = new AddProductShopCartDto { IdProducto = 5, Cantidad = 3, UsuarioId = 1 };
+        var resultado = await _sut.AgregarProductoAlCarrito(dto);
 
         Assert.True(resultado.Success);
         Assert.Equal(5, detalle.Cantidad);

@@ -6,7 +6,7 @@ namespace GestorInventario.Application.Interfaces.Services
     public interface ISubscriptionService
     {
         Task<SubscriptionDto> CreateSubscriptionDetailAsync(PaypalSubscriptionDto subscriptionDetails, string planId);
-        Task SaveUserSubscriptionAsync(int userId, string subscriptionId, string subscriberName, string planId);
+        Task SaveUserSubscriptionAsync(SaveSubcriptionDto subscriptionDto);
         Task UpdateSubscriptionStatusAsync(string subscriptionId, string status);
 
     }

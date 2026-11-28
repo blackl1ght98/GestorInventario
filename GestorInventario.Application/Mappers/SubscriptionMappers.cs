@@ -173,6 +173,17 @@ namespace GestorInventario.Application.Mappers
             var startTime = billingInfo?.NextBillingTime ?? DateTime.UtcNow;
             return startTime.AddMonths(totalCycles);
         }
+
+        public static UserSubscription MapToEntity(SaveSubcriptionDto saveSubcriptionDto)
+        {
+            return new UserSubscription
+            {
+                UserId = saveSubcriptionDto.UserId,
+                SubscriptionId = saveSubcriptionDto.SubscriptionId,
+                NombreSusbcriptor = saveSubcriptionDto.SubscriberName,
+                PaypalPlanId = saveSubcriptionDto.PlanId
+            };
+        }
     }
 }
 
