@@ -2,8 +2,9 @@
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Application.Mappers;
 using GestorInventario.Domain.enums.Productos;
-using GestorInventario.Domain.Models;
+
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -33,10 +34,10 @@ namespace GestorInventario.Application.Services.Products
             var barcodeResult = await _barCodeService.GenerateUniqueBarCodeAsync(
                 BarcodeType.EAN_13, "", true);
 
-            var producto = new Productos
+            var dto = new CrearProductoDto
             {
                 NombreProducto = model.NombreProducto,
-                Descripcion = model.Descripcion,
+                DescripcionProducto = model.Descripcion,
                 Imagen = "",
                 Cantidad = model.Cantidad,
                 Precio = model.Precio,
@@ -47,6 +48,7 @@ namespace GestorInventario.Application.Services.Products
                 TipoCodigoBarras = BarcodeType.EAN_13.ToString(),
                 CodigoBarrasImagen = barcodeResult.ImagePath,
             };
+            var producto = ProductoMapper.CrearProducto(dto);
 
             if (model.ArchivoImagenBytes is { Length: > 0 } &&
                 !string.IsNullOrEmpty(model.ArchivoImagenNombre))
@@ -149,7 +151,10 @@ namespace GestorInventario.Application.Services.Products
             var producto = await _productRepository.ObtenerProductoCompletoAsync(Id);
             if (producto == null)
                 return OperationResult<string>.Fail("No hay productos para eliminar");
-
+            if (producto.DetallePedido.Any())
+            {
+                return OperationResult<string>.Fail("El producto tiene pedidos asociados");
+            }
             // 1. Elimina en BD primero
             var resultado = await _productRepository.EliminarProductoAsync(producto);
 
