@@ -20,11 +20,11 @@ namespace GestorInventario.Infrastructure.Repositories.RoleRepository
             
         }
         public async Task<List<Roles>> GetAllAsync() => await _context.Roles.ToListAsync();
-        public string? ObtenerNombreRolPorId(int idRol)
-        {
-            var roles = ObtenerRoles();
-            return roles.FirstOrDefault(r => r.Id == idRol)?.Nombre;
-        }
+        public string? ObtenerNombreRolPorId(int idRol) =>
+            _context.Roles
+                .Where(r => r.Id == idRol)
+                .Select(r => r.Nombre)
+                .FirstOrDefault();
         public  IQueryable<Roles> ObtenerRoles()
         {
             var roles = _context.Roles.Include(x => x.Usuarios).AsQueryable();
@@ -33,17 +33,8 @@ namespace GestorInventario.Infrastructure.Repositories.RoleRepository
         public async Task<Roles?> GetRolByNameAsync(string nombre)
             => await _context.Roles.FirstOrDefaultAsync(r => r.Nombre == nombre);
 
-        public async Task<Roles?> GetByIdRolAsync(int idRol)
-            => await _context.Roles.FirstOrDefaultAsync(r => r.Id == idRol);
-      
-        public async Task<OperationResult<Roles>> AddAsync(Roles rol)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(rol);
-                return OperationResult<Roles>.Ok(rol);
-            });
-        }
+        public async Task<OperationResult<Roles>> AddAsync(Roles rol) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(rol), rol);
         
       
        

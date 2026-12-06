@@ -1,10 +1,86 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using GestorInventario.Domain.Models;
+using GestorInventario.Shared.Utilities;
+using Microsoft.EntityFrameworkCore;
 
 namespace GestorInventario.Infrastructure.Extensions
 {
     public static class DbContextExtensions
     {
-        
+        /// <summary>Includes comunes de PayPalPaymentDetails; el flag controla solo Refunds.</summary>
+        public static IQueryable<PayPalPaymentDetails> ConDetallesDePago(
+            this IQueryable<PayPalPaymentDetails> query, bool incluirReembolsos)
+        {
+            query = query
+                .Include(d => d.PayPalPaymentItems)
+                .Include(d => d.PayPalPaymentCaptures)
+                .Include(d => d.PayPalPaymentShipping);
+
+            return incluirReembolsos
+                ? query.Include(d => d.PayPalPaymentRefunds)
+                : query;
+        }
+
+        /// <summary>Escribe dentro de la transacción y devuelve la entidad como OperationResult.</summary>
+        public static Task<OperationResult<T>> ExecuteWriteAsync<T>(
+            this DbContext context, Func<Task> write, T result) =>
+            context.ExecuteInTransactionAsync(async () =>
+            {
+                await write();
+                return OperationResult<T>.Ok(result);
+            });
+
+        /// <summary>Igual que ExecuteWriteAsync pero con mensaje personalizado.</summary>
+        public static Task<OperationResult<T>> ExecuteWriteAsync<T>(
+            this DbContext context, Func<Task> write, T result, string message) =>
+            context.ExecuteInTransactionAsync(async () =>
+            {
+                await write();
+                return OperationResult<T>.Ok(result, message);
+            });
+
+        /// <summary>Escribe dentro de la transacción y devuelve solo el mensaje de confirmación.</summary>
+        public static Task<OperationResult<T>> ExecuteWriteMessageAsync<T>(
+            this DbContext context, Func<Task> write, string message) =>
+            context.ExecuteInTransactionAsync(async () =>
+            {
+                await write();
+                return OperationResult<T>.Ok(message);
+            });
+
+        /// <summary>Busca por clave, aplica una acción y devuelve Fail si no existe.</summary>
+        public static async Task<OperationResult<string>> ExecuteFindAndUpdateAsync<T>(
+            this DbContext context, object[] keyValues, Func<T, Task> action, string okMessage)
+            where T : class
+        {
+            return await context.ExecuteInTransactionAsync(async () =>
+            {
+                var entity = await context.Set<T>().FindAsync(keyValues);
+                if (entity is null)
+                    return OperationResult<string>.Fail();
+
+                await action(entity);
+                return OperationResult<string>.Ok(okMessage);
+            });
+        }
+
+        public static IQueryable<DetallePedido> DelPedido(
+            this IQueryable<DetallePedido> query, int pedidoId) =>
+            query.Where(d => d.PedidoId == pedidoId);
+
+        public static IQueryable<DetallePedido> ConProducto(
+            this IQueryable<DetallePedido> query, bool conProveedor = false)
+        {
+            query = query.Include(d => d.Producto);
+            return conProveedor ? query.Include(d => d.Producto.IdProveedorNavigation) : query;
+        }
+
+        public static IQueryable<Productos> ConProveedor(this IQueryable<Productos> query) =>
+            query.Include(p => p.IdProveedorNavigation);
+
+        public static IQueryable<Proveedores> ConUsuario(
+            this IQueryable<Proveedores> query, bool incluirUsuario = false) =>
+            incluirUsuario ? query.Include(p => p.IdUsuarioNavigation) : query;
+      
 
      
      

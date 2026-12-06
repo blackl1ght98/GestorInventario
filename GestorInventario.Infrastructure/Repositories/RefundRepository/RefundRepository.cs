@@ -24,20 +24,10 @@ namespace GestorInventario.Infrastructure.Repositories.RefundRepository
             .Include(x => x.Pedido)  
             .AsQueryable());
         }
-        public async Task<OperationResult<string>> EliminarRembolso(int id)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                var rembolso = await _context.Rembolso.FindAsync(id);
-                if (rembolso == null)
-                {
-                    return OperationResult<string>.Fail();
-                }
-                await _context.DeleteEntityAsync(rembolso);             
-                return OperationResult<string>.Ok("Rembolso eliminado con exito");
-            });
-          
-
-        }
+        public async Task<OperationResult<string>> EliminarRembolso(int id) =>
+            await _context.ExecuteFindAndUpdateAsync<Rembolso>(
+                new object[] { id },
+                rembolso => _context.DeleteEntityAsync(rembolso),
+                "Rembolso eliminado con exito");
     }
 }

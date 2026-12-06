@@ -22,11 +22,9 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
                    
          
         }
-        public async Task<PayPalPaymentDetails> ObtenerDetallePagoPorId(string paymentId)
-        {
-            var paypal = await _context.PayPalPaymentDetails.Include(x => x.PayPalPaymentCaptures).Include(x => x.PayPalPaymentItems).Include(x => x.PayPalPaymentShipping).Include(x=>x.PayPalPaymentRefunds).FirstOrDefaultAsync(x => x.Id == paymentId);
-            return paypal;
-        }
+        public async Task<PayPalPaymentDetails> ObtenerDetallePagoPorId(string paymentId) =>
+            await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos: true)
+                .FirstOrDefaultAsync(x => x.Id == paymentId);
         public async Task<List<SubscriptionDetails>> ObtenerSuscriptcionesActivas(string planId)
         {
             return await _context.SubscriptionDetails
@@ -68,63 +66,26 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
         public async Task<Rembolso> ObtenRembolsoAsync(string numeroPedido) => await _context.Rembolso.FirstOrDefaultAsync(x => x.NumeroPedido == numeroPedido);
         public async Task<SubscriptionDetails> ObtenerSubscriptionIdAsync(string subscriptionId) => await _context.SubscriptionDetails.FirstOrDefaultAsync(s => s.SubscriptionId == subscriptionId);
         public async Task<UserSubscription> ObtenerSubscricionUsuarioAsync(int userId, string subscriptionId) => await _context.UserSubscription.FirstOrDefaultAsync(us => us.UserId == userId && us.SubscriptionId == subscriptionId);
-        public async Task<OperationResult<PlanDetails>> AgregarPlanAsync(PlanDetails plan)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(plan);
-                return OperationResult<PlanDetails>.Ok( plan);
-            });
-        }
+        public async Task<OperationResult<PlanDetails>> AgregarPlanAsync(PlanDetails plan) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(plan), plan);
 
-        public async Task<OperationResult<PlanDetails>> ActualizarPlanAsync(PlanDetails plan)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.UpdateEntityAsync(plan);
-                return OperationResult<PlanDetails>.Ok( plan);
-            });
-        }
-        public async Task<OperationResult<Rembolso>> AgregarRembolsoAsync(Rembolso rembolso)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(rembolso);
-                return OperationResult<Rembolso>.Ok( rembolso);
-            });
-        }
-        public async Task<OperationResult<Rembolso>> ActualizarRembolsoAsync(Rembolso rembolso)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.UpdateEntityAsync(rembolso);
-                return OperationResult<Rembolso>.Ok(rembolso);
-            });
-        }
-        public async Task<OperationResult<SubscriptionDetails>> AgregarDetallesSubscripcionAsync(SubscriptionDetails subscripcion)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(subscripcion);
-                return OperationResult<SubscriptionDetails>.Ok( subscripcion);
-            });
-        }
-        public async Task<OperationResult<SubscriptionDetails>> ActualizarDetallesSubscripcionAsync(SubscriptionDetails subscripcion)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.UpdateEntityAsync(subscripcion);
-                return OperationResult<SubscriptionDetails>.Ok( subscripcion);
-            });
-        }
-        public async Task<OperationResult<UserSubscription>> AgregarSubscripcionUsuarioAsync(UserSubscription subscripcion)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(subscripcion);
-                return OperationResult<UserSubscription>.Ok( subscripcion);
-            });
-        }
+        public async Task<OperationResult<PlanDetails>> ActualizarPlanAsync(PlanDetails plan) =>
+            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(plan), plan);
+
+        public async Task<OperationResult<Rembolso>> AgregarRembolsoAsync(Rembolso rembolso) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(rembolso), rembolso);
+
+        public async Task<OperationResult<Rembolso>> ActualizarRembolsoAsync(Rembolso rembolso) =>
+            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(rembolso), rembolso);
+
+        public async Task<OperationResult<SubscriptionDetails>> AgregarDetallesSubscripcionAsync(SubscriptionDetails subscripcion) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(subscripcion), subscripcion);
+
+        public async Task<OperationResult<SubscriptionDetails>> ActualizarDetallesSubscripcionAsync(SubscriptionDetails subscripcion) =>
+            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(subscripcion), subscripcion);
+
+        public async Task<OperationResult<UserSubscription>> AgregarSubscripcionUsuarioAsync(UserSubscription subscripcion) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(subscripcion), subscripcion);
        
         
         // Método para crear la lista de categorías a partir de la enumeración

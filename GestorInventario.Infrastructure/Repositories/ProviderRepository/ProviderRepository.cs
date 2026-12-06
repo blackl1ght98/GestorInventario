@@ -19,50 +19,29 @@ namespace GestorInventario.Infrastructure.Repositories.ProviderRepository
            
         }
 
-        public IQueryable<Proveedores> ObtenerProveedores()
-        {
-            return _context.Proveedores
-                .Include(p => p.IdUsuarioNavigation); 
-        }
-        public async Task<Proveedores> ObtenerProveedorId(int id)
-        {
-            var proveedor = await _context.Proveedores.FirstOrDefaultAsync(m => m.Id == id);         
-            return  proveedor;
-        }
-        public async Task<Proveedores> ObtenerProveedorNombre(string nombreProveedor)
-        {
-            var proveedor = await _context.Proveedores.FirstOrDefaultAsync(m => m.NombreProveedor == nombreProveedor);         
-            return  proveedor;
-        }
-        public async Task<Proveedores> ObtenerProveedoresConProductos(int Id)
-        {
-            var proveedor = await _context.Proveedores.Include(p => p.Productos).FirstOrDefaultAsync(m => m.Id == Id);         
-            return  proveedor;
-        }
-        public async Task<OperationResult<Proveedores>> AddAsync(Proveedores proveedore)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(proveedore);
-                return OperationResult<Proveedores>.Ok(proveedore);
-            });
-        }
-        public async Task<OperationResult<Proveedores>> UpdateAsync(Proveedores proveedore)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.UpdateEntityAsync(proveedore);
-                return OperationResult<Proveedores>.Ok(proveedore);
-            });
-        }
-        public async Task<OperationResult<Proveedores>> DeleteAsync(Proveedores proveedore)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.DeleteEntityAsync(proveedore);
-                return OperationResult<Proveedores>.Ok(proveedore);
-            });
-        }
+        public IQueryable<Proveedores> ObtenerProveedores() =>
+            _context.Proveedores.ConUsuario(incluirUsuario: true);
+
+        private IQueryable<Proveedores> ProveedoresPorId(int id) =>
+            _context.Proveedores.Where(m => m.Id == id);
+
+        public async Task<Proveedores> ObtenerProveedorId(int id) =>
+            await ProveedoresPorId(id).FirstOrDefaultAsync();
+
+        public async Task<Proveedores> ObtenerProveedorNombre(string nombreProveedor) =>
+            await _context.Proveedores.FirstOrDefaultAsync(m => m.NombreProveedor == nombreProveedor);
+
+        public async Task<Proveedores> ObtenerProveedoresConProductos(int Id) =>
+            await ProveedoresPorId(Id).Include(p => p.Productos).FirstOrDefaultAsync();
+
+        public async Task<OperationResult<Proveedores>> AddAsync(Proveedores proveedore) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(proveedore), proveedore);
+
+        public async Task<OperationResult<Proveedores>> UpdateAsync(Proveedores proveedore) =>
+            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(proveedore), proveedore);
+
+        public async Task<OperationResult<Proveedores>> DeleteAsync(Proveedores proveedore) =>
+            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(proveedore), proveedore);
       
     
     }

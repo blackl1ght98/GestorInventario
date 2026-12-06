@@ -33,18 +33,17 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
                 
                 .FirstOrDefaultAsync();
         }
-        public async Task<List<DetallePedido>> ObtenerDetallesPedidoAsync(int pedidoId)
-        {
-            return await _context.DetallePedido
-                .Where(d => d.PedidoId == pedidoId)
-                .Include(d => d.Producto)  
-                .ToListAsync();
-        }
-        public IQueryable<Pedidos> ObtenerPedidos()=>
-            from p in _context.Pedidos.Include(dp => dp.DetallePedido).ThenInclude(p => p.Producto).Include(u => u.IdUsuarioNavigation).Include(x=>x.PayPalPaymentCaptures)
-            select p;
-      
-        public IQueryable<Pedidos> ObtenerPedidoUsuario(int userId)=>_context.Pedidos.Where(p => p.IdUsuario == userId).Include(dp => dp.DetallePedido).ThenInclude(p => p.Producto).Include(u => u.IdUsuarioNavigation).Include(x=>x.PayPalPaymentCaptures);
+        public async Task<List<DetallePedido>> ObtenerDetallesPedidoAsync(int pedidoId) =>
+            await _context.DetallePedido.DelPedido(pedidoId).ConProducto().ToListAsync();
+        private IQueryable<Pedidos> PedidosConRelaciones() => _context.Pedidos
+            .Include(dp => dp.DetallePedido).ThenInclude(p => p.Producto)
+            .Include(u => u.IdUsuarioNavigation)
+            .Include(x => x.PayPalPaymentCaptures);
+
+        public IQueryable<Pedidos> ObtenerPedidos() => PedidosConRelaciones();
+
+        public IQueryable<Pedidos> ObtenerPedidoUsuario(int userId) =>
+            PedidosConRelaciones().Where(p => p.IdUsuario == userId);
 
         public async Task<DetallePedido> ObtenerDetallePorIdAsync(int id)
         {
@@ -78,46 +77,20 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
                 return detalle;
          
         }
-        public async Task<OperationResult<Pedidos>> AgregarPedidoAsync(Pedidos pedido)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(pedido);
-                return OperationResult<Pedidos>.Ok( pedido);
-            });
-        }
-        public async Task<OperationResult<Pedidos>> ActualizarPedidoAsync(Pedidos pedido)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.UpdateEntityAsync(pedido);
-                return OperationResult<Pedidos>.Ok( pedido);
-            });
-        }
-        public async Task<OperationResult<DetallePedido>> ActualizarDetallePedidoAsync(DetallePedido pedido)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.UpdateEntityAsync(pedido);
-                return OperationResult<DetallePedido>.Ok( pedido);
-            });
-        }
-        public async Task<OperationResult<DetallePedido>> AgregarDetallePedidoAsync(DetallePedido pedido)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(pedido);
-                return OperationResult<DetallePedido>.Ok( pedido);
-            });
-        }
-        public async Task<OperationResult<DetallePedido>> EliminarDetallePedidoAsync(DetallePedido pedido)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.DeleteEntityAsync(pedido);
-                return OperationResult<DetallePedido>.Ok( pedido);
-            });
-        }
+        public async Task<OperationResult<Pedidos>> AgregarPedidoAsync(Pedidos pedido) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(pedido), pedido);
+
+        public async Task<OperationResult<Pedidos>> ActualizarPedidoAsync(Pedidos pedido) =>
+            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(pedido), pedido);
+
+        public async Task<OperationResult<DetallePedido>> ActualizarDetallePedidoAsync(DetallePedido pedido) =>
+            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(pedido), pedido);
+
+        public async Task<OperationResult<DetallePedido>> AgregarDetallePedidoAsync(DetallePedido pedido) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(pedido), pedido);
+
+        public async Task<OperationResult<DetallePedido>> EliminarDetallePedidoAsync(DetallePedido pedido) =>
+            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(pedido), pedido);
         public async Task<OperationResult<string>> EliminarCarritoAsync(Pedidos pedido)
         {
             // Si los detalles no vienen cargados, los buscamos primero
@@ -150,9 +123,7 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
             return filas == 1;
         }
         public async Task<List<DetallePedido>> ObtenerDetallesPorPedidoAsync(int pedidoId) =>
-            await _context.DetallePedido
-                .Where(d => d.PedidoId == pedidoId)
-                .ToListAsync();
+            await _context.DetallePedido.DelPedido(pedidoId).ToListAsync();
 
         public async Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo)
         {

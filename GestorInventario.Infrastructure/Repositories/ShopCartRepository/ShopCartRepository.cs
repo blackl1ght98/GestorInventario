@@ -1,6 +1,7 @@
 ﻿using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Data;
+using GestorInventario.Infrastructure.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -33,13 +34,8 @@ namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
                .ToListAsync();
 
         // Obtener ítems del shopCart (DetallePedido para un Pedido con EsCarrito = 1)
-        public async Task<List<DetallePedido>> ObtenerItemsDelCarritoUsuario(int pedidoId)
-        {
-            var detallePedido = await _context.DetallePedido
-                .Where(i => i.PedidoId == pedidoId)
-                .ToListAsync();
-            return  detallePedido;
-        }
+        public async Task<List<DetallePedido>> ObtenerItemsDelCarritoUsuario(int pedidoId) =>
+            await _context.DetallePedido.DelPedido(pedidoId).ToListAsync();
 
         // Obtener un ítem específico del shopCart por ID
         public async Task<DetallePedido> ItemsDelCarrito(int id)
@@ -51,14 +47,8 @@ namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
 
 
         // Obtener ítems con datos relacionados (product y proveedor)
-        public IQueryable<DetallePedido> ObtenerItemsConDetalles(int pedidoId)
-        {
-            var detalle = _context.DetallePedido
-                .Include(i => i.Producto)
-                .Include(i => i.Producto.IdProveedorNavigation)
-                .Where(i => i.PedidoId == pedidoId);
-            return  detalle;
-        }
+        public IQueryable<DetallePedido> ObtenerItemsConDetalles(int pedidoId) =>
+            _context.DetallePedido.DelPedido(pedidoId).ConProducto(conProveedor: true);
 
         // Obtener monedas disponibles
         public async Task<List<Moneda>> ObtenerMoneda()

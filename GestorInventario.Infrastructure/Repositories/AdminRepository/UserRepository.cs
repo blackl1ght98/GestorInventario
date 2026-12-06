@@ -20,19 +20,19 @@ namespace GestorInventario.Infrastructure.Repositories.AdminRepository
          
         }
         
-        public IQueryable<Usuarios> ObtenerUsuariosPorRol(int rolId)
+        public IQueryable<Usuarios> ObtenerUsuariosPorRol(int rolId) =>
+            ObtenerUsuarios().Where(u => u.IdRol == rolId);
+
+        public async Task<List<string>> ObtenerEmailsAdministradoresAsync(CancellationToken stoppingToken = default) =>
+            await EmailsAdministradoresQuery(filtrarNulos: true).ToListAsync(stoppingToken);
+
+        private IQueryable<string> EmailsAdministradoresQuery(bool filtrarNulos)
         {
-            return _context.Usuarios
-                .Where(u => u.IdRol == rolId)
-                .Include(u => u.IdRolNavigation)
-                .AsQueryable();
-        }
-        public async Task<List<string>> ObtenerEmailsAdministradoresAsync(CancellationToken stoppingToken = default)
-        {
-            return await _context.Usuarios
-                .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString() && u.Email != null)
-                .Select(u => u.Email)
-                .ToListAsync(stoppingToken);
+            IQueryable<Usuarios> usuarios = _context.Usuarios
+                .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString());
+            if (filtrarNulos)
+                usuarios = usuarios.Where(u => u.Email != null);
+            return usuarios.Select(u => u.Email);
         }
         public IQueryable<Usuarios> ObtenerUsuarios()
         {
@@ -71,26 +71,14 @@ namespace GestorInventario.Infrastructure.Repositories.AdminRepository
                 .FirstOrDefaultAsync(x => x.Id == id);
             return usuario;
         }  
-        public async Task<Usuarios> ObtenerEmail(string email)
-        {
-            var correo = await _context.Usuarios.Include(x => x.IdRolNavigation).FirstOrDefaultAsync(u => u.Email == email); 
-            return  correo;
-
-        }
+        public async Task<Usuarios> ObtenerEmail(string email) =>
+            (await ObtenerPorEmailConRolAsync(email))!;
         public async Task<bool> AnyAsync() => await _context.Usuarios.AnyAsync();
-          public async Task<List<Usuarios>> ObtenerUsuariosAsync() 
-        { 
-            var listaUsuarios= await _context.Usuarios.Include(u => u.IdRolNavigation).ToListAsync();
-            return listaUsuarios;
+        public async Task<List<Usuarios>> ObtenerUsuariosAsync() =>
+            await ObtenerUsuarios().ToListAsync();
 
-        }
-        public async Task<List<string>> ObtenerEmailsAdministradoresAsync()
-        {
-            return await _context.Usuarios
-                .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString())
-                .Select(u => u.Email)
-                .ToListAsync();
-        }
+        public async Task<List<string>> ObtenerEmailsAdministradoresAsync() =>
+            await EmailsAdministradoresQuery(filtrarNulos: false).ToListAsync();
       
         public async Task<bool> ExisteEmailAsync(string email)
         {
@@ -100,22 +88,13 @@ namespace GestorInventario.Infrastructure.Repositories.AdminRepository
         {
             return await _context.Usuarios.Include(x=>x.IdRolNavigation).FirstOrDefaultAsync(x => x.Email == email);
         }
-        public async Task<OperationResult<Usuarios>> AgregarUsuarioAsync(Usuarios usuario)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(usuario);
-                return OperationResult<Usuarios>.Ok( usuario,"Usuario guardado");
-            });
-        }
-        public async Task<OperationResult<Usuarios>> EliminarUsuarioAsync(Usuarios usuario)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.DeleteEntityAsync(usuario);
-                return OperationResult<Usuarios>.Ok( usuario);
-            });
-        }
+        public async Task<OperationResult<Usuarios>> AgregarUsuarioAsync(Usuarios usuario) =>
+            await _context.ExecuteWriteAsync(
+                () => _context.AddEntityAsync(usuario), usuario, "Usuario guardado");
+
+        public async Task<OperationResult<Usuarios>> EliminarUsuarioAsync(Usuarios usuario) =>
+            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(usuario), usuario);
+
         public async Task<OperationResult<string>> ActualizarUsuarioAsync(Usuarios usuario)
         {
             return await _context.ExecuteInTransactionAsync(async () =>

@@ -158,8 +158,11 @@ namespace GestorInventario.Application.Services.Refunds
             detallePedido.Rembolsado = true;
             await _orderRepository.ActualizarDetallePedidoAsync(detallePedido);
 
-            // C. Evaluar si todos los detalles están reembolsados para actualizar el estado global del pedido
-            bool todosReembolsados = pedidoCompleto.DetallePedido.All(d => d.Rembolsado);
+            // C. Evaluar si todos los detalles están reembolsados para actualizar el estado global del pedido.
+            // ObtenerDetalleParaReembolsoAsync no trae Pedido.DetallePedido: hay que
+            // consultarlos aparte (All sobre una colección vacía daría true siempre).
+            var detallesDelPedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoCompleto.Id);
+            bool todosReembolsados = detallesDelPedido.All(d => d.Rembolsado);
             pedidoCompleto.EstadoPedido = todosReembolsados
                 ? EstadoPedido.Rembolsado.ToString()
                 : EstadoPedido.RembolsoParcial.ToString();
