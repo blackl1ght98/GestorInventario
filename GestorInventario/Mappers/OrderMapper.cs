@@ -15,7 +15,7 @@ namespace GestorInventario.Mappers;
             return new OrderDetailsViewmodel
             {
                 FechaPedido = dto.FechaPedido,
-                NombreCompleto = dto.NombreCompleto,
+                NombreCliente = dto.NombreCliente,
                 NumeroPedido = dto.NumeroPedido,
                 EstadoPedido = dto.EstadoPedido,
                 Currency = dto.Currency,

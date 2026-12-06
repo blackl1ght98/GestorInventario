@@ -19,7 +19,7 @@
             <div class="row mb-4">
                 <div class="col-md-6">
                     <p><strong>Fecha del pedido:</strong> @Model.FechaPedido.ToString("dd/MM/yyyy HH:mm")</p>
-                    <p><strong>Cliente:</strong> @Model.NombreCompleto</p>
+                    <p><strong>Cliente:</strong> @Model.NombreCliente</p>
                 </div>
                 <div class="col-md-6 text-md-end">
                     @if (!string.IsNullOrEmpty(Model.TrackingNumber))

@@ -5,7 +5,7 @@ namespace GestorInventario.ViewModels.Orders
     public class OrderDetailsViewmodel
     {
         public DateTime FechaPedido { get; set; }
-        public string NombreCompleto { get; set; }
+        public string NombreCliente { get; set; }
         public string TrackingNumber { get; set; }
         public string Transportista { get; set; }
         public string NumeroPedido { get; set; }

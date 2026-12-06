@@ -5,7 +5,7 @@ using GestorInventario.Infrastructure.Extensions;
 using GestorInventario.Shared.Utilities;
 using Microsoft.EntityFrameworkCore;
 
-namespace GestorInventario.Infrastructure.Repositories.RembolsoRepository
+namespace GestorInventario.Infrastructure.Repositories.RefundRepository
 {
     public class RefundRepository:IRefundRepository
     {

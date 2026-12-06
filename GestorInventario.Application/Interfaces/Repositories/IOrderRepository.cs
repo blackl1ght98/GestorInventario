@@ -18,6 +18,8 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<Pedidos> ObtenerPedidoConCapturasAsync(int id);
         Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id);
         Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo);
+
+        Task<Pedidos> ObtenerPedidoConProductoAsync(int id);
         //Operaciones
         Task<OperationResult<Pedidos>> ActualizarPedidoAsync(Pedidos pedido);
         Task<OperationResult<DetallePedido>> ActualizarDetallePedidoAsync(DetallePedido pedido);

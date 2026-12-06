@@ -18,8 +18,9 @@ public class OrderService : IOrderService
     private readonly IPaypalOrderService _paypalOrderService;
     private readonly IOrderRepository _orderRepository;
     private readonly ICurrentUserAccessor _currentUserAccessor;
+    private readonly IUserRepository _userRepository;
 
-    public OrderService(ILogger<OrderService> logger, IOrderRepository order,
+    public OrderService(ILogger<OrderService> logger, IOrderRepository order,IUserRepository userRepository,
         IPaypalOrderService paypal, IPaymentRepository payment, ICurrentUserAccessor currentUserAccessor)
     {
         _logger = logger;
@@ -27,6 +28,7 @@ public class OrderService : IOrderService
         _paypalOrderService = paypal;
         _paymentRepository = payment;
         _currentUserAccessor = currentUserAccessor;
+        _userRepository = userRepository;
     }
 
     public async Task<OperationResult<string>> EliminarPedido(int id)
@@ -309,12 +311,12 @@ public class OrderService : IOrderService
 
     public async Task<OperationResult<DetalleOrdenDto>> GetOrderDetailsAsync(int id)
     {
-        var pedido = await _orderRepository.ObtenerPedidoConDetallesAsync(id);
+        var pedido = await _orderRepository.ObtenerPedidoConProductoAsync(id);
         if (pedido == null)
         {
             return OperationResult<DetalleOrdenDto>.Fail();
         }
-
+        
         var detalles = pedido.DetallePedido?.ToList() ?? new List<DetallePedido>();
         if (pedido.EsCarrito && !detalles.Any())
         {
@@ -347,11 +349,11 @@ public class OrderService : IOrderService
 
         // BLINDAJE: Evita NullReferenceException si no hay pagos de PayPal asociados
         var paymentId = pedido.PayPalPaymentCaptures?.FirstOrDefault()?.PaymentId;
-
+        var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
         var viewmodel = new DetalleOrdenDto
         {
             FechaPedido = pedido.FechaPedido,
-            NombreCompleto = pedido.IdUsuarioNavigation?.NombreCompleto ?? "Cliente no registrado",
+            NombreCliente = pedidoUsuario.NombreCompleto ?? "Cliente no registrado",
             NumeroPedido = pedido.NumeroPedido,
             EstadoPedido = pedido.EstadoPedido,
             Currency = pedido.Currency,

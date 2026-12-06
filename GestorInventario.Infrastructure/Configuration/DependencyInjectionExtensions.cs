@@ -15,7 +15,6 @@ using GestorInventario.Application.Interfaces.SendNotification.Email;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.PaginationMethods;
-using GestorInventario.Application.Services;
 using GestorInventario.Application.Services.Authentication;
 using GestorInventario.Application.Services.BackgroundServices;
 using GestorInventario.Application.Services.BarcodeService;
@@ -32,10 +31,9 @@ using GestorInventario.Application.Services.ShopCart;
 using GestorInventario.Application.Services.Subscription;
 using GestorInventario.Application.Services.Syncs;
 using GestorInventario.Application.Services.User;
-using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Infrastructure.Authentication.Hash;
-using GestorInventario.Infrastructure.Authentication.Middleware;
 using GestorInventario.Infrastructure.Authentication.Jwt;
+using GestorInventario.Infrastructure.Authentication.Middleware;
 using GestorInventario.Infrastructure.Authentication.Resolvers;
 using GestorInventario.Infrastructure.BackgroundServices;
 using GestorInventario.Infrastructure.Caching;
@@ -59,7 +57,7 @@ using GestorInventario.Infrastructure.Repositories.PaymentRepository;
 using GestorInventario.Infrastructure.Repositories.PaypalRepository;
 using GestorInventario.Infrastructure.Repositories.ProductRepository;
 using GestorInventario.Infrastructure.Repositories.ProviderRepository;
-using GestorInventario.Infrastructure.Repositories.RembolsoRepository;
+using GestorInventario.Infrastructure.Repositories.RefundRepository;
 using GestorInventario.Infrastructure.Repositories.RoleRepository;
 using GestorInventario.Infrastructure.Repositories.ShopCartRepository;
 using GestorInventario.Infrastructure.Resilience;
@@ -70,8 +68,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using StackExchange.Redis;
 
-
-namespace GestorInventario.Composition
+namespace GestorInventario.Infrastructure.Configuration
 {
     public static class DependencyInjectionExtensions
     {

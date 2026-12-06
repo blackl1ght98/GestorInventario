@@ -51,7 +51,9 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
             var detalle = await _context.DetallePedido.FirstOrDefaultAsync(x => x.Id == id);
             return detalle;
         }
-       
+        public async Task<Pedidos> ObtenerPedidoConProductoAsync(int id)=> 
+             await _context.Pedidos.Include(d=>d.DetallePedido)
+                 .ThenInclude(p=>p.Producto).FirstOrDefaultAsync(p => p.Id == id);
         public async Task<Pedidos> ObtenerPedidoConDetallesAsync(int id) =>
           await _context.Pedidos
               .Include(p => p.DetallePedido)

@@ -16,7 +16,7 @@ public class DetallePedidoDto
 public class DetalleOrdenDto
 {
     public DateTime FechaPedido { get; set; }
-    public string NombreCompleto { get; set; }
+    public string NombreCliente { get; set; }
     public string NumeroPedido { get; set; }
     public string EstadoPedido { get; set; }
     public string Currency { get; set; }

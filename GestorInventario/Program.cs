@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption;
 using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationModel;
 using Microsoft.Net.Http.Headers;
 using System.Text.Json.Serialization;
-using GestorInventario.Composition;
 using GestorInventario.Domain.enums.Usuario;
 using GestorInventario.Infrastructure.Configuration;
 using GestorInventario.Infrastructure.Data.Seeders;
