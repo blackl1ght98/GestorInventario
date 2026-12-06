@@ -64,12 +64,18 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
                 return OperationResult<Productos>.Ok( producto);
             });
         }
+        
         public async Task<OperationResult<Productos>> ActualizarProductoAsync(Productos producto)
         {
             return await _context.ExecuteInTransactionAsync(async () =>
             {
-                await _context.UpdateEntityAsync(producto);
-                return OperationResult<Productos>.Ok( producto);
+                // El contexto usa NoTracking: marcamos solo Productos como modificado
+                // para no volver a adjuntar el proveedor que trae la navegación.
+                _context.Entry(producto).State = EntityState.Modified;
+                await _context.SaveChangesAsync();
+                _context.Entry(producto).State = EntityState.Detached;
+
+                return OperationResult<Productos>.Ok(producto);
             });
         }
     }

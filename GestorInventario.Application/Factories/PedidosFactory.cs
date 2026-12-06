@@ -1,3 +1,4 @@
+using GestorInventario.Application.DTOS.Orders;
 using GestorInventario.Application.Services.Common;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
@@ -26,6 +27,29 @@ public static class PedidosFactory
             PedidoId = pedidoId,
             ProductoId = productoId,
             Cantidad = cantidad
+        };
+    }
+
+    
+
+    /// <summary>
+    /// Construye los valores del pedido a partir del carrito sin cargar la
+    /// entidad desde la base de datos. Se usa con el UPDATE condicional para
+    /// que la conversión sea atómica frente a la limpieza de carritos.
+    /// </summary>
+    public static Pedidos CrearPedidoDesdeCarrito(int carritoId, ConvertShopCartToOrderDto carrito)
+    {
+        return new Pedidos
+        {
+            Id = carritoId,
+            NumeroPedido = GenerarNumPedido.GenerarNumeroPedido(),
+            FechaPedido = DateTime.UtcNow,
+            EstadoPedido = EstadoPedido.Pendiente.ToString(),
+            EsCarrito = false,
+            Subtotal = carrito.Subtotal,
+            Iva = carrito.Iva,
+            Total = carrito.Total,
+            Currency = carrito.Currency
         };
     }
 }

@@ -16,7 +16,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<DetallePedido> ObtenerDetalleParaReembolsoAsync(int detallePedidoId);
         Task<DetallePedido> ObtenerDetallePorIdAsync(int id);
         Task<Pedidos> ObtenerPedidoConCapturasAsync(int id);
-
+        Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id);
         Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo);
         //Operaciones
         Task<OperationResult<Pedidos>> ActualizarPedidoAsync(Pedidos pedido);
@@ -25,7 +25,9 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<OperationResult<DetallePedido>> EliminarDetallePedidoAsync(DetallePedido pedido);
         Task<OperationResult<DetallePedido>> AgregarDetallePedidoAsync(DetallePedido detalle); 
         Task<OperationResult<string>> EliminarCarritoAsync(Pedidos pedido);
-     
+        Task<bool> ConvertirCarritoEnPedidoAsync(Pedidos pedido);
+        Task EliminarCarritoDevolviendoStockAsync(Pedidos pedido);
+
 
 
     }

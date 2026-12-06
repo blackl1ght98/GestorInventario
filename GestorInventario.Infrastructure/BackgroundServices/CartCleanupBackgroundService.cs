@@ -8,8 +8,8 @@ public class CartCleanupBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<CartCleanupBackgroundService> _logger;
-    private static readonly TimeSpan Intervalo = TimeSpan.FromHours(1);
-    private static readonly TimeSpan StartupDelay = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(1);
 
     public CartCleanupBackgroundService(IServiceProvider serviceProvider, ILogger<CartCleanupBackgroundService> logger)
     {

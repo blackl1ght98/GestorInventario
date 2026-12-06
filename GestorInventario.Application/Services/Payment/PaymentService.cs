@@ -1,23 +1,23 @@
-﻿using GestorInventario.Application.DTOS;
+﻿
 using GestorInventario.Application.DTOS.Carrito;
 using GestorInventario.Application.DTOS.Checkout;
 using GestorInventario.Application.DTOS.Email;
+using GestorInventario.Application.DTOS.Orders;
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Rembolso;
 using GestorInventario.Application.DTOS.User;
+using GestorInventario.Application.Factories;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
-using GestorInventario.Application.Services.Common;
 using GestorInventario.Domain.Common;
 using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
-using RefundDto = GestorInventario.Application.DTOS.Paypal.RefundDto;
 
 
 namespace GestorInventario.Application.Services.Payment
@@ -64,10 +64,29 @@ namespace GestorInventario.Application.Services.Payment
 
             // 3. Preparar checkout (calcula subtotal, iva, total)
             moneda = string.IsNullOrEmpty(moneda) ? "EUR" : moneda;
-            var checkout = await PrepararCheckoutParaPagoPayPal(itemsDelCarrito, moneda, infoUsuario);
+            var preparePayment = itemsDelCarrito
+                .Select(i => new PreparePaymentDto
+                {
+                    ProductoId = i.ProductoId,
+                    Cantidad = i.Cantidad
+                })
+                .ToList();
+
+            var checkout = await PrepararCheckoutParaPagoPayPal(preparePayment, moneda, infoUsuario);
 
             // 4. ✅ Convertir shopCart a order PERSISTIENDO los totales calculados
-            await ConvertirCarritoAPedido(carrito, checkout);
+            var shopCart = new ConvertShopCartToOrderDto
+            {
+                Id = carrito.Id,
+                Currency = checkout.Currency,
+                Iva = checkout.Iva,
+                Subtotal = checkout.Subtotal,
+                Total = checkout.TotalAmount,
+            };
+            var convertido = await ConvertirCarritoAPedido(shopCart);
+            if (!convertido)
+                return OperationResult<string>.Fail(
+                    "El carrito ha expirado o ya fue procesado. Vuelve a añadir los productos.");
 
             // 5. Procesar pago con PayPal
             var approvalUrl = await ProcesarPagoPayPal(checkout);
@@ -105,8 +124,16 @@ namespace GestorInventario.Application.Services.Payment
                 return OperationResult<string>.Fail(result.Message);
 
 
+            var preparePayment = itemsPedido
+                .Select(i => new PreparePaymentDto
+                {
+                    ProductoId = i.ProductoId,
+                    Cantidad = i.Cantidad
+                })
+                .ToList();
+
             var checkout = await PrepararCheckoutParaPagoPayPal(
-                itemsPedido,
+                preparePayment,
                 pedido.Currency ?? "EUR",
                 result.Data);
 
@@ -171,47 +198,41 @@ namespace GestorInventario.Application.Services.Payment
 
             return OperationResult<CarritoConItemsDto>.Ok(resultado);
         }
-
-
-        private async Task ConvertirCarritoAPedido(Pedidos carrito, CheckoutDto checkout)
+        private async Task<bool> ConvertirCarritoAPedido(ConvertShopCartToOrderDto carrito)
         {
-            if (checkout == null)
-                throw new ArgumentNullException(nameof(checkout));
+            if (carrito == null)
+                throw new ArgumentNullException(nameof(carrito));
 
-            if (checkout.TotalAmount <= 0)
+            if (carrito.Total <= 0)
                 throw new InvalidOperationException(
-                    $"No se puede crear un order con total 0. Subtotal:{checkout.Subtotal}, Iva:{checkout.Iva}");
+                    $"No se puede crear un order con total 0. Subtotal:{carrito.Subtotal}, Iva:{carrito.Iva}");
 
-            if (string.IsNullOrWhiteSpace(checkout.Currency))
+            if (string.IsNullOrWhiteSpace(carrito.Currency))
                 throw new InvalidOperationException("La moneda es obligatoria para crear el order.");
 
-            try
+            // Reclamo atómico: la conversión solo se aplica si el carrito sigue
+            // siendo carrito (EsCarrito = 1). Así la limpieza y el pago no pueden
+            // ganar los dos: el que llegue segundo actualiza 0 filas.
+            var pedido = PedidosFactory.CrearPedidoDesdeCarrito(carrito.Id, carrito);
+            var convertido = await _unitOfWork.OrderRepository.ConvertirCarritoEnPedidoAsync(pedido);
+
+            if (!convertido)
             {
-                carrito.EsCarrito = false;
-                carrito.NumeroPedido = GenerarNumPedido.GenerarNumeroPedido();
-                carrito.FechaPedido = DateTime.UtcNow;
-                carrito.EstadoPedido = EstadoPedido.Pendiente.ToString();
-
-                carrito.Subtotal = checkout.Subtotal;
-                carrito.Iva = checkout.Iva;
-                carrito.Total = checkout.TotalAmount;
-                carrito.Currency = checkout.Currency;
-
-                _logger.LogInformation(
-                    "Persistiendo order {PedidoId} -> Subtotal:{Subtotal} Iva:{Iva} Total:{Total} {Currency}",
-                    carrito.Id, checkout.Subtotal, checkout.Iva, checkout.TotalAmount, checkout.Currency);
-
-                await _unitOfWork.OrderRepository.ActualizarPedidoAsync(carrito);
+                _logger.LogWarning(
+                    "No se pudo convertir el carrito {PedidoId}: ya no estaba disponible (expiró o ya se procesó).",
+                    carrito.Id);
+                return false;
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error al convertir shopCart a order ID {PedidoId}", carrito.Id);
-                throw;
-            }
+
+            _logger.LogInformation(
+                "Persistiendo order {PedidoId} -> Subtotal:{Subtotal} Iva:{Iva} Total:{Total} {Currency}",
+                carrito.Id, carrito.Subtotal, carrito.Iva, carrito.Total, carrito.Currency);
+
+            return true;
         }
 
         private async Task<CheckoutDto> PrepararCheckoutParaPagoPayPal(
-            List<DetallePedido> itemsDelCarrito,
+            List<PreparePaymentDto> itemsDelCarrito,
             string moneda,
             InfoUsuarioDto infoUsuario
         )

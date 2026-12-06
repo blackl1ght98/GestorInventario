@@ -61,6 +61,10 @@ namespace GestorInventario.Infrastructure.Extensions
         }
         public static async Task<TResult> ExecuteInTransactionAsync<TResult>(this DbContext context, Func<Task<TResult>> operation)
         {
+           
+            if (context.Database.IsRelational() && context.Database.CurrentTransaction != null)
+                return await operation();
+
             await using var transaction = await context.Database.BeginTransactionAsync();
             try
             {

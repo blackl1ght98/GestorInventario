@@ -59,6 +59,12 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
               .Include(p => p.IdUsuarioNavigation)
                .Include(p=>p.PayPalPaymentCaptures)           
               .FirstOrDefaultAsync(m => m.Id == id);
+        /// <summary>Carga el pedido con lo necesario para borrarlo, sin productos.</summary>
+        public async Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id) =>
+            await _context.Pedidos
+                .Include(p => p.DetallePedido)
+                .Include(p => p.PayPalPaymentCaptures)
+                .FirstOrDefaultAsync(p => p.Id == id);
         public async Task<Pedidos> ObtenerPedidoPorIdAsync(int id) => await _context.Pedidos.FirstOrDefaultAsync(x => x.Id == id);
         public async Task<Pedidos> ObtenerPedidoConCapturasAsync(int id) => await _context.Pedidos.Include(x=>x.PayPalPaymentCaptures).FirstOrDefaultAsync(x => x.Id == id);
        
@@ -128,6 +134,23 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
 
             return OperationResult<string>.Ok("Pedido eliminado con exito");
         }
+
+        public async Task<bool> ConvertirCarritoEnPedidoAsync(Pedidos pedido)
+        {
+            var filas = await _context.Pedidos
+                .Where(p => p.Id == pedido.Id && p.EsCarrito)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.NumeroPedido, pedido.NumeroPedido)
+                    .SetProperty(p => p.FechaPedido, pedido.FechaPedido)
+                    .SetProperty(p => p.EstadoPedido, pedido.EstadoPedido)
+                    .SetProperty(p => p.EsCarrito, false)
+                    .SetProperty(p => p.Subtotal, pedido.Subtotal)
+                    .SetProperty(p => p.Iva, pedido.Iva)
+                    .SetProperty(p => p.Total, pedido.Total)
+                    .SetProperty(p => p.Currency, pedido.Currency));
+
+            return filas == 1;
+        }
         public async Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo)
         {
             return await _context.Pedidos
@@ -135,6 +158,22 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
                 .Where(p => p.EstadoPedido == EstadoPedido.Pendiente.ToString() 
                             && p.FechaPedido <= limiteTiempo)
                 .ToListAsync();
+        }
+        
+        public async Task EliminarCarritoDevolviendoStockAsync(Pedidos pedido)
+        {
+            await _context.ExecuteInTransactionAsync(async () =>
+            {
+                foreach (var detalle in pedido.DetallePedido)
+                {
+                    await _context.Productos
+                        .Where(p => p.Id == detalle.ProductoId)
+                        .ExecuteUpdateAsync(s => s.SetProperty(p => p.Cantidad, p => p.Cantidad + detalle.Cantidad));
+                }
+
+                await _context.DeleteWithChildrenAsync(pedido, pedido.DetallePedido);
+                return true;
+            });
         }
     }
     

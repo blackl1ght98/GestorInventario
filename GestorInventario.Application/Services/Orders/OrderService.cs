@@ -31,15 +31,16 @@ public class OrderService : IOrderService
 
     public async Task<OperationResult<string>> EliminarPedido(int id)
     {
-        var pedido = await _orderRepository.ObtenerPedidoConDetallesAsync(id);
+        var pedido = await _orderRepository.ObtenerPedidoParaEliminarAsync(id);
         if (pedido == null)
             return OperationResult<string>.Fail();
 
-        // Solo carritos sin capturas de PayPal
+        // Para eliminar, el pedido tiene que estar en estado Carrito y no
+        // tener capturas de PayPal. En cualquier otro caso no se toca nada.
         if (pedido.EstadoPedido == EstadoPedido.Carrito.ToString()
             && !pedido.PayPalPaymentCaptures.Any())
         {
-            await _orderRepository.EliminarCarritoAsync(pedido);
+            await _orderRepository.EliminarCarritoDevolviendoStockAsync(pedido);
             return OperationResult<string>.Ok("Carrito eliminado");
         }
 
