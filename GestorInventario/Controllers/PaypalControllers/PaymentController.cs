@@ -131,7 +131,12 @@ namespace GestorInventario.Controllers.PaypalControllers
 
         private async Task<OperationResult<string>> EjecutarSincronizacionAsync(string paymentId, int pedidoId)
         {
-          
+            if (string.IsNullOrWhiteSpace(paymentId))
+            {
+                _logger.LogWarning(
+                    "Sincronización omitida: PaymentId vacío para el pedido {PedidoId}", pedidoId);
+                return OperationResult<string>.Fail("PaymentId no disponible para sincronizar");
+            }
 
             try
             {

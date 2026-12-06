@@ -41,6 +41,10 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
             var producto = await _context.Productos.Include(p => p.IdProveedorNavigation).FirstOrDefaultAsync(m => m.Id == id);
             return producto;
         }
+        public async Task<List<Productos>> ObtenerProductosPorIdsAsync(IEnumerable<int> ids) =>
+            await _context.Productos
+                .Where(p => ids.Contains(p.Id))
+                .ToListAsync();
         public async Task<Productos> ObtenerProductoCompletoAsync(int Id)
         {
             var producto = await _context.Productos

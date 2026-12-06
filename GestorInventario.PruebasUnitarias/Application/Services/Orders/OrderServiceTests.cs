@@ -13,6 +13,7 @@ public class OrderServiceTests
 {
     private readonly Mock<ILogger<OrderService>> _mockLogger = new();
     private readonly Mock<IOrderRepository> _mockOrderRepository = new();
+    private readonly Mock<IUserRepository> _mockUserRepository = new();
     private readonly Mock<IPaypalOrderService> _mockPaypal = new();
     private readonly Mock<IPaymentRepository> _mockPaymentRepository = new();
     private readonly Mock<ICurrentUserAccessor> _mockCurrentUser = new();
@@ -23,6 +24,7 @@ public class OrderServiceTests
         _sut = new OrderService(
             _mockLogger.Object,
             _mockOrderRepository.Object,
+            _mockUserRepository.Object,
             _mockPaypal.Object,
             _mockPaymentRepository.Object,
             _mockCurrentUser.Object);

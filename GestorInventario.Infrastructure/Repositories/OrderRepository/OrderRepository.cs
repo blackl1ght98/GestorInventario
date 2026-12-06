@@ -54,13 +54,7 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
         public async Task<Pedidos> ObtenerPedidoConProductoAsync(int id)=> 
              await _context.Pedidos.Include(d=>d.DetallePedido)
                  .ThenInclude(p=>p.Producto).FirstOrDefaultAsync(p => p.Id == id);
-        public async Task<Pedidos> ObtenerPedidoConDetallesAsync(int id) =>
-          await _context.Pedidos
-              .Include(p => p.DetallePedido)
-                  .ThenInclude(dp => dp.Producto)
-              .Include(p => p.IdUsuarioNavigation)
-               .Include(p=>p.PayPalPaymentCaptures)           
-              .FirstOrDefaultAsync(m => m.Id == id);
+       
         /// <summary>Carga el pedido con lo necesario para borrarlo, sin productos.</summary>
         public async Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id) =>
             await _context.Pedidos
@@ -69,15 +63,17 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
                 .FirstOrDefaultAsync(p => p.Id == id);
         public async Task<Pedidos> ObtenerPedidoPorIdAsync(int id) => await _context.Pedidos.FirstOrDefaultAsync(x => x.Id == id);
         public async Task<Pedidos> ObtenerPedidoConCapturasAsync(int id) => await _context.Pedidos.Include(x=>x.PayPalPaymentCaptures).FirstOrDefaultAsync(x => x.Id == id);
+        public async Task<List<PayPalPaymentCaptures>> ObtenerCapturasPorPedidoAsync(int pedidoId) =>
+            await _context.PayPalPaymentCaptures
+                .Where(c => c.PedidoId == pedidoId)
+                .ToListAsync();
        
         public async Task<DetallePedido> ObtenerDetalleParaReembolsoAsync(int detallePedidoId)
         {     
                 var detalle = await _context.DetallePedido
                     .Include(dp => dp.Producto)
                     .Include(dp => dp.Pedido)
-                    
                     .ThenInclude(x => x.PayPalPaymentCaptures)
-                    
                     .FirstOrDefaultAsync(dp => dp.Id == detallePedidoId);
                 return detalle;
          
@@ -153,6 +149,11 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
 
             return filas == 1;
         }
+        public async Task<List<DetallePedido>> ObtenerDetallesPorPedidoAsync(int pedidoId) =>
+            await _context.DetallePedido
+                .Where(d => d.PedidoId == pedidoId)
+                .ToListAsync();
+
         public async Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo)
         {
             return await _context.Pedidos

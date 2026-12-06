@@ -15,13 +15,17 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
         private readonly ILogger<RefundNotification> _logger;
         private readonly IOrderRepository _orderRepository;  
         private readonly IEmailService _emailService;
+        private readonly IUserRepository _userRepository;
+        private readonly IProductRepository _productRepository;
         public RefundNotification( ILogger<RefundNotification> logger, IOrderRepository order,  
-            IEmailService email)
+            IEmailService email, IUserRepository userRepository, IProductRepository productRepository)
         {
         
             _logger = logger;
             _orderRepository = order;             
             _emailService = email;
+            _userRepository = userRepository;
+            _productRepository = productRepository;
         }
 
 
@@ -32,7 +36,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
         {
             try
             {
-                var pedido = await _orderRepository.ObtenerPedidoConDetallesAsync(pedidoId);
+                var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(pedidoId);
 
                 if (pedido == null)
                 {
@@ -40,26 +44,34 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
                     return OperationResult<string>.Fail("Pedido no encontrado");
                 }
 
-                var usuarioPedido = pedido.IdUsuarioNavigation?.Email ?? "Email no disponible";
-                var nombreCliente = pedido.IdUsuarioNavigation?.NombreCompleto ?? "Cliente";
+                pedido.DetallePedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
+                var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+
+                var usuarioPedido = pedidoUsuario.Email ?? "Email no disponible";
+                var nombreCliente = pedidoUsuario.NombreCompleto ?? "Cliente";
 
                 // Solo las líneas que realmente se reembolsaron en ESTA operación
                 var detallesReembolsados = pedido.DetallePedido
                     .Where(d => detalleIdsReembolsados.Contains(d.Id))
                     .ToList();
 
+                var productosPorId = (await _productRepository.ObtenerProductosPorIdsAsync(
+                        detallesReembolsados.Select(d => d.ProductoId).Distinct()))
+                    .ToDictionary(p => p.Id);
+
                 var productos = detallesReembolsados.Select(d =>
                 {
-                    var precioUnitario = d.Producto?.Precio ?? 0;
+                    var producto = productosPorId.GetValueOrDefault(d.ProductoId);
+                    var precioUnitario = producto?.Precio ?? 0;
                     var (subtotalSinIva, iva, totalConIva) = CalculadoraFiscal.CalcularCosteProducto(precioUnitario, d.Cantidad);
 
                     return new PaypalPaymentItemDto
                     {
-                        ItemName = d.Producto?.NombreProducto ?? "N/A",
+                        ItemName = producto?.NombreProducto ?? "N/A",
                         ItemQuantity = d.Cantidad,
                         ItemPrice = precioUnitario,
                         ItemCurrency = pedido.Currency,
-                        ItemSku = d.Producto?.Descripcion ?? "N/A",
+                        ItemSku = producto?.Descripcion ?? "N/A",
                         PrecioUnitario = precioUnitario,
                         SubtotalSinIva = subtotalSinIva,
                         Iva = iva,

@@ -8,14 +8,16 @@ namespace GestorInventario.Application.Interfaces.Repositories
         //Consultas
         IQueryable<Pedidos> ObtenerPedidos();
         IQueryable<Pedidos> ObtenerPedidoUsuario(int userId);     
-        Task<Pedidos> ObtenerPedidoConDetallesAsync(int id);
+      
         Task<Pedidos> ObtenerPedidoPorIdAsync(int id);
         Task<Pedidos?> ObtenerPedidoPendienteUsuarioAsync(int usuarioId);
         Task<Pedidos> ObtenerNumeroPedido(string numPedido);
         Task<List<DetallePedido>> ObtenerDetallesPedidoAsync(int pedidoId);
+        Task<List<DetallePedido>> ObtenerDetallesPorPedidoAsync(int pedidoId);
         Task<DetallePedido> ObtenerDetalleParaReembolsoAsync(int detallePedidoId);
         Task<DetallePedido> ObtenerDetallePorIdAsync(int id);
         Task<Pedidos> ObtenerPedidoConCapturasAsync(int id);
+        Task<List<PayPalPaymentCaptures>> ObtenerCapturasPorPedidoAsync(int pedidoId);
         Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id);
         Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo);
 

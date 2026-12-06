@@ -347,8 +347,11 @@ public class OrderService : IOrderService
             detalles.Select(d => (d.Producto?.Precio ?? 0, d.Cantidad))
         );
 
-        // BLINDAJE: Evita NullReferenceException si no hay pagos de PayPal asociados
-        var paymentId = pedido.PayPalPaymentCaptures?.FirstOrDefault()?.PaymentId;
+        // ObtenerPedidoConProductoAsync no incluye capturas: se resuelven aparte
+        // para que la vista tenga el PaymentId real y el reembolso parcial pueda
+        // sincronizar con PayPal.
+        var capturas = await _orderRepository.ObtenerCapturasPorPedidoAsync(id);
+        var paymentId = capturas.FirstOrDefault()?.PaymentId;
         var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
         var viewmodel = new DetalleOrdenDto
         {
