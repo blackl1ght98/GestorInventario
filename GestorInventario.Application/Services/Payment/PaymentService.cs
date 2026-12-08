@@ -48,7 +48,7 @@ namespace GestorInventario.Application.Services.Payment
         public async Task<OperationResult<string>> Pagar(string moneda, int userId)
         {
             // 1. Info usuario
-            var result = await ValidarUsuarioYObtenerInfo();
+            var result = await ValidarUsuarioYObtenerInfo(userId);
             if (!result.Success)
                 return OperationResult<string>.Fail(result.Message);
 
@@ -106,20 +106,18 @@ namespace GestorInventario.Application.Services.Payment
             if (pedido == null)
                 return OperationResult<string>.Fail();
 
+            if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
+                return OperationResult<string>.Fail("No puedes pagar un pedido ya cancelado");
+
             if (pedido.EstadoPedido != EstadoPedido.Pendiente.ToString())
                 return OperationResult<string>.Fail("El pedido no está pendiente de pago.");
-            
-            if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
-            {
-                return OperationResult<string>.Fail("No puedes pagar un pedido ya cancelado");
-            }
 
             var itemsPedido = await _unitOfWork.OrderRepository.ObtenerDetallesPedidoAsync(pedidoId);
             if (!itemsPedido.Any())
                 return OperationResult<string>.Fail("El pedido no tiene productos.");
 
-
-            var result = await ValidarUsuarioYObtenerInfo();
+            var userId = _currentUserAccessor.GetCurrentUserId();
+            var result = await ValidarUsuarioYObtenerInfo(userId);
             if (!result.Success)
                 return OperationResult<string>.Fail(result.Message);
 
@@ -151,9 +149,8 @@ namespace GestorInventario.Application.Services.Payment
             return OperationResult<string>.Ok(approvalUrl.Data, "Redirigiendo...");
         }
 
-        private async Task<OperationResult<InfoUsuarioDto>> ValidarUsuarioYObtenerInfo()
+        private async Task<OperationResult<InfoUsuarioDto>> ValidarUsuarioYObtenerInfo(int usuarioId)
         {
-            var usuarioId = _currentUserAccessor.GetCurrentUserId();
             var usuarioActual = await _unitOfWork.UserRepository.ObtenerUsuarioPorId(usuarioId);
             if (usuarioActual == null)
             {
@@ -348,8 +345,10 @@ namespace GestorInventario.Application.Services.Payment
         {
             // Lista para almacenar los ítems de PayPal
             var paypalItems = new List<PayPalPaymentItems>();
-            if (paypalItems == null || !paypalItems.Any())
-                return OperationResult<string>.Fail();
+
+            if (detalles.Items == null || !detalles.Items.Any())
+                return OperationResult<string>.Fail("No se puede procesar el rembolso sin productos asociados");
+
             // Procesar items
             foreach (var item in detalles.Items)
             {
@@ -403,11 +402,6 @@ namespace GestorInventario.Application.Services.Payment
                 Productos = mapeo
             };
             await _emailService.EnviarEmailSolicitudRembolso(emailRembolso);
-
-            if (!paypalItems.Any())
-            {
-                return OperationResult<string>.Fail("No se puede procesar el rembolso sin productos asociados");
-            }
 
             return OperationResult<string>.Ok("Rembolso procesado con exito");
         }

@@ -131,7 +131,10 @@ namespace GestorInventario.Application.Services.Plans
                 }
 
                 // Obtener los detalles del plan desde PayPal para verificar la moneda
-                var planDetails = await  _paypalSubscriptionService .ObtenerDetallesPlan(request.PlanId);
+                var planDetails = await _paypalSubscriptionService.ObtenerDetallesPlan(request.PlanId);
+                if (!planDetails.Success || planDetails.Data == null)
+                    return OperationResult<string>.Fail(planDetails.Message);
+
                 string planCurrency = planDetails.Data.BillingCycles
                     ?.FirstOrDefault(c => c.PricingScheme?.FixedPrice?.CurrencyCode != null)
                     ?.PricingScheme.FixedPrice.CurrencyCode;
@@ -158,7 +161,10 @@ namespace GestorInventario.Application.Services.Plans
                    
                 }
 
-                await SavePlanPriceUpdateAsync(result.Data);
+                var guardado = await SavePlanPriceUpdateAsync(result.Data);
+                if (!guardado.Success)
+                    return OperationResult<string>.Fail(guardado.Message);
+
                 return OperationResult<string>.Ok( "Precio del plan actualizado con éxito." );
               
         }

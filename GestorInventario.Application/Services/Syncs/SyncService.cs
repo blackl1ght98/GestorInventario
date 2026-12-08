@@ -25,7 +25,6 @@ namespace GestorInventario.Application.Services.Syncs
 
             var planesPayPal = result.Data;
             int actualizados = 0;
-            int creados = 0;
 
             foreach (var planDto in planesPayPal.Plans)
             {
@@ -42,8 +41,8 @@ namespace GestorInventario.Application.Services.Syncs
             }
 
             return OperationResult<int>.Ok(
-                actualizados + creados,
-                $"Sincronización completada. {actualizados} actualizado(s), {creados} creado(s).");
+                actualizados,
+                $"Sincronización completada. {actualizados} actualizado(s).");
         }
     }
 }

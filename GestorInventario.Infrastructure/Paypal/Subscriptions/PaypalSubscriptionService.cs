@@ -581,10 +581,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     async err =>
                     {
                         var errBody = await err.Content.ReadAsStringAsync();
-                        if (errBody != null)
-                        {
-                            throw new InvalidOperationException($"Error al subscribirse: {err.StatusCode} - {errBody}");
-                        }
+                        throw new InvalidOperationException($"Error al subscribirse: {err.StatusCode} - {errBody}");
                     });
 
                 var subscriptionJson = JsonConvert.DeserializeObject<SubcriptionCreateResponse>(responseBody);
@@ -830,9 +827,8 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     {
                         // El cuerpo puede contener datos del pagador: se descarta.
                         _ = await error.Content.ReadAsStringAsync();
-                        _logger.LogError(
-                            "PayPal rechazó la activación de la suscripción {SubscriptionId}: {StatusCode}",
-                            subscriptionId, error.StatusCode);
+                        throw new InvalidOperationException(
+                            $"Error al activar la suscripción {subscriptionId}: {error.StatusCode}");
                     });
 
                 // 2. Obtener los detalles para confirmar el estado actual.

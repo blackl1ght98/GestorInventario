@@ -38,7 +38,6 @@ builder.Services.AddCors(options =>
 
 //Servicios generales
 builder.Services.AddMemoryCache();
-builder.Services.AddMvc();
 builder.Services.AddAntiforgery();
 builder.Services.AddHttpContextAccessor();
 

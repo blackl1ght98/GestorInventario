@@ -130,7 +130,7 @@ namespace GestorInventario.Controllers.AdminControllers
                 // Obtener todos los roles disponibles
                 var rolesDomainResult = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles()).ToList();
 
-                if (rolesDomainResult == null || !rolesDomainResult.Any())
+                if (!rolesDomainResult.Any())
                 {
                     return Json(new { success = false, errorMessage = "No se encontraron roles disponibles." });
                 }

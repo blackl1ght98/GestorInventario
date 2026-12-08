@@ -86,8 +86,6 @@ namespace GestorInventario.Application.Services.User
             string emailActual = resultado.Email;
             bool cambioEmail = (emailActual != userVm.Email);
 
-            
-            UserMapper.MapToDto(resultado);
 
             string mensajeRespuesta = "Edición realizada con éxito.";
 
@@ -166,18 +164,11 @@ namespace GestorInventario.Application.Services.User
                 return OperationResult<string>.Fail("Ocurrio un error al confirmar el usuario");
             }
 
-            await ConfirmarEmail(confirmar.UserId);
+            usuarioDb.ConfirmacionEmail = true;
+            usuarioDb.EmailVerificationToken = null;
+            await _userRepository.ActualizarUsuarioAsync(usuarioDb);
+
             return OperationResult<string>.Ok("Validacion exitosa");
-        }
-        private async Task ConfirmarEmail(int userId)
-        {
-            var usuarioUpdate = await _userRepository.ObtenerUsuarioPorId(userId);
-            if (usuarioUpdate != null)
-            {
-                usuarioUpdate.ConfirmacionEmail = true;
-                usuarioUpdate.EmailVerificationToken = null;
-                await _userRepository.ActualizarUsuarioAsync(usuarioUpdate);
-            }
         }
         public async Task<OperationResult<string>> ValidarCorreo(ConfirmEmail confirmar)
         {

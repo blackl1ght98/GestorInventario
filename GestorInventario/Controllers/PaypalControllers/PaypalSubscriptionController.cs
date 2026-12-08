@@ -128,7 +128,8 @@ namespace GestorInventario.Controllers.PaypalControllers
                 }
 
                 var result = await _paypalSubscriptionService.CancelarSuscripcion(Id, Reason);
-
+                if (!result.Success)
+                    return RedirigirSegunRol();
 
                 await _subscriptionService.UpdateSubscriptionStatusAsync(result.Data.subId, result.Data.subStatus);
 

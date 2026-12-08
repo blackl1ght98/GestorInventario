@@ -19,11 +19,9 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
                   
          
         }
-        public async Task<Pedidos> ObtenerNumeroPedido(string numPedido)
-        {
-            var numeroPedido = await _context.Pedidos.Include(x=>x.PayPalPaymentCaptures).FirstOrDefaultAsync(p => p.NumeroPedido == numPedido);    
-            return  numeroPedido;
-        }
+        public async Task<Pedidos> ObtenerNumeroPedido(string numPedido) =>
+            await _context.Pedidos.Include(x => x.PayPalPaymentCaptures)
+                .FirstOrDefaultAsync(p => p.NumeroPedido == numPedido);
         public async Task<Pedidos?> ObtenerPedidoPendienteUsuarioAsync(int usuarioId)
         {
             return await _context.Pedidos

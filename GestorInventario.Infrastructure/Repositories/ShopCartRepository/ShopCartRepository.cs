@@ -21,13 +21,9 @@ namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
         }
 
         // Obtener el carrito del usuario (Pedidos con EsCarrito = 1)
-        public async Task<Pedidos> ObtenerCarritoUsuario(int userId)
-        {
-            var carrito = await _context.Pedidos
+        public async Task<Pedidos> ObtenerCarritoUsuario(int userId) =>
+            await _context.Pedidos
                 .FirstOrDefaultAsync(x => x.IdUsuario == userId && x.EsCarrito);
-            return carrito;
-            
-        }
         public async Task<List<Pedidos>> ObtenerCarritosActivosAsync(int userId)=> await _context.Pedidos
                .Include(p => p.DetallePedido)
                .Where(p => p.IdUsuario == userId && p.EsCarrito)
@@ -38,12 +34,8 @@ namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
             await _context.DetallePedido.DelPedido(pedidoId).ToListAsync();
 
         // Obtener un ítem específico del carrito por ID
-        public async Task<DetallePedido> ItemsDelCarrito(int id)
-        {
-            var item = await _context.DetallePedido
-                .FirstOrDefaultAsync(x => x.Id == id);
-            return item;
-        }
+        public async Task<DetallePedido> ItemsDelCarrito(int id) =>
+            await _context.DetallePedido.FirstOrDefaultAsync(x => x.Id == id);
 
 
         // Obtener ítems con datos relacionados (product y proveedor)
@@ -51,11 +43,8 @@ namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
             _context.DetallePedido.DelPedido(pedidoId).ConProducto(conProveedor: true);
 
         // Obtener monedas disponibles
-        public async Task<List<Moneda>> ObtenerMoneda()
-        {
-            var monedas = await _context.Moneda.ToListAsync();
-            return monedas;
-        }    
+        public async Task<List<Moneda>> ObtenerMoneda() =>
+            await _context.Moneda.ToListAsync();    
         public async Task<List<Pedidos>> ObtenerCarritosAbandonadosAsync(DateTime cutoff)
         {
             return await _context.Pedidos

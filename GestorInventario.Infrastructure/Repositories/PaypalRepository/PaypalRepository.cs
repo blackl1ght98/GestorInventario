@@ -31,11 +31,8 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
                 .Where(s => s.PlanId == planId && s.Status != "CANCELLED")
                 .ToListAsync();
         }
-        public async Task<PlanDetails> ObtenerPlanPorIdAsync(string planId)
-        {
-            var plan= await _context.PlanDetails.FirstOrDefaultAsync(p => p.PaypalPlanId == planId);
-            return plan;
-        }
+        public async Task<PlanDetails> ObtenerPlanPorIdAsync(string planId) =>
+            await _context.PlanDetails.FirstOrDefaultAsync(p => p.PaypalPlanId == planId);
 
        
         public IQueryable<PlanDetails> ObtenerPlanes()

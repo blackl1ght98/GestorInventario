@@ -5,6 +5,7 @@ using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Domain.enums.Notification;
 using GestorInventario.Domain.enums.Pedido;
+using GestorInventario.Domain.Models;
 using GestorInventario.Extensions;
 using GestorInventario.Mappers;
 using GestorInventario.Shared.Utilities;
@@ -53,7 +54,7 @@ namespace GestorInventario.Controllers.PedidosControllers
             {
                 var usuarioId = _currentUserAccessor.GetCurrentUserId();
 
-                var pedidos = _policyExecutor.ExecutePolicy(() => _orderRepository.ObtenerPedidos());
+                IQueryable<Pedidos> pedidos;
                 if (User.IsAdministrador())
                 {
                     pedidos = _policyExecutor.ExecutePolicy(() => _orderRepository.ObtenerPedidos());
@@ -81,6 +82,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                 var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
                     _paginationService.PaginarAsync(pedidos, paginacion)
                 );
+                var carrier = GetCarrierFromEnum();
                 var pedidosDto = paginationResult.Items.Select(p => new PedidoDtoViewModel
                 {
                     Id = p.Id,
@@ -94,7 +96,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                     PalPaymentCaptures = p.PayPalPaymentCaptures.ToList(),
                     EsCarrito = p.EsCarrito,
                     Currency = p.Currency,
-                    Carrier = GetCarrierFromEnum()
+                    Carrier = carrier
                 }).ToList();
                 var viewModel = new OrderViewModel
                 {
@@ -102,7 +104,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                     Paginas = paginationResult.Paginas.ToList(),
                     TotalPaginas = paginationResult.TotalPaginas,
                     PaginaActual = paginacion.Pagina,
-                    Carrier = GetCarrierFromEnum(),
+                    Carrier = carrier,
                     Buscar = buscar
                 };
 
@@ -175,17 +177,14 @@ namespace GestorInventario.Controllers.PedidosControllers
             var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(pedidoId);
             if (pedido == null) return NotFound();
 
+            if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
+                return BadRequest(new { success = false, errorMessage = "No puedes confirmar la entrega de un pedido cancelado" });
+
+            if (pedido.EstadoPedido == EstadoPedido.Carrito.ToString())
+                return BadRequest(new { success = false, errorMessage = "No se puede confirmar la entrega de un carrito" });
+
             if (pedido.EstadoPedido != EstadoPedido.Enviado.ToString())
                 return BadRequest("El pedido no está enviado");
-            if (pedido.EsCarrito)
-            {
-                return BadRequest(new {success=false,errorMessage = "No se puede cancelar un pedido que esta en el carrito"});
-            }
-
-            if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
-            {
-                return BadRequest(new {success=false,errorMessage = "No puedes confirmar la entregaa de un pedido cancelado"});
-            }
             pedido.EstadoPedido = EstadoPedido.Entregado.ToString();
             await _orderRepository.ActualizarPedidoAsync(pedido);
 

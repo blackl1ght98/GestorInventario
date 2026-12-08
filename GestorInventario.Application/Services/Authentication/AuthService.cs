@@ -8,6 +8,7 @@ using GestorInventario.Application.Interfaces.Caching;
 using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -73,9 +74,7 @@ namespace GestorInventario.Application.Services.Authentication
             if (string.IsNullOrEmpty(cambio.Password))
                 return OperationResult<string>.Fail("La contraseña no puede estar vacía");
 
-            var usuarioDB = await _userRepository.ObtenerUsuarioPorId(cambio.UserId);
-            if (usuarioDB == null)
-                return OperationResult<string>.Fail();
+            var usuarioDB = resultadoValidacion.Data!;
 
             var resultadoHashTemp = _hashService.Hash(cambio.TemporaryPassword, usuarioDB.ResetTokenSalt);
             if (usuarioDB.TemporaryPassword != resultadoHashTemp.Hash)
@@ -96,24 +95,24 @@ namespace GestorInventario.Application.Services.Authentication
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
 
-        private async Task<OperationResult<string>> ValidarTokenAsync(int userId, string token)
+        private async Task<OperationResult<Usuarios>> ValidarTokenAsync(int userId, string token)
         {
             if (string.IsNullOrWhiteSpace(token))
-                return OperationResult<string>.Fail("El token no es valido");
+                return OperationResult<Usuarios>.Fail("El token no es valido");
 
             if (userId <= 0)
-                return OperationResult<string>.Fail("El usuario no es valido");
+                return OperationResult<Usuarios>.Fail("El usuario no es valido");
 
             var usuario = await _userRepository.ObtenerUsuarioPorId(userId);
             if (usuario == null)
-                return OperationResult<string>.Fail();
+                return OperationResult<Usuarios>.Fail();
 
             if (string.IsNullOrEmpty(usuario.EmailVerificationToken) ||
                 !CryptographicOperations.FixedTimeEquals(
                     Encoding.UTF8.GetBytes(usuario.EmailVerificationToken),
                     Encoding.UTF8.GetBytes(token)))
             {
-                return OperationResult<string>.Fail("El token no es valido");
+                return OperationResult<Usuarios>.Fail("El token no es valido");
             }
 
             if (usuario.FechaExpiracionContrasenaTemporal < DateTime.UtcNow)
@@ -122,11 +121,11 @@ namespace GestorInventario.Application.Services.Authentication
                 usuario.TemporaryPassword = null;
                 usuario.EmailVerificationToken = null;
                 await _userRepository.ActualizarUsuarioAsync(usuario);
-                return OperationResult<string>.Fail(
+                return OperationResult<Usuarios>.Fail(
                     "El enlace y contraseña temporal han expirado. Solicite una nueva");
             }
 
-            return OperationResult<string>.Ok();
+            return OperationResult<Usuarios>.Ok(usuario);
         }
 
         public async Task<OperationResult<string>> ChangePassword(string passwordAnterior, string passwordActual)
@@ -222,7 +221,7 @@ namespace GestorInventario.Application.Services.Authentication
 
             var cachedCode = await _cache.GetStringAsync(codeKey);
 
-            if (string.IsNullOrEmpty(codigo) || cachedCode != codigo)
+            if (cachedCode != codigo)
             {
                 attempts++;
                 await _cache.SetStringAsync(attemptsKey, attempts.ToString(), TimeSpan.FromMinutes(5));

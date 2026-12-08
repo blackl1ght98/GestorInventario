@@ -103,10 +103,7 @@ namespace GestorInventario.Controllers.ProductosController
                     IdProveedor = idProveedor,
                     Proveedores = new SelectList(proveedores, "Id", "NombreProveedor")
                 };
-                ViewData["Proveedores"] =
-                    new SelectList(
-                        await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedores()), "Id",
-                        "NombreProveedor");
+                ViewData["Proveedores"] = new SelectList(proveedores, "Id", "NombreProveedor");
 
                 return View(viewModel);
             }
@@ -278,7 +275,8 @@ namespace GestorInventario.Controllers.ProductosController
                     await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProductoPorIdAsync(id));
                 if (producto == null)
                 {
-                    TempData["ErrorMessage"] = "No se ha encontrado el product";
+                    TempData["ErrorMessage"] = "No se ha encontrado el producto";
+                    return RedirectToAction(nameof(Index));
                 }
 
                 ViewData["Productos"] =

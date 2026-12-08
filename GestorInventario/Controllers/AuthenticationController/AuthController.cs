@@ -240,7 +240,8 @@ namespace GestorInventario.Controllers.AuthenticationController
         public async Task<IActionResult> RestorePassword(int UserId, string Token)
         {
             var modelo = await _authService.PrepareRestorePassModel(UserId, Token);
-        
+            if (!modelo.Success || modelo.Data == null)
+                return RedirectToAction("Error", "Home");
 
             // Convertimos el DTO a ViewModel
             var viewModel = new RestorePasswordViewModel

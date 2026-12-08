@@ -7,6 +7,7 @@ using GestorInventario.Shared.Utilities;
 using GestorInventario.ViewModels.Notification;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Controllers.NotificationController
 {
@@ -16,74 +17,56 @@ namespace GestorInventario.Controllers.NotificationController
         private readonly ICurrentUserAccessor _currentUserAccessor;
         private readonly IPolicyExecutor _policyExecutor;
         private readonly IPaginationService _paginationService;
-        public NotificationController(INotificationRepository notificationRepository, ICurrentUserAccessor currentUserAccessor, IPolicyExecutor policyExecutor, IPaginationService pagination)
+        private readonly ILogger<NotificationController> _logger;
+
+        public NotificationController(INotificationRepository notificationRepository, ICurrentUserAccessor currentUserAccessor, IPolicyExecutor policyExecutor, IPaginationService pagination, ILogger<NotificationController> logger)
         {
             _notificationRepository = notificationRepository;
             _currentUserAccessor = currentUserAccessor;
             _policyExecutor = policyExecutor;
-            _paginationService = pagination; 
+            _paginationService = pagination;
+            _logger = logger;
         }
 
-        public async Task<IActionResult> Index(Paginacion paginacion)
-        {
-            int usuarioId= _currentUserAccessor.GetCurrentUserId();
-            var queryable = _policyExecutor.ExecutePolicy(() =>
-                   _notificationRepository.ObtenerNotificaciones(usuarioId));
-            var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                     _paginationService.PaginarAsync(queryable, paginacion));
-            var notificationDto = paginationResult.Items.Select(n => new NotificationDtoViewmodel
-            {
-                Id = n.Id,
-                Leida = n.Leida,
-                FechaCreacion = n.FechaCreacion,
-                Mensaje = n.Mensaje,
-                Tipo = n.Tipo,
-                Titulo = n.Titulo,
+        public async Task<IActionResult> Index(Paginacion paginacion) =>
+            View(await ObtenerViewmodelAsync(paginacion));
 
-            }).ToList();
-            var viewmodel = new NotificationViewmodel
-            {
-                Notificaciones = notificationDto,
-                Paginas = paginationResult.Paginas.ToList(),
-                PaginaActual = paginationResult.PaginaActual,
-                TotalPaginas = paginationResult.TotalPaginas,
-            };
-            return View(viewmodel);
-        }
         public async Task<IActionResult> NotificationUser(Paginacion paginacion)
         {
             try
             {
-                int usuarioId = _currentUserAccessor.GetCurrentUserId();
-                var queryable = _policyExecutor.ExecutePolicy(() =>
-                    _notificationRepository.ObtenerNotificaciones(usuarioId));
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationService.PaginarAsync(queryable, paginacion));
-                var notificationDto = paginationResult.Items.Select(n => new NotificationDtoViewmodel
+                return PartialView("_NotificacionesDropdown", await ObtenerViewmodelAsync(paginacion));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al cargar las notificaciones del usuario");
+                return RedirectToAction("Error", "Home");
+            }
+        }
+
+        private async Task<NotificationViewmodel> ObtenerViewmodelAsync(Paginacion paginacion)
+        {
+            int usuarioId = _currentUserAccessor.GetCurrentUserId();
+            var queryable = _policyExecutor.ExecutePolicy(() =>
+                _notificationRepository.ObtenerNotificaciones(usuarioId));
+            var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
+                _paginationService.PaginarAsync(queryable, paginacion));
+
+            return new NotificationViewmodel
+            {
+                Notificaciones = paginationResult.Items.Select(n => new NotificationDtoViewmodel
                 {
                     Id = n.Id,
                     Leida = n.Leida,
                     FechaCreacion = n.FechaCreacion,
                     Mensaje = n.Mensaje,
                     Tipo = n.Tipo,
-                    Titulo = n.Titulo,
-
-                }).ToList();
-                var viewmodel = new NotificationViewmodel
-                {
-                    Notificaciones = notificationDto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    PaginaActual = paginationResult.PaginaActual,
-                    TotalPaginas = paginationResult.TotalPaginas,
-                };
-                return PartialView("_NotificacionesDropdown", viewmodel);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
-                return RedirectToAction("Error", "Home");
-            }
-           
+                    Titulo = n.Titulo
+                }).ToList(),
+                Paginas = paginationResult.Paginas.ToList(),
+                PaginaActual = paginationResult.PaginaActual,
+                TotalPaginas = paginationResult.TotalPaginas
+            };
         }
         [HttpPost]
         public async Task<IActionResult> MarcarLeida(int id)

@@ -125,7 +125,10 @@ namespace GestorInventario.Controllers.PaypalControllers
         [Authorize]
         public async Task<IActionResult> Sincronizar(string paymentId, int pedidoId = 0)
         {
-            await EjecutarSincronizacionAsync(paymentId, pedidoId);
+            var resultado = await EjecutarSincronizacionAsync(paymentId, pedidoId);
+            if (!resultado.Success)
+                TempData["ErrorMessage"] = resultado.Message;
+
             return RedirectToAction("Index", "Pedidos");
         }
 
@@ -134,7 +137,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             var result = await EjecutarSincronizacionAsync(paymentId, pedidoId);
 
-            if (!result.Success || result.Data == null)
+            if (!result.Success)
                 return BadRequest(new { success = false, message = result.Message });
 
             return Ok(new { success = true, message = result.Message });
@@ -169,6 +172,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 {
                     _logger.LogError("Sincronización fallida para pago {PaymentId}: {Message}",
                         paymentId, result.Message);
+                    return OperationResult<string>.Fail(result.Message);
                 }
                 else
                 {

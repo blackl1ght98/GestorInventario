@@ -141,7 +141,7 @@ namespace GestorInventario.Application.Services.Subscription
                 return;
             }
 
-            else if (status == "CANCELLED" && subscription.Status != "ACTIVE" && subscription.Status != "SUSPEND")
+            else if (status == "CANCELLED" && subscription.Status != "ACTIVE" && subscription.Status != "SUSPENDED")
             {
                 _logger.LogWarning(
                     "Transición rechazada: suscripción {SubscriptionId} de {CurrentStatus} a {RequestedStatus}",

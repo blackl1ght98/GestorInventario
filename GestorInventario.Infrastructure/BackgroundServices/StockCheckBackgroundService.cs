@@ -24,8 +24,7 @@ namespace GestorInventario.Infrastructure.BackgroundServices
 
         public StockCheckBackgroundService(
             IServiceProvider serviceProvider,
-            ILogger<StockCheckBackgroundService> logger,
-            IConfiguration configuration)
+            ILogger<StockCheckBackgroundService> logger)
         {
             _serviceProvider = serviceProvider;
             _logger = logger;

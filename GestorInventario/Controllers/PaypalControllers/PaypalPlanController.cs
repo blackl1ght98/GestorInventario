@@ -64,28 +64,6 @@ namespace GestorInventario.Controllers.PaypalControllers
                 }
                 return BadRequest(result.Message);
             }
-            catch (PayPalException ex) when (ex.Message.Contains("No se proporcionaron esquemas de precios válidos"))
-            {
-                return BadRequest(new
-                {
-                    success = false,
-                    errorMessage = "No se proporcionaron precios diferentes a los actuales para actualizar el plan."
-                });
-            }
-            catch (PayPalException ex) when (ex.Message.Contains("PRICING_SCHEME_UPDATE_NOT_ALLOWED"))
-            {
-                return BadRequest(new
-                {
-                    success = false,
-                    errorMessage =
-                        "No se puede actualizar el precio de un plan activo con suscripciones asociadas. Por favor, crea un nuevo plan o actualiza las suscripciones individualmente."
-                });
-            }
-            catch (PayPalException ex) when (ex.Message.Contains("CURRENCY_MISMATCH"))
-            {
-                return BadRequest(new
-                    { success = false, errorMessage = "La moneda no coincide con la moneda del plan." });
-            }
             catch (Exception ex)
             {
                 return StatusCode(500,
