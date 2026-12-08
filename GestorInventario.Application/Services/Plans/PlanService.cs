@@ -29,14 +29,14 @@ namespace GestorInventario.Application.Services.Plans
 
             if (existingPlan != null)
             {
-                _logger.LogInformation($"El plan con ID {planId} ya existe en la base de datos.");
+                _logger.LogWarning("Plan duplicado {PlanId}; se omite la inserción", planId);
                 return OperationResult<string>.Fail();
             }
 
             // Mapeo y guardado
             var planDetail = PlanMapper.MapPayPalPlanToEntity(planId, planDetails);
             await _paypalRepository.AgregarPlanAsync(planDetail);
-            _logger.LogInformation($"Detalles del plan {planId} guardados exitosamente.");
+            _logger.LogInformation("Detalles del plan {PlanId} guardados", planId);
             return OperationResult<string>.Ok();
         }
 
@@ -50,10 +50,10 @@ namespace GestorInventario.Application.Services.Plans
             }
         }
 
-        private async Task SavePlanPriceUpdateAsync(PlanPriceUpdateResultDto planPriceUpdate)
+        private async Task<OperationResult<string>> SavePlanPriceUpdateAsync(PlanPriceUpdateResultDto planPriceUpdate)
         {
             if (planPriceUpdate == null)
-                throw new ArgumentNullException(nameof(planPriceUpdate));
+                return OperationResult<string>.Fail();
 
             var planId = planPriceUpdate.PlanId;
 
@@ -61,7 +61,7 @@ namespace GestorInventario.Application.Services.Plans
             if (planDetail == null)
             {
                 _logger.LogWarning("No se encontró el plan con ID {PlanId} en la base de datos.", planId);
-                throw new ArgumentException($"No se encontró el plan con ID {planId}.");
+                return OperationResult<string>.Fail();
             }
 
             // Tiene trial si en BD hay intervalo de prueba
@@ -116,6 +116,7 @@ namespace GestorInventario.Application.Services.Plans
 
             _logger.LogInformation(
                 "Precios del plan {PlanId} actualizados correctamente en la base de datos.", planId);
+            return OperationResult<string>.Ok();
         }
 
         

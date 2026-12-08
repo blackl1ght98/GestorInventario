@@ -109,7 +109,8 @@ namespace GestorInventario.Application.Services.Subscription
                 await _paypalRepository.AgregarSubscripcionUsuarioAsync(userSubscription);
 
                 _logger.LogInformation(
-                    $"Relación UserSubscription creada para usuario {subscriptionDto.UserId}, suscripción {subscriptionDto.SubscriberName}");
+                    "Relación UserSubscription creada para el usuario {UserId}, suscripción {Subscription}",
+                    subscriptionDto.UserId, subscriptionDto.SubscriberName);
             }
         }
 
@@ -119,36 +120,40 @@ namespace GestorInventario.Application.Services.Subscription
 
             if (subscription == null)
             {
-                _logger.LogWarning($"No se encontró la suscripción con ID {subscriptionId}");
+                _logger.LogWarning("No se encontró la suscripción {SubscriptionId}", subscriptionId);
                 return;
             }
 
 
             if (status == "ACTIVE" && subscription.Status != "CANCELLED" && subscription.Status != "SUSPENDED")
             {
-                _logger.LogInformation(
-                    $"No se puede activar la suscripción {subscriptionId} porque no está en estado CANCELLED o SUSPENDED (estado actual: {subscription.Status})");
+                _logger.LogWarning(
+                    "Transición rechazada: suscripción {SubscriptionId} de {CurrentStatus} a {RequestedStatus}",
+                    subscriptionId, subscription.Status, status);
                 return;
             }
 
             else if (status == "SUSPENDED" && subscription.Status != "ACTIVE")
             {
-                _logger.LogInformation(
-                    $"No se puede suspender la suscripción {subscriptionId} porque no está en estado ACTIVE (estado actual: {subscription.Status})");
+                _logger.LogWarning(
+                    "Transición rechazada: suscripción {SubscriptionId} de {CurrentStatus} a {RequestedStatus}",
+                    subscriptionId, subscription.Status, status);
                 return;
             }
 
             else if (status == "CANCELLED" && subscription.Status != "ACTIVE" && subscription.Status != "SUSPEND")
             {
-                _logger.LogInformation(
-                    $"No se puede cancelar la suscripción {subscriptionId} porque no está en estado ACTIVE o SUSPEND (estado actual: {subscription.Status})");
+                _logger.LogWarning(
+                    "Transición rechazada: suscripción {SubscriptionId} de {CurrentStatus} a {RequestedStatus}",
+                    subscriptionId, subscription.Status, status);
                 return;
             }
 
             subscription.Status = status;
             await _paypalRepository.ActualizarDetallesSubscripcionAsync(subscription);
 
-            _logger.LogInformation($"Estado de la suscripción {subscriptionId} actualizado a {status}");
+            _logger.LogInformation("Estado de la suscripción {SubscriptionId} actualizado a {Status}",
+                subscriptionId, status);
         }
     }
 }

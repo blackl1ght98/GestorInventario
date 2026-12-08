@@ -23,22 +23,19 @@ namespace GestorInventario.Application.Services.BackgroundServices
             IUserRepository userNotifierRepository,
             ILogger<StockCheckService> logger,
             ICallMeBotService notificationService
-            
-          )
+        )
         {
             _productRepository = productRepository;
             _emailService = emailService;
             _userNotifierRepository = userNotifierRepository;
             _logger = logger;
-           _notificationService = notificationService;
-           
+            _notificationService = notificationService;
         }
 
         public async Task VerificarYNotificarStockBajoAsync(CancellationToken stoppingToken = default)
         {
             try
             {
-            
                 var adminEmails = await _userNotifierRepository
                     .ObtenerEmailsAdministradoresAsync(stoppingToken);
 
@@ -53,8 +50,8 @@ namespace GestorInventario.Application.Services.BackgroundServices
                     "Notificaciones de stock dirigidas a {Count} administrador(es).",
                     adminEmails.Count);
 
-               
-                var productos =  _productRepository.ObtenerTodosLosProductos();
+
+                var productos = _productRepository.ObtenerTodosLosProductos();
                 var productosBajoStock = productos.Where(p => p.Cantidad < 10).ToList();
 
                 if (!productosBajoStock.Any())
@@ -67,7 +64,7 @@ namespace GestorInventario.Application.Services.BackgroundServices
                 _logger.LogInformation(
                     "Detectados {Count} productos con stock bajo.",
                     productosBajoStock.Count);
-               
+
                 foreach (var producto in productosBajoStock)
                 {
                     stoppingToken.ThrowIfCancellationRequested();
@@ -85,14 +82,12 @@ namespace GestorInventario.Application.Services.BackgroundServices
                             await _emailService.SendEmailAsyncLowStock(
                                 new EmailDto { ToEmail = email },
                                 lowStockData);
-
-                         
                         }
                         catch (Exception ex)
                         {
                             _logger.LogError(ex,
-                                "Fallo al notificar {Producto} a {Email}",
-                                producto.NombreProducto, email);
+                                "Fallo al notificar stock bajo de {Producto} a un administrador",
+                                producto.NombreProducto);
                         }
                     }
                 }

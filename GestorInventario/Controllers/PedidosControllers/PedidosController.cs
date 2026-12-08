@@ -140,7 +140,7 @@ namespace GestorInventario.Controllers.PedidosControllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al obtener los detalles del order");
+                _logger.LogError(ex, "Error al obtener el detalle del pedido {PedidoId}", id);
                 return RedirectToAction(nameof(Index));
             }
         }

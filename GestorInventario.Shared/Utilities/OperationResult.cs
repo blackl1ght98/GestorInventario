@@ -1,7 +1,7 @@
 ﻿namespace GestorInventario.Shared.Utilities
 {
     /// <summary>
-    /// Clase central de resultados de operación. 478 referencias en el proyecto.
+    /// Clase central de resultados de operación. 
     ///
     /// ⚠️ ADVERTENCIA: No modificar la estructura de esta clase sin revisar TODAS las referencias.
     /// Cambios en los constructores, propiedades o métodos estáticos pueden romper

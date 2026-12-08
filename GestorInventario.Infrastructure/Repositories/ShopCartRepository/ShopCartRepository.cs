@@ -20,7 +20,7 @@ namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
            
         }
 
-        // Obtener el shopCart del usuario (Pedidos con EsCarrito = 1)
+        // Obtener el carrito del usuario (Pedidos con EsCarrito = 1)
         public async Task<Pedidos> ObtenerCarritoUsuario(int userId)
         {
             var carrito = await _context.Pedidos
@@ -33,11 +33,11 @@ namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
                .Where(p => p.IdUsuario == userId && p.EsCarrito)
                .ToListAsync();
 
-        // Obtener ítems del shopCart (DetallePedido para un Pedido con EsCarrito = 1)
+        // Obtener ítems del carrito (DetallePedido para un Pedido con EsCarrito = 1)
         public async Task<List<DetallePedido>> ObtenerItemsDelCarritoUsuario(int pedidoId) =>
             await _context.DetallePedido.DelPedido(pedidoId).ToListAsync();
 
-        // Obtener un ítem específico del shopCart por ID
+        // Obtener un ítem específico del carrito por ID
         public async Task<DetallePedido> ItemsDelCarrito(int id)
         {
             var item = await _context.DetallePedido

@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.Navigation;
+﻿using GestorInventario.Application.DTOS.Navigation;
 
 namespace GestorInventario.Application.Interfaces.Web;
 

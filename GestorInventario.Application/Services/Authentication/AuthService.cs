@@ -15,18 +15,16 @@ namespace GestorInventario.Application.Services.Authentication
 {
     public class AuthService : IAuthService
     {
-       
         private readonly IHashService _hashService;
         private readonly IUserRepository _userRepository;
         private readonly ICurrentUserAccessor _currentUserAccesor;
         private readonly ILogger<AuthService> _logger;
         private readonly IEmailService _emailService;
         private readonly IHybridCacheService _cache;
-        
-        public AuthService( IHashService hashService, IUserRepository userRepository, ICurrentUserAccessor currentUser, 
-            ILogger<AuthService> logger, IEmailService emailService, IHybridCacheService cache  )
+
+        public AuthService(IHashService hashService, IUserRepository userRepository, ICurrentUserAccessor currentUser,
+            ILogger<AuthService> logger, IEmailService emailService, IHybridCacheService cache)
         {
-          
             _hashService = hashService;
             _userRepository = userRepository;
             _currentUserAccesor = currentUser;
@@ -40,30 +38,32 @@ namespace GestorInventario.Application.Services.Authentication
             var login = await _userRepository.ObtenerEmail(email);
             if (login == null)
             {
-                return OperationResult<(int usuarioId, string email)>.Fail("El email y/o la contraseña son incorrectos. ");
+                return OperationResult<(int usuarioId, string email)>.Fail(
+                    "El email y/o la contraseña son incorrectos. ");
             }
+
             if (!login.ConfirmacionEmail)
             {
-                return OperationResult<(int usuarioId, string email)>.Fail("Por favor, confirma tu correo electrónico antes de iniciar sesión.");
-
-
+                return OperationResult<(int usuarioId, string email)>.Fail(
+                    "Por favor, confirma tu correo electrónico antes de iniciar sesión.");
             }
-            // Verificar si el usuario está dado de baja
+
             if (login.BajaUsuario)
             {
-                return OperationResult<(int usuarioId, string email)>.Fail("Su usuario ha sido dado de baja, contacte con el administrador.");
-
-
+                return OperationResult<(int usuarioId, string email)>.Fail(
+                    "Su usuario ha sido dado de baja, contacte con el administrador.");
             }
+
             var resultadoHash = _hashService.Hash(model.Password, login.Salt);
             if (login.Password != resultadoHash.Hash)
             {
-                return OperationResult<(int usuarioId, string email)>.Fail("El email y/o la contraseña son incorrectos.");
-
+                return OperationResult<(int usuarioId, string email)>.Fail(
+                    "El email y/o la contraseña son incorrectos.");
             }
-            return OperationResult<(int usuarioId, string email)>.Ok( (login.Id, login.Email));
+
+            return OperationResult<(int usuarioId, string email)>.Ok((login.Id, login.Email));
         }
-      
+
         public async Task<OperationResult<string>> SetNewPasswordAsync(SetNewPasswordDto cambio)
         {
             var resultadoValidacion = await ValidarTokenAsync(cambio.UserId, cambio.Token);
@@ -75,7 +75,7 @@ namespace GestorInventario.Application.Services.Authentication
 
             var usuarioDB = await _userRepository.ObtenerUsuarioPorId(cambio.UserId);
             if (usuarioDB == null)
-                return OperationResult<string>.Fail("Usuario no encontrado");
+                return OperationResult<string>.Fail();
 
             var resultadoHashTemp = _hashService.Hash(cambio.TemporaryPassword, usuarioDB.ResetTokenSalt);
             if (usuarioDB.TemporaryPassword != resultadoHashTemp.Hash)
@@ -95,7 +95,7 @@ namespace GestorInventario.Application.Services.Authentication
             await _userRepository.ActualizarUsuarioAsync(usuarioDB);
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
-       
+
         private async Task<OperationResult<string>> ValidarTokenAsync(int userId, string token)
         {
             if (string.IsNullOrWhiteSpace(token))
@@ -106,7 +106,7 @@ namespace GestorInventario.Application.Services.Authentication
 
             var usuario = await _userRepository.ObtenerUsuarioPorId(userId);
             if (usuario == null)
-                return OperationResult<string>.Fail("El usuario no existe");
+                return OperationResult<string>.Fail();
 
             if (string.IsNullOrEmpty(usuario.EmailVerificationToken) ||
                 !CryptographicOperations.FixedTimeEquals(
@@ -128,34 +128,34 @@ namespace GestorInventario.Application.Services.Authentication
 
             return OperationResult<string>.Ok();
         }
+
         public async Task<OperationResult<string>> ChangePassword(string passwordAnterior, string passwordActual)
         {
-            
-                var usuarioId = _currentUserAccesor.GetCurrentUserId();
-                var usuarioDB = await _userRepository.ObtenerUsuarioPorId(usuarioId);
-                if (usuarioDB == null)
-                {
-                    return OperationResult<string>.Fail("Usuario no encontrado");
-                }
-                var anteriorpass = _hashService.Hash(passwordAnterior, usuarioDB.Salt);
-                if (usuarioDB.Password != anteriorpass.Hash)
-                {
-                    return OperationResult<string>.Fail("Contraseña anterior incorrecta");
-                }
-                var actualPassword = _hashService.Hash(passwordActual);
-                usuarioDB.Password = actualPassword.Hash;
-                usuarioDB.Salt = actualPassword.Salt;
-                await _userRepository.ActualizarUsuarioAsync(usuarioDB);
+            var usuarioId = _currentUserAccesor.GetCurrentUserId();
+            var usuarioDB = await _userRepository.ObtenerUsuarioPorId(usuarioId);
+            if (usuarioDB == null)
+            {
+                return OperationResult<string>.Fail();
+            }
 
-                return OperationResult<string>.Ok("Contraseña cambiada con exito");
-          
+            var anteriorpass = _hashService.Hash(passwordAnterior, usuarioDB.Salt);
+            if (usuarioDB.Password != anteriorpass.Hash)
+            {
+                return OperationResult<string>.Fail("Contraseña anterior incorrecta");
+            }
 
+            var actualPassword = _hashService.Hash(passwordActual);
+            usuarioDB.Password = actualPassword.Hash;
+            usuarioDB.Salt = actualPassword.Salt;
+            await _userRepository.ActualizarUsuarioAsync(usuarioDB);
+
+            return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
+
         public async Task<OperationResult<RestoresPasswordDto>> PrepareRestorePassModel(int userId, string token)
         {
             try
             {
-              
                 var resultado = await ValidarTokenAsync(userId, token);
                 if (!resultado.Success)
                     return OperationResult<RestoresPasswordDto>.Fail(resultado.Message);
@@ -169,7 +169,8 @@ namespace GestorInventario.Application.Services.Authentication
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al validar el token de restauración de contraseña");
-                return OperationResult<RestoresPasswordDto>.Fail("El servidor tardó mucho en responder, inténtelo de nuevo más tarde");
+                return OperationResult<RestoresPasswordDto>.Fail(
+                    "El servidor tardó mucho en responder, inténtelo de nuevo más tarde");
             }
         }
 
@@ -189,17 +190,16 @@ namespace GestorInventario.Application.Services.Authentication
             }, user.Id);
 
             if (!userEmail.Success)
-                _logger.LogError("Error al enviar el email: {error}", userEmail.Message);
+                _logger.LogWarning("Fallo enviando correo de restablecimiento al usuario {UserId}: {Reason}",
+                    user.Id, userEmail.Message);
             else
-                _logger.LogInformation("Email de restablecimiento de contraseña enviado con éxito");
-            
+                _logger.LogInformation("Correo de restablecimiento enviado al usuario {UserId}", user.Id);
+
             return OperationResult<string>.Ok("Email enviado");
         }
 
         public async Task<OperationResult<int>> CompletarMfaAsync(string userId, string codigo)
         {
-             
-
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(codigo))
                 return OperationResult<int>.Fail("Datos de verificación inválidos.");
 
@@ -211,7 +211,7 @@ namespace GestorInventario.Application.Services.Authentication
             var attemptsStr = await _cache.GetStringAsync(attemptsKey);
             int attempts = string.IsNullOrEmpty(attemptsStr) ? 0 : int.Parse(attemptsStr);
 
-             // Ya estaba bloqueado de antes
+            // Ya estaba bloqueado de antes
             if (attempts >= MaxAttempts)
             {
                 await _cache.RemoveAsync(codeKey);
@@ -226,7 +226,7 @@ namespace GestorInventario.Application.Services.Authentication
             {
                 attempts++;
                 await _cache.SetStringAsync(attemptsKey, attempts.ToString(), TimeSpan.FromMinutes(5));
-                
+
                 if (attempts >= MaxAttempts)
                 {
                     await _cache.RemoveAsync(codeKey);
@@ -247,12 +247,11 @@ namespace GestorInventario.Application.Services.Authentication
             if (!int.TryParse(userId, out int id))
                 return OperationResult<int>.Fail("Usuario de verificación inválido.");
 
-            var user = await _userRepository.ObtenerUsuarioPorId(id); 
+            var user = await _userRepository.ObtenerUsuarioPorId(id);
             if (user == null)
-                return OperationResult<int>.Fail("Usuario no encontrado.");
+                return OperationResult<int>.Fail();
 
             return OperationResult<int>.Ok(user.Id, "MFA verificado correctamente.");
         }
-        
     }
 }

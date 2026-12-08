@@ -1,4 +1,4 @@
-﻿namespace GestorInventario.Application.Navigation;
+﻿namespace GestorInventario.Application.DTOS.Navigation;
 
 public class MenuItemDto
 {

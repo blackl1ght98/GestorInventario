@@ -84,7 +84,7 @@ namespace GestorInventario.Application.Services.Payment
                 Total = checkout.TotalAmount,
             };
             var convertido = await ConvertirCarritoAPedido(shopCart);
-            if (!convertido)
+            if (!convertido.Success)
                 return OperationResult<string>.Fail(
                     "El carrito ha expirado o ya fue procesado. Vuelve a añadir los productos.");
 
@@ -107,7 +107,7 @@ namespace GestorInventario.Application.Services.Payment
                 return OperationResult<string>.Fail();
 
             if (pedido.EstadoPedido != EstadoPedido.Pendiente.ToString())
-                return OperationResult<string>.Fail("El order no está pendiente de pago.");
+                return OperationResult<string>.Fail("El pedido no está pendiente de pago.");
             
             if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
             {
@@ -116,7 +116,7 @@ namespace GestorInventario.Application.Services.Payment
 
             var itemsPedido = await _unitOfWork.OrderRepository.ObtenerDetallesPedidoAsync(pedidoId);
             if (!itemsPedido.Any())
-                return OperationResult<string>.Fail("El order no tiene items.");
+                return OperationResult<string>.Fail("El pedido no tiene productos.");
 
 
             var result = await ValidarUsuarioYObtenerInfo();
@@ -181,7 +181,7 @@ namespace GestorInventario.Application.Services.Payment
 
             if (carrito == null)
             {
-                return OperationResult<CarritoConItemsDto>.Fail("No se encontró un shopCart para el usuario.");
+                return OperationResult<CarritoConItemsDto>.Fail("No se encontró un carrito para el usuario.");
             }
 
             var itemsDelCarrito = await _unitOfWork.ShopCartRepository.ObtenerItemsDelCarritoUsuario(carrito.Id);
@@ -198,21 +198,19 @@ namespace GestorInventario.Application.Services.Payment
 
             return OperationResult<CarritoConItemsDto>.Ok(resultado);
         }
-        private async Task<bool> ConvertirCarritoAPedido(ConvertShopCartToOrderDto carrito)
+        private async Task<OperationResult<bool>> ConvertirCarritoAPedido(ConvertShopCartToOrderDto carrito)
         {
             if (carrito == null)
-                throw new ArgumentNullException(nameof(carrito));
+                return OperationResult<bool>.Fail();
 
             if (carrito.Total <= 0)
-                throw new InvalidOperationException(
-                    $"No se puede crear un order con total 0. Subtotal:{carrito.Subtotal}, Iva:{carrito.Iva}");
+                return OperationResult<bool>.Fail($"No se puede crear un pedido con total 0. Subtotal:{carrito.Subtotal}, Iva:{carrito.Iva}");
+     
 
             if (string.IsNullOrWhiteSpace(carrito.Currency))
-                throw new InvalidOperationException("La moneda es obligatoria para crear el order.");
+                return OperationResult<bool>.Fail();
 
-            // Reclamo atómico: la conversión solo se aplica si el carrito sigue
-            // siendo carrito (EsCarrito = 1). Así la limpieza y el pago no pueden
-            // ganar los dos: el que llegue segundo actualiza 0 filas.
+           
             var pedido = PedidosFactory.CrearPedidoDesdeCarrito(carrito.Id, carrito);
             var convertido = await _unitOfWork.OrderRepository.ConvertirCarritoEnPedidoAsync(pedido);
 
@@ -221,14 +219,14 @@ namespace GestorInventario.Application.Services.Payment
                 _logger.LogWarning(
                     "No se pudo convertir el carrito {PedidoId}: ya no estaba disponible (expiró o ya se procesó).",
                     carrito.Id);
-                return false;
+                return OperationResult<bool>.Fail();
             }
 
             _logger.LogInformation(
-                "Persistiendo order {PedidoId} -> Subtotal:{Subtotal} Iva:{Iva} Total:{Total} {Currency}",
+                "Persistiendo pedido {PedidoId} -> Subtotal:{Subtotal} Iva:{Iva} Total:{Total} {Currency}",
                 carrito.Id, carrito.Subtotal, carrito.Iva, carrito.Total, carrito.Currency);
 
-            return true;
+            return OperationResult<bool>.Ok();
         }
 
         private async Task<CheckoutDto> PrepararCheckoutParaPagoPayPal(
@@ -322,9 +320,7 @@ namespace GestorInventario.Application.Services.Payment
                 return OperationResult<string>.Fail(
                     createdPayment.Message ?? "Error al procesar el pago con PayPal");
 
-            // Si más adelante quieres guardar el OrderId antes de redirigir:
-            // var orderId = createdPayment.Data.OrderId;
-
+  
             return OperationResult<string>.Ok(
                 createdPayment.Data.ApprovalUrl,
                 "Redirigiendo a PayPal para completar el pago");
@@ -353,7 +349,7 @@ namespace GestorInventario.Application.Services.Payment
             // Lista para almacenar los ítems de PayPal
             var paypalItems = new List<PayPalPaymentItems>();
             if (paypalItems == null || !paypalItems.Any())
-                return OperationResult<string>.Fail("No hay ítems para el seguimiento");
+                return OperationResult<string>.Fail();
             // Procesar items
             foreach (var item in detalles.Items)
             {
@@ -410,9 +406,7 @@ namespace GestorInventario.Application.Services.Payment
 
             if (!paypalItems.Any())
             {
-                _logger.LogError(
-                    $"No se encontraron ítems en PurchaseUnits para el reembolso del order {form.NumeroPedido}.");
-                return OperationResult<string>.Fail("No se puede procesar el rembolso sin items asociados");
+                return OperationResult<string>.Fail("No se puede procesar el rembolso sin productos asociados");
             }
 
             return OperationResult<string>.Ok("Rembolso procesado con exito");

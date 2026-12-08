@@ -63,7 +63,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Ocurrio un error con la api de paypa: {ex.Message}");
+                _logger.LogError(ex, "Falló el inicio de la suscripción del plan {PlanId}", plan_id);
                 return RedirectToAction("MostrarPlanes", "PaypalPlan");
             }
         }
@@ -123,7 +123,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             {
                 if (string.IsNullOrWhiteSpace(Id))
                 {
-                    _logger.LogError("ID de la susbcripcion requerido para poder cancelarla");
+                    _logger.LogWarning("Cancelación rechazada: falta el ID de la suscripción");
                     return RedirigirSegunRol();
                 }
 
@@ -150,7 +150,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             {
                 if (string.IsNullOrWhiteSpace(Id))
                 {
-                    _logger.LogError("ID de la susbcripcion requerido para poder suspenderla");
+                    _logger.LogWarning("Suspensión rechazada: falta el ID de la suscripción");
                     return RedirigirSegunRol();
                 }
 
@@ -183,7 +183,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             if (string.IsNullOrWhiteSpace(Id))
             {
-                _logger.LogError("ID de la susbcripcion requerido para poder activarla");
+                _logger.LogWarning("Activación rechazada: falta el ID de la suscripción");
                 return RedirigirSegunRol();
             }
 
@@ -194,7 +194,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 var result = await _paypalSubscriptionService.ActivarSuscripcion(Id, Reason);
                 if (!result.Success)
                 {
-                    _logger.LogError("Error al realizar la peticion");
+                    _logger.LogWarning("PayPal rechazó la activación de la suscripción {SubscriptionId}", Id);
                     return RedirigirSegunRol();
                 }
 

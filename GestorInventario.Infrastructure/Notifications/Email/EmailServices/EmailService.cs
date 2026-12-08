@@ -219,7 +219,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error enviando email de rembolso a {Email}", adminEmail);
+                    _logger.LogError(ex, "Fallo enviando email de reembolso a un administrador");
                     fallidos.Add(adminEmail);
                    
                 }
@@ -230,8 +230,8 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
 
             if (fallidos.Count > 0)
             {
-                _logger.LogWarning("Email de rembolso enviado a {Enviados} de {Total}. Fallidos: {Fallidos}",
-                    enviados, destinatarios.Count, string.Join(", ", fallidos));
+                _logger.LogWarning("Email de reembolso enviado a {Enviados} de {Total}. Fallidos: {FallidosCount}",
+                    enviados, destinatarios.Count, fallidos.Count);
 
                 return OperationResult<string>.Ok(
                     $"Email enviado a {enviados} de {destinatarios.Count} administradores.");
@@ -264,7 +264,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Se ha producido un error al enviar la notificacion");
+                _logger.LogError(ex, "Fallo enviando la notificación");
                 throw;
             }
         }
@@ -287,7 +287,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Se ha producido un error al enviar la notificacion");
+                _logger.LogError(ex, "Fallo enviando el código MFA");
                 throw;
             }
         }

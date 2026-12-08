@@ -1,8 +1,10 @@
+using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Services.Orders;
 using GestorInventario.Domain.Models;
+using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
@@ -98,5 +100,64 @@ public class OrderServiceTests
         Assert.False(resultado.Success);
         _mockOrderRepository.Verify(
             r => r.EliminarCarritoDevolviendoStockAsync(It.IsAny<Pedidos>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SincronizarDetallePagoAsync_DatosYaExistentes_NoBorraNiDuplica()
+    {
+        var detalles = new PayPalOrderDetailsDto
+        {
+            OrderId = "pay-1",
+            Intent = "CAPTURE",
+            Status = "COMPLETED",
+            Captures = new List<PayPalCaptureDto>
+            {
+                new() { CaptureId = "cap-1", Status = "COMPLETED", Amount = 100m, Currency = "EUR" }
+            },
+            Refunds = new List<PayPalRefundDto>
+            {
+                new() { RefundId = "ref-1", Status = "COMPLETED", Amount = 10m, Currency = "EUR" }
+            },
+            Items = new List<PayPalItemDto>
+            {
+                new() { Name = "Producto", Sku = "SKU-1", UnitAmount = 100m, Quantity = 1, Currency = "EUR" }
+            }
+        };
+        _mockPaypal.Setup(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"))
+            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Ok(detalles));
+
+        var existente = new PayPalPaymentDetails
+        {
+            Id = "pay-1",
+            PayPalPaymentCaptures = new List<PayPalPaymentCaptures>
+            {
+                new() { CaptureId = "cap-1" }
+            },
+            PayPalPaymentRefunds = new List<PayPalPaymentRefunds>
+            {
+                new() { RefundId = "ref-1" }
+            },
+            PayPalPaymentItems = new List<PayPalPaymentItems>
+            {
+                new() { ItemName = "Producto", ItemSku = "SKU-1" }
+            },
+            PayPalPaymentShipping = new List<PayPalPaymentShipping>()
+        };
+        _mockPaymentRepository.Setup(r => r.ObtenerDetallesPago("pay-1")).ReturnsAsync(existente);
+        _mockPaymentRepository.Setup(r => r.ActualizarDetallePagoAsync(It.IsAny<PayPalPaymentDetails>()))
+            .ReturnsAsync(OperationResult<PayPalPaymentDetails>.Ok(existente));
+
+        var resultado = await _sut.SincronizarDetallePagoAsync("pay-1", 42);
+
+        Assert.True(resultado.Success);
+        _mockPaymentRepository.Verify(
+            r => r.EliminarDetallesPagoAsync(It.IsAny<PayPalPaymentDetails>()), Times.Never);
+        _mockPaymentRepository.Verify(
+            r => r.AgregarCaptureAsync(It.IsAny<PayPalPaymentCaptures>()), Times.Never);
+        _mockPaymentRepository.Verify(
+            r => r.AgregarRefundAsync(It.IsAny<PayPalPaymentRefunds>()), Times.Never);
+        _mockPaymentRepository.Verify(
+            r => r.AgregarPagoItemAsync(It.IsAny<PayPalPaymentItems>()), Times.Never);
+        _mockPaymentRepository.Verify(r => r.ActualizarDetallePagoAsync(existente), Times.Once);
     }
 }

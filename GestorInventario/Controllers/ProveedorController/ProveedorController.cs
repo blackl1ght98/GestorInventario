@@ -139,7 +139,7 @@ namespace GestorInventario.Controllers.ProveedorController
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al crear el order");
+                _logger.LogError(ex, "Error al crear el proveedor");
                 return RedirectToAction("Error", "Home");
             }
 

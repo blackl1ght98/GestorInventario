@@ -1,11 +1,13 @@
 ﻿using GestorInventario.Application.DTOS.Orders;
 using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.Factories;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Application.Mappers;
 using GestorInventario.Domain.Common;
 using GestorInventario.Domain.enums.Pedido;
-using GestorInventario.Domain.Models;
+
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -59,176 +61,79 @@ public class OrderService : IOrderService
 
         var detalles = detallesPayPal.Unwrap();
 
-        var detalleBD = await ObtenerOCrearDetallePagoAsync(id, detalles);
+        var detalleBD = await _paymentRepository.ObtenerDetallesPago(id);
+        if (detalleBD == null)
+        {
+            return OperationResult<string>.Fail();
+        }
+        
+        PayPalPaymentMapper.AplicarCabecera(detalles, detalleBD);
+        //Shipping
+        if (detalles.Shipping != null && detalleBD.PayPalPaymentShipping?.Any() != true)
+        {
+            var envio = PayPalPaymentMapper.ToShipping(detalles.Shipping, detalleBD);
+            if (envio != null)
+                await _paymentRepository.AgregarInfoEnvioAsync(envio);
+        }
+        // Capturas: solo las que aún no están en BD
+        if (detalles.Captures != null && detalles.Captures.Any())
+        {
+            var capturasExistentes = detalleBD.PayPalPaymentCaptures
+                .Select(c => c.CaptureId)
+                .ToHashSet();
 
-        // Payer
-        detalleBD.PayerEmail = detalles.PayerEmail;
-        detalleBD.PayerFirstName = detalles.PayerFirstName;
-        detalleBD.PayerLastName = detalles.PayerLastName;
-        detalleBD.PayerId = detalles.PayerId;
-        detalleBD.Intent = detalles.Intent;
-        detalleBD.OrderStatus = detalles.Status;
-        detalleBD.Description = detalles.Description;
-        detalleBD.PayeeMerchantId = detalles.PayeeMerchantId;
-        detalleBD.PayeeEmail = detalles.PayeeEmail;
-        detalleBD.AmountTax = detalles.AmountTaxTotal;
+            foreach (var capture in detalles.Captures)
+            {
+                if (capturasExistentes.Contains(capture.CaptureId))
+                    continue;
 
-        // Montos
-        detalleBD.AmountTotal = detalles.AmountTotal;
-        detalleBD.AmountCurrency = detalles.AmountCurrency;
-        detalleBD.AmountItemTotal = detalles.AmountItemTotal;
-        detalleBD.AmountShipping = detalles.AmountShipping;
+                var paypalCapture = PayPalPaymentMapper.ToCapture(capture, detalleBD.Id, pedidoId);
+                await _paymentRepository.AgregarCaptureAsync(paypalCapture);
+            }
+        }
 
-        await ProcesarShippingAsync(detalles, detalleBD);
-        await ProcesarCapturesAsync(detalles, detalleBD, pedidoId);
-        await ProcesarRefundsAsync(detalles, detalleBD, pedidoId);
-        await ProcesarItemsAsync(detalles, detalleBD);
+        // Reembolsos: solo los que aún no están en BD
+        if (detalles.Refunds != null && detalles.Refunds.Any())
+        {
+            var reembolsosExistentes = detalleBD.PayPalPaymentRefunds
+                .Select(r => r.RefundId)
+                .ToHashSet();
+
+            foreach (var refund in detalles.Refunds)
+            {
+                if (reembolsosExistentes.Contains(refund.RefundId))
+                    continue;
+
+                var paypalRefund = PayPalPaymentMapper.ToRefund(refund, detalleBD.Id, pedidoId);
+                await _paymentRepository.AgregarRefundAsync(paypalRefund);
+            }
+        }
+
+        // Items: solo los que aún no están en BD
+        if (detalles.Items != null && detalles.Items.Any())
+        {
+            var itemsExistentes = detalleBD.PayPalPaymentItems
+                .Select(i => $"{i.ItemName}|{i.ItemSku}")
+                .ToHashSet();
+
+            foreach (var item in detalles.Items)
+            {
+                if (itemsExistentes.Contains($"{item.Name}|{item.Sku}"))
+                    continue;
+
+                var paymentItem = PayPalPaymentMapper.ToItem(item, detalleBD.Id);
+                await _paymentRepository.AgregarPagoItemAsync(paymentItem);
+            }
+        }
+
+   
+        await _paymentRepository.ActualizarDetallePagoAsync(detalleBD);
 
         return OperationResult<string>.Ok("Sincronizacion exitosa");
     }
+   
 
-    /// <summary>
-    ///     Busca el detalle en BD. Si no existe, lo crea.
-    ///     Si existe, lo elimina y reutiliza la instancia.
-    /// </summary>
-    private async Task<PayPalPaymentDetails> ObtenerOCrearDetallePagoAsync(
-        string id, PayPalOrderDetailsDto detalles)
-    {
-        var existente = await _paymentRepository.ObtenerDetallesPago(id);
-
-        if (existente == null)
-        {
-            var nuevo = new PayPalPaymentDetails { Id = detalles.OrderId };
-            await _paymentRepository.AgregarDetallePagoAsync(nuevo);
-            _logger.LogInformation("Detalle de pago {Id} creado en BD", id);
-            return nuevo;
-        }
-
-        await _paymentRepository.EliminarDetallesPagoAsync(existente);
-        _logger.LogInformation("Detalle de pago {Id} actualizado en BD", id);
-
-        return existente;
-    }
-
-    /// <summary>
-    ///     Crea el registro de información de envío.
-    /// </summary>
-    private async Task ProcesarShippingAsync(
-        PayPalOrderDetailsDto detalles, PayPalPaymentDetails detallePago)
-    {
-        if (detalles.Shipping == null)
-            return;
-
-        var payerName = $"{detallePago.PayerFirstName} {detallePago.PayerLastName}".Trim();
-
-        var envio = new PayPalPaymentShipping
-        {
-            PaymentId = detallePago.Id,
-            RecipientName = detalles.Shipping.RecipientName ?? payerName,
-            AddressLine1 = detalles.Shipping.AddressLine1,
-            City = detalles.Shipping.City,
-            State = detalles.Shipping.State,
-            PostalCode = detalles.Shipping.PostalCode,
-            CountryCode = detalles.Shipping.CountryCode
-        };
-
-        await _paymentRepository.AgregarInfoEnvioAsync(envio);
-    }
-
-    /// <summary>
-    ///     Procesa las capturas de pago (captures) de PayPal.
-    /// </summary>
-    private async Task ProcesarCapturesAsync(
-        PayPalOrderDetailsDto detalles,
-        PayPalPaymentDetails detallePago,
-        int pedidoId)
-    {
-        if (detalles.Captures == null || !detalles.Captures.Any())
-            return;
-
-        foreach (var capture in detalles.Captures)
-        {
-            var paypalCapture = new PayPalPaymentCaptures
-            {
-                PaymentId = detallePago.Id,
-                CaptureId = capture.CaptureId,
-                StatusCapture = capture.Status,
-                Amount = capture.Amount,
-                Currency = capture.Currency,
-                FinalCapture = capture.FinalCapture,
-                ProtectionEligibility = capture.ProtectionEligibility,
-                TransactionFeeAmount = capture.TransactionFeeAmount,
-                TransactionFeeCurrency = capture.TransactionFeeCurrency,
-                ReceivableAmount = capture.ReceivableAmount,
-                ReceivableCurrency = capture.ReceivableCurrency,
-                ExchangeRate = capture.ExchangeRate.ToDecimalSafe(),
-                DisputeCategories = capture.DisputeCategoriesJson,
-                CreateTime = capture.CreateTime.ToDateTimeSafe(),
-                UpdateTime = capture.UpdateTime.ToDateTimeSafe(),
-                PedidoId = pedidoId
-            };
-
-            await _paymentRepository.AgregarCaptureAsync(paypalCapture);
-        }
-    }
-
-    /// <summary>
-    ///     Procesa los reembolsos (refunds) de PayPal.
-    /// </summary>
-    private async Task ProcesarRefundsAsync(
-        PayPalOrderDetailsDto detalles,
-        PayPalPaymentDetails detallePago,
-        int pedidoId)
-    {
-        if (detalles.Refunds == null || !detalles.Refunds.Any())
-            return;
-
-        foreach (var refund in detalles.Refunds)
-        {
-            var paypalRefund = new PayPalPaymentRefunds
-            {
-                PaymentId = detallePago.Id,
-                RefundId = refund.RefundId,
-                Status = refund.Status,
-                Amount = refund.Amount,
-                Currency = refund.Currency,
-                NoteToPayer = refund.NoteToPayer,
-                CreateTime = refund.CreateTime.ToDateTimeSafe(),
-                UpdateTime = refund.UpdateTime.ToDateTimeSafe(),
-                PedidoId = pedidoId
-            };
-
-            await _paymentRepository.AgregarRefundAsync(paypalRefund);
-        }
-    }
-
-    /// <summary>
-    ///     Procesa los items del order.
-    /// </summary>
-    private async Task ProcesarItemsAsync(
-        PayPalOrderDetailsDto detalles, PayPalPaymentDetails detallePago)
-    {
-        if (detalles.Items == null || !detalles.Items.Any())
-            return;
-
-        foreach (var item in detalles.Items)
-        {
-            var paymentItem = new PayPalPaymentItems
-            {
-                PayPalId = detallePago.Id,
-                ItemName = item.Name,
-                ItemSku = item.Sku,
-                ItemPrice = item.UnitAmount,
-                ItemCurrency = item.Currency,
-                ItemTax = item.Tax,
-                ItemQuantity = item.Quantity
-            };
-
-            await _paymentRepository.AgregarPagoItemAsync(paymentItem);
-        }
-    }
-
-    public async Task<OperationResult<int>> ConfirmarPagoDelPedidoAsync(
+    public async Task<OperationResult<int>> RegistrarCapturaYMarcarPedidoPagadoAsync(
         PaymentCapturedDto capture,
         string paymentId)
     {
@@ -254,59 +159,30 @@ public class OrderService : IOrderService
 
         if (paymentDetail == null)
         {
-            paymentDetail = new PayPalPaymentDetails
-            {
-                Id = paymentId,
-                Intent = "CAPTURE",
-                AmountTotal = capture.Total,
-                AmountCurrency = capture.Currency,
-                AmountItemTotal = capture.Total,
-                AmountShipping = 0,
-                Description = $"Pedido #{pedido.NumeroPedido} - pendiente de sincronización con PayPal",
-                CreateTime = DateTime.UtcNow,
-                UpdateTime = DateTime.UtcNow,
-            };
+            paymentDetail = PayPalPaymentFactory.CrearDetallePagoPendiente(capture, paymentId, pedido);
             await _paymentRepository.AgregarDetallePagoAsync(paymentDetail);
         }
 
-
-        var capturePayment = new PayPalPaymentCaptures
-        {
-            PaymentId = paymentId,
-            CaptureId = capture.CaptureId,
-            PedidoId = pedido.Id,
-            Amount = capture.Total,
-            Currency = capture.Currency,
-            TransactionFeeAmount = 0,
-            ReceivableAmount = 0,
-            ExchangeRate = 0,
-            FinalCapture = false,
-            CreateTime = DateTime.UtcNow,
-            UpdateTime = DateTime.UtcNow
-        };
-
+        var capturePayment = PayPalPaymentFactory.CrearCapturaConfirmacion(capture, paymentId, pedido.Id);
         await _paymentRepository.AgregarCaptureAsync(capturePayment);
 
-
-        pedido.Total = capture.Total;
-        pedido.Currency = capture.Currency;
-        pedido.EstadoPedido = EstadoPedido.Pagado.ToString();
+        PedidosFactory.AplicarPagoConfirmado(pedido, capture);
 
         await _orderRepository.ActualizarPedidoAsync(pedido);
 
-        return OperationResult<int>.Ok(pedido.Id, "Pago confirmado. Pendiente de sincronización con PayPal.");
+        return OperationResult<int>.Ok(pedido.Id,
+            "Captura registrada y pedido marcado como pagado; pendiente de sincronización con PayPal.");
     }
 
-    public async Task AddInfoTrackingOrder(int pedidoId, string tracking, string carrier)
+    public async Task<OperationResult<string>> AddInfoTrackingOrder(int pedidoId, string tracking, string carrier)
     {
         var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(pedidoId);
         if (pedido == null)
-            throw new ArgumentException($"Pedido con ID {pedidoId} no encontrado.");
-        pedido.EstadoPedido = EstadoPedido.Enviado.ToString();
-        pedido.TrackingNumber = tracking;
-        pedido.UrlTracking = "URL NO ESPECIFICADA";
-        pedido.Transportista = carrier;
+            return OperationResult<string>.Fail();
+
+        PedidosFactory.AplicarInfoTracking(pedido, tracking, carrier);
         await _orderRepository.ActualizarPedidoAsync(pedido);
+        return OperationResult<string>.Ok("Informacion agregada");
     }
 
     public async Task<OperationResult<DetalleOrdenDto>> GetOrderDetailsAsync(int id)
@@ -317,57 +193,19 @@ public class OrderService : IOrderService
             return OperationResult<DetalleOrdenDto>.Fail();
         }
         
-        var detalles = pedido.DetallePedido?.ToList() ?? new List<DetallePedido>();
+        var detalles = pedido.DetallePedido?.ToList() ;
         if (pedido.EsCarrito && !detalles.Any())
         {
             return OperationResult<DetalleOrdenDto>.Fail("El carrito está vacío.");
         }
 
-        var productos = detalles.Select(d =>
-        {
-            var precioUnitario = d.Producto?.Precio ?? 0;
-            var (subtotalSinIva, iva, totalConIva) =
-                CalculadoraFiscal.CalcularCosteProducto(precioUnitario, d.Cantidad);
-
-            return new DetallePedidoDto
-            {
-                DetalleId = d.Id,
-                NombreProducto = d.Producto?.NombreProducto ?? "Producto sin nombre",
-                Descripcion = d.Producto?.Descripcion,
-                Cantidad = d.Cantidad,
-                PrecioUnitario = precioUnitario,
-                SubtotalSinIva = subtotalSinIva,
-                Iva = iva,
-                Total = totalConIva,
-                Rembolsado = d.Rembolsado
-            };
-        }).ToList();
-
-        var (totalSinIva, totalIva, granTotal) = CalculadoraFiscal.CalcularTotales(
-            detalles.Select(d => (d.Producto?.Precio ?? 0, d.Cantidad))
-        );
-
-        // ObtenerPedidoConProductoAsync no incluye capturas: se resuelven aparte
-        // para que la vista tenga el PaymentId real y el reembolso parcial pueda
-        // sincronizar con PayPal.
+     
         var capturas = await _orderRepository.ObtenerCapturasPorPedidoAsync(id);
         var paymentId = capturas.FirstOrDefault()?.PaymentId;
         var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
-        var viewmodel = new DetalleOrdenDto
-        {
-            FechaPedido = pedido.FechaPedido,
-            NombreCliente = pedidoUsuario.NombreCompleto ?? "Cliente no registrado",
-            NumeroPedido = pedido.NumeroPedido,
-            EstadoPedido = pedido.EstadoPedido,
-            Currency = pedido.Currency,
-            DetallePedidoDtos = productos,
-            TotalSinIva = totalSinIva,
-            TotalIva = totalIva,
-            Total = granTotal,
-            PaymentId = paymentId,
-            PedidoId = pedido.Id,
-        };
 
-        return OperationResult<DetalleOrdenDto>.Ok(viewmodel);
+        var dto = DetalleOrdenMapper.ToDto(pedido, detalles, paymentId, pedidoUsuario);
+
+        return OperationResult<DetalleOrdenDto>.Ok(dto);
     }
 }

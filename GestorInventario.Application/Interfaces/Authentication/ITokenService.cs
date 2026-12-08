@@ -1,10 +1,11 @@
 ﻿using GestorInventario.Application.DTOS.Auth;
-using GestorInventario.Domain.Models;
+
+using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Authentication
 {
     public interface ITokenService
     {
-        Task<LoginResponseDto> GenerarToken(int usuarioId);
+        Task<OperationResult<LoginResponseDto>> GenerarToken(int usuarioId);
     }
 }

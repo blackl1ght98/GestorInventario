@@ -9,7 +9,8 @@ namespace GestorInventario.Application.Services.Authentication
     {
         private readonly ILoginStrategyResolver _resolver;
         private readonly IUserRepository _userRepository;
-        public LoginService(ILoginStrategyResolver resolver,IUserRepository  userRepository)
+
+        public LoginService(ILoginStrategyResolver resolver, IUserRepository userRepository)
         {
             _resolver = resolver;
             _userRepository = userRepository;
@@ -22,8 +23,8 @@ namespace GestorInventario.Application.Services.Authentication
             {
                 return OperationResult<AuthResultDto>.Fail("El email y/o la contraseña son incorrectos.");
             }
+
             return await _resolver.Resolve(user.IdRolNavigation.Nombre).AuthenticateAsync(credencialesUsuario);
-          
         }
     }
 }

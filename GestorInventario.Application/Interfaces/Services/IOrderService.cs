@@ -11,9 +11,10 @@ namespace GestorInventario.Application.Interfaces.Services
 
         Task<OperationResult<string>> SincronizarDetallePagoAsync(string id, int pedidoId);
     
-        Task<OperationResult<int>> ConfirmarPagoDelPedidoAsync(PaymentCapturedDto capture, string paymentId);
-      
-        Task AddInfoTrackingOrder(int pedidoId, string tracking, string carrier);
+        Task<OperationResult<int>> RegistrarCapturaYMarcarPedidoPagadoAsync(
+            PaymentCapturedDto capture, string paymentId);
+
+        Task<OperationResult<string>> AddInfoTrackingOrder(int pedidoId, string tracking, string carrier);
         Task<OperationResult<DetalleOrdenDto>> GetOrderDetailsAsync(int id);
     }
 }

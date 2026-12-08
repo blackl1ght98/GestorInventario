@@ -31,12 +31,12 @@ namespace GestorInventario.Infrastructure.Extensions
 
                 services.AddSingleton<IConnectionMultiplexer>(multiplexer);
 
-                logger.LogInformation("Redis conectado en {Connection}", connectionString);
+                logger.LogInformation("Redis conectado (instancia {Instance})", "GestorInventario");
                 return services;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Fallo conectando a Redis en {Connection}", connectionString);
+                logger.LogError(ex, "Fallo conectando a Redis (instancia {Instance})", "GestorInventario");
                 throw;
             }
         }

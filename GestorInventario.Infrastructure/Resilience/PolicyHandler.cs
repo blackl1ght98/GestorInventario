@@ -26,7 +26,8 @@ namespace GestorInventario.Infrastructure.Resilience
                     sleepDurationProvider: attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)),
                     onRetry: (exception, calculatedWaitDuration, attempt, context) =>
                     {
-                        _logger.LogWarning($"Error: {exception.Message}. Waiting {calculatedWaitDuration} before next retry. Retry attempt {attempt}");
+                        _logger.LogWarning(exception, "Reintento {Attempt}/5 en {Delay} por {ExceptionType}",
+                            attempt, calculatedWaitDuration, exception.GetType().Name);
                     });
 
             var circuitBreakerPolicy = BuildSqlAndHttpExceptions()
@@ -35,7 +36,8 @@ namespace GestorInventario.Infrastructure.Resilience
                     durationOfBreak: TimeSpan.FromSeconds(30),
                     onBreak: (exception, timespan, context) =>
                     {
-                        _logger.LogError(exception, $"Circuito abierto debido a una excepción: {exception.Message}. Duración: {timespan}", exception.Message, timespan);
+                        _logger.LogError(exception, "Circuito abierto por {ExceptionType}; duración {BreakDuration}",
+                            exception.GetType().Name, timespan);
                     },
                     onReset: (context) =>
                     {
@@ -49,15 +51,14 @@ namespace GestorInventario.Infrastructure.Resilience
             var fallbackPolicy = Policy<T>
                 .Handle<Exception>()
                 .FallbackAsync(
-                    fallbackAction: async (context, cancellationToken) =>
+                    fallbackAction: (context, cancellationToken) =>
+                        Task.FromResult(Activator.CreateInstance<T>()),
+                    onFallbackAsync: (delegateResult, context) =>
                     {
-                        _logger.LogError("Se ha producido un error. Se está ejecutando la acción de fallback.");
-                        return Activator.CreateInstance<T>();
-                    },
-                    onFallbackAsync: async (delegateResult, context) =>
-                    {
-                        _logger.LogError($"Error: {delegateResult.Exception.Message}. Se ha ejecutado la acción de fallback.");
-                        await Task.CompletedTask;
+                        _logger.LogWarning(delegateResult.Exception,
+                            "Fallback ejecutado: se devuelve el valor por defecto de {ResultType}",
+                            typeof(T).Name);
+                        return Task.CompletedTask;
                     });
 
             var combinedNonGenericPolicy = Policy.WrapAsync(retryPolicy, circuitBreakerPolicy);
@@ -75,7 +76,8 @@ namespace GestorInventario.Infrastructure.Resilience
                     sleepDurationProvider: attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)),
                     onRetry: (exception, calculatedWaitDuration, attempt, context) =>
                     {
-                        _logger.LogWarning($"Error: {exception.Message}. Waiting {calculatedWaitDuration} before next retry. Retry attempt {attempt}");
+                        _logger.LogWarning(exception, "Reintento {Attempt}/5 en {Delay} por {ExceptionType}",
+                            attempt, calculatedWaitDuration, exception.GetType().Name);
                     });
 
             var circuitBreakerPolicy = BuildSqlAndHttpExceptions()
@@ -84,7 +86,8 @@ namespace GestorInventario.Infrastructure.Resilience
                     durationOfBreak: TimeSpan.FromSeconds(30),
                     onBreak: (exception, timespan) =>
                     {
-                        _logger.LogError(exception, $"Circuito abierto debido a una excepción: {exception.Message}. Duración: {timespan}", exception.Message, timespan);
+                        _logger.LogError(exception, "Circuito abierto por {ExceptionType}; duración {BreakDuration}",
+                            exception.GetType().Name, timespan);
                     },
                     onReset: () =>
                     {
@@ -98,15 +101,11 @@ namespace GestorInventario.Infrastructure.Resilience
             var fallbackPolicy = Policy<T>
                 .Handle<Exception>()
                 .Fallback(
-                    fallbackAction: context =>
-                    {
-                        _logger.LogError("Se ha producido un error. Se está ejecutando la acción de fallback.");
-                        return Activator.CreateInstance<T>();
-                    },
+                    fallbackAction: context => Activator.CreateInstance<T>(),
                     onFallback: (delegateResult, context) =>
-                    {
-                        _logger.LogError($"Error: {delegateResult.Exception.Message}. Se ha ejecutado la acción de fallback.");
-                    });
+                        _logger.LogWarning(delegateResult.Exception,
+                            "Fallback ejecutado: se devuelve el valor por defecto de {ResultType}",
+                            typeof(T).Name));
 
             var combinedNonGenericPolicy = Policy.Wrap(retryPolicy, circuitBreakerPolicy);
             var combinedPolicy = fallbackPolicy.Wrap(combinedNonGenericPolicy);

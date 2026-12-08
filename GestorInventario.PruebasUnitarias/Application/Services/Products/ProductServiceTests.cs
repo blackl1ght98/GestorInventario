@@ -37,7 +37,8 @@ public class ProductServiceTests
 
         _mockBarcode.Setup(b => b.GenerateUniqueBarCodeAsync(
                 It.IsAny<BarcodeType>(), It.IsAny<string>(), It.IsAny<bool>()))
-            .ReturnsAsync(new BarcodeResultDto { Code = "ABC123", ImagePath = "/img/bar.png" });
+            .ReturnsAsync(OperationResult<BarcodeResultDto>.Ok(
+                new BarcodeResultDto { Code = "ABC123", ImagePath = "/img/bar.png" }));
     }
 
     private static ProductoDto NuevoDto(string nombre = "NuevoProducto") => new()

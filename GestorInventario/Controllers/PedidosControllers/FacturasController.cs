@@ -28,7 +28,7 @@ namespace GestorInventario.Controllers.PedidosControllers
         {
             if (string.IsNullOrEmpty(id))
             {
-                _logger.LogError("Intento de manipulacion de id");
+                _logger.LogWarning("Descarga de factura rechazada: id inválido");
                 return RedirectToAction("Error", "Home");
             }
 
@@ -52,7 +52,7 @@ namespace GestorInventario.Controllers.PedidosControllers
         {
             if (string.IsNullOrEmpty(id))
             {
-                _logger.LogError("Intento de manipulacion de id");
+                _logger.LogWarning("Descarga de factura rechazada: id inválido");
                 return RedirectToAction("Error", "Home");
             }
 

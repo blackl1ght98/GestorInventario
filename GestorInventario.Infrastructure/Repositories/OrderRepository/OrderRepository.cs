@@ -66,6 +66,12 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
             await _context.PayPalPaymentCaptures
                 .Where(c => c.PedidoId == pedidoId)
                 .ToListAsync();
+
+        public async Task<int?> ObtenerPedidoIdPorPaymentIdAsync(string paymentId) =>
+            await _context.PayPalPaymentCaptures
+                .Where(c => c.PaymentId == paymentId)
+                .Select(c => (int?)c.PedidoId)
+                .FirstOrDefaultAsync();
        
         public async Task<DetallePedido> ObtenerDetalleParaReembolsoAsync(int detallePedidoId)
         {     

@@ -1,4 +1,5 @@
 using GestorInventario.Application.DTOS.Orders;
+using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.Services.Common;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
@@ -32,11 +33,7 @@ public static class PedidosFactory
 
     
 
-    /// <summary>
-    /// Construye los valores del pedido a partir del carrito sin cargar la
-    /// entidad desde la base de datos. Se usa con el UPDATE condicional para
-    /// que la conversión sea atómica frente a la limpieza de carritos.
-    /// </summary>
+    
     public static Pedidos CrearPedidoDesdeCarrito(int carritoId, ConvertShopCartToOrderDto carrito)
     {
         return new Pedidos
@@ -51,5 +48,20 @@ public static class PedidosFactory
             Total = carrito.Total,
             Currency = carrito.Currency
         };
+    }
+
+    public static void AplicarPagoConfirmado(Pedidos pedido, PaymentCapturedDto capture)
+    {
+        pedido.Total = capture.Total;
+        pedido.Currency = capture.Currency;
+        pedido.EstadoPedido = EstadoPedido.Pagado.ToString();
+    }
+
+    public static void AplicarInfoTracking(Pedidos pedido, string tracking, string carrier)
+    {
+        pedido.EstadoPedido = EstadoPedido.Enviado.ToString();
+        pedido.TrackingNumber = tracking;
+        pedido.UrlTracking = "URL NO ESPECIFICADA";
+        pedido.Transportista = carrier;
     }
 }

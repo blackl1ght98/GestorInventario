@@ -1,10 +1,12 @@
 ﻿using GestorInventario.Application.DTOS.Barcode;
 using GestorInventario.Domain.enums.Productos;
+using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IBarCodeService
     {
-        Task<BarcodeResultDto> GenerateUniqueBarCodeAsync(BarcodeType type, string data, bool generateImage);
+        Task<OperationResult<BarcodeResultDto>> GenerateUniqueBarCodeAsync(
+            BarcodeType type, string data, bool generateImage);
     }
 }

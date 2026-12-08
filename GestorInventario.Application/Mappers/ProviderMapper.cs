@@ -15,10 +15,7 @@ public static class ProviderMapper
             IdUsuario = model.IdUsuario
         };
     }
-    /// <summary>
-    /// Aplica los cambios del DTO sobre una entidad ya existente para no perder su Id
-    /// ni crear un registro nuevo al editar.
-    /// </summary>
+
     public static void EditarProveedor(Proveedores proveedor, EditarProveedorDto model)
     {
         proveedor.NombreProveedor = model.NombreProveedor;

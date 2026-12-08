@@ -36,7 +36,7 @@ namespace GestorInventario.Infrastructure.Repositories.ProviderRepository
 
         public async Task<OperationResult<Proveedores>> AddAsync(Proveedores proveedore) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(proveedore), proveedore);
-
+       
         public async Task<OperationResult<Proveedores>> UpdateAsync(Proveedores proveedore) =>
             await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(proveedore), proveedore);
 

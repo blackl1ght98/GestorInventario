@@ -1,7 +1,7 @@
 ﻿using GestorInventario.Application.DTOS.Auth;
-
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Shared.Utilities;
 
 
 namespace GestorInventario.Application.Services.Authentication
@@ -19,11 +19,11 @@ namespace GestorInventario.Application.Services.Authentication
             _tokenGenerator = tokenGenerator;
         }
 
-        public async Task<LoginResponseDto> GenerarToken(int usuarioId)
+        public async Task<OperationResult<LoginResponseDto>> GenerarToken(int usuarioId)
         {
             var usuarioDB = await _userRepository.ObtenerUsuarioPorId(usuarioId);
             if (usuarioDB is null)
-                throw new ArgumentException("El usuario no existe en la base de datos.");
+                return OperationResult<LoginResponseDto>.Fail();
 
             var dto = new TokenUserClaimsDto
             {
@@ -34,15 +34,14 @@ namespace GestorInventario.Application.Services.Authentication
 
             var accessToken = await _tokenGenerator.GenerateAccessTokenAsync(dto);
             var refreshToken = await _tokenGenerator.GenerateRefreshTokenAsync(dto);
-
-            return new LoginResponseDto
+            var loginResponseDto = new LoginResponseDto
             {
                 Id = dto.usuarioId,
                 Token = accessToken,
                 Rol = dto.nombreRol,
                 RefreshToken = refreshToken
             };
+            return OperationResult<LoginResponseDto>.Ok(loginResponseDto);
         }
     }
-    }
-
+}

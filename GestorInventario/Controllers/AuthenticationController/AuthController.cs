@@ -95,7 +95,13 @@ namespace GestorInventario.Controllers.AuthenticationController
 
                 // 3. Si NO requiere MFA, generamos tokens directamente
                 var tokenResponse = await _tokenService.GenerarToken(result.Data.Id);
-                SetAuthCookies(tokenResponse.Token, tokenResponse.RefreshToken);
+                if (!tokenResponse.Success)
+                {
+                    _logger.LogError("Error al generar el token"+tokenResponse.Message);
+                    return RedirectToAction("Error", "Home");
+                }
+                var token = tokenResponse.Unwrap();
+                SetAuthCookies(token.Token, token.RefreshToken);
                 var userId = result.Data.Id;
                 var crearCarrito = await _carritoService.CrearCarritoUsuario(userId);
                 if (!crearCarrito.Success)
@@ -144,8 +150,14 @@ namespace GestorInventario.Controllers.AuthenticationController
             }
 
             var tokenResponse = await _tokenService.GenerarToken(result.Data);
-            var p = tokenResponse.RefreshToken;
-            SetAuthCookies(tokenResponse.Token, tokenResponse.RefreshToken);
+            if (!tokenResponse.Success)
+            {
+                _logger.LogError("Error al generar el token"+tokenResponse.Message);
+                return RedirectToAction("Error", "Home");
+            }
+            var token = tokenResponse.Unwrap();
+          
+            SetAuthCookies(token.Token, token.RefreshToken);
             Response.Cookies.Delete("mfa_pending");
 
             await _carritoService.CrearCarritoUsuario(result.Data);
@@ -212,7 +224,7 @@ namespace GestorInventario.Controllers.AuthenticationController
 
                 if (!userEmail.Success)
                 {
-                    _logger.LogError("Ocurrio un error al eviar el correo electronico", userEmail);
+                    _logger.LogWarning("No se pudo enviar el correo de restablecimiento: {Reason}", userEmail.Message);
                     return RedirectToAction("Index", "Admin");
                 }
 

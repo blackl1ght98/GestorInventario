@@ -3,45 +3,72 @@ using GestorInventario.Application.Interfaces.Renderer.Barcode;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.enums.Productos;
+using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Application.Services.BarcodeService
 {
     public class BarCodeService : IBarCodeService
     {
-        private readonly IProductRepository _productRepository; 
+        private readonly IProductRepository _productRepository;
         private readonly ILogger<BarCodeService> _logger;
-        private readonly IBarCodeImageRenderer _renderer;   
-        private readonly IBarCodeImageStorage _storage;    
-        public BarCodeService(IProductRepository product,  ILogger<BarCodeService> logger, IBarCodeImageRenderer renderer, IBarCodeImageStorage storage)
+        private readonly IBarCodeImageRenderer _renderer;
+        private readonly IBarCodeImageStorage _storage;
+
+        public BarCodeService(IProductRepository product, ILogger<BarCodeService> logger,
+            IBarCodeImageRenderer renderer, IBarCodeImageStorage storage)
         {
-            _productRepository = product;         
+            _productRepository = product;
             _logger = logger;
             _renderer = renderer;
             _storage = storage;
         }
 
-        public async Task<BarcodeResultDto> GenerateUniqueBarCodeAsync(BarcodeType type, string data, bool generateImage)
+        public async Task<OperationResult<BarcodeResultDto>> GenerateUniqueBarCodeAsync(
+            BarcodeType type, string data, bool generateImage)
         {
-            _logger.LogInformation("Generando código de barras. Tipo: {Type}, Generar imagen: {GenerateImage}", type, generateImage);
+            _logger.LogInformation("Generando código de barras. Tipo: {Type}, Generar imagen: {GenerateImage}",
+                type, generateImage);
 
-            string barcode = type switch
+            string barcode;
+            switch (type)
             {
-                BarcodeType.UPC_A => await GenerateUniqueUPCACodeAsync(),
-                BarcodeType.EAN_13 => GenerateEAN13Code(),
-                BarcodeType.CODE_128 => GenerateCode128(data),
-                _ => throw new ArgumentException("Tipo de código de barras no soportado.", nameof(type))
-            };
+                case BarcodeType.UPC_A:
+                    var codigo = await GenerateUniqueUPCACodeAsync();
+                    if (!codigo.Success)
+                        return OperationResult<BarcodeResultDto>.Fail(codigo.Message);
+                    barcode = codigo.Data!;
+                    break;
+                case BarcodeType.EAN_13:
+                    barcode = GenerateEAN13Code();
+                    break;
+                case BarcodeType.CODE_128:
+                    barcode = GenerateCode128(data);
+                    break;
+                default:
+                    return OperationResult<BarcodeResultDto>.Fail("Tipo de código de barras no soportado.");
+            }
 
             if (!generateImage)
-                throw new Exception("Error al generar la imagen");
+                return OperationResult<BarcodeResultDto>.Ok(
+                    new BarcodeResultDto { Code = barcode, ImagePath = string.Empty });
 
-            var imageBytes = await _renderer.RenderAsync(barcode, type);
-            var imagePath = await _storage.SaveAsync(imageBytes, ".png", "barcodes");
-            return new BarcodeResultDto { Code = barcode, ImagePath = imagePath };
+            try
+            {
+                var imageBytes = await _renderer.RenderAsync(barcode, type);
+                var imagePath = await _storage.SaveAsync(imageBytes, ".png", "barcodes");
+                return OperationResult<BarcodeResultDto>.Ok(
+                    new BarcodeResultDto { Code = barcode, ImagePath = imagePath });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al generar la imagen del código de barras {Barcode}", barcode);
+                return OperationResult<BarcodeResultDto>.Fail(
+                    "No se pudo generar la imagen del código de barras.");
+            }
         }
 
-        private async Task<string> GenerateUniqueUPCACodeAsync()
+        private async Task<OperationResult<string>> GenerateUniqueUPCACodeAsync()
         {
             const int maxAttempts = 10;
             int attempts = 0;
@@ -56,7 +83,7 @@ namespace GestorInventario.Application.Services.BarcodeService
                 if (!exists)
                 {
                     _logger.LogInformation("Código UPC-A único generado: {Code}", code);
-                    return code;
+                    return OperationResult<string>.Ok(code);
                 }
 
                 _logger.LogWarning("Código UPC-A {Code} ya existe, generando uno nuevo.", code);
@@ -64,84 +91,47 @@ namespace GestorInventario.Application.Services.BarcodeService
             }
 
             _logger.LogError("No se pudo generar un código UPC-A único tras {MaxAttempts} intentos.", maxAttempts);
-            throw new InvalidOperationException("No se pudo generar un código UPC-A único.");
+            return OperationResult<string>.Fail(
+                $"No se pudo generar un código UPC-A único tras {maxAttempts} intentos.");
         }
 
-        private string GenerateUPCACode()
+        /// <summary>
+        /// Genera los dígitos de datos y añade el dígito de control: el número
+        /// que falta para que la suma ponderada sea múltiplo de 10.
+        /// </summary>
+        private static string GenerarCodigoConDigitoControl(int cantidadDigitos, Func<int, int> peso)
         {
-            // Generar 11 dígitos aleatorios
-            Random generadorAleatorio = new Random();
-            // Generar 11 dígitos aleatorios (0-9) como caracteres
-            char[] digitos = new char[11];
-            // Convierte número (0-9) a carácter ('0'-'9')
-            for (int i = 0; i < 11; i++)
+            char[] digitos = new char[cantidadDigitos];
+            int sumaPonderada = 0;
+
+            for (int i = 0; i < cantidadDigitos; i++)
             {
-                digitos[i] = (char)(generadorAleatorio.Next(0, 10) + '0');
+                int digito = Random.Shared.Next(0, 10);
+                digitos[i] = (char)(digito + '0');
+                sumaPonderada += digito * peso(i);
             }
 
-            // Calcular el dígito de control según el estándar UPC-A
-            int sumaPonderada = 0; // Suma ponderada de dígitos
-            for (int i = 0; i < 11; i++)
-            {
-                int digito = digitos[i] - '0'; // Convertir carácter a número (ejemplo: '5' -> 5)
-                sumaPonderada += i % 2 == 0 ? digito * 3 : digito; // Multiplicar por 3 en posiciones impares
-            }
-
-            // Calcular el dígito de control para que la suma total sea divisible por 10
             int digitoControl = (10 - sumaPonderada % 10) % 10;
-
-            // Combinar los 11 dígitos con el dígito de control
             return new string(digitos) + digitoControl;
         }
 
-        private string GenerateEAN13Code()
-        {
-            Random generadorAleatorio = new Random();
-            // Generar 12 dígitos aleatorios (0-9) como caracteres
-            char[] digitos = new char[12];
-            // Convierte número (0-9) a carácter ('0'-'9')
-            for (int i = 0; i < 12; i++)
-            {
-                digitos[i] = (char)(generadorAleatorio.Next(0, 10) + '0');
-            }
+        // UPC-A: 11 dígitos de datos; multiplican por 3 las posiciones 1, 3, 5...
+        private static string GenerateUPCACode() =>
+            GenerarCodigoConDigitoControl(11, i => i % 2 == 0 ? 3 : 1);
 
-            // Calcular el dígito de control según el estándar EAN-13
-            int sumaPosicionesImpares = 0; 
-            int sumaPosicionesPares = 0;   
-            for (int i = 0; i < 12; i++)
-            {
-                int digito = digitos[i] - '0'; 
-                if (i % 2 == 0)
-                    sumaPosicionesImpares += digito; 
-                else
-                    sumaPosicionesPares += digito;   
-            }
-
-            // Fórmula EAN-13: suma de impares + (suma de pares * 3)
-            int sumaPonderada = sumaPosicionesImpares + sumaPosicionesPares * 3;
-
-            // Calcular el dígito de control para que la suma total sea divisible por 10
-            int digitoControl = (10 - sumaPonderada % 10) % 10;
-
-            // Combinar los 12 dígitos con el dígito de control
-            return new string(digitos) + digitoControl;
-        }
+        // EAN-13: 12 dígitos de datos; multiplican por 3 las posiciones 2, 4, 6...
+        private static string GenerateEAN13Code() =>
+            GenerarCodigoConDigitoControl(12, i => i % 2 == 0 ? 1 : 3);
 
         private string GenerateCode128(string data)
         {
-
             if (string.IsNullOrEmpty(data))
             {
                 data = Guid.NewGuid().ToString();
                 _logger.LogInformation("Generado GUID único para Code 128: {Data}", data);
             }
+
             return data;
         }
-
-
-
-     
-
     }
 }
-

@@ -40,14 +40,8 @@ public class RefundServiceTests
             _mockLogger.Object);
     }
 
-    [Theory]
-    [InlineData(false, "RembolsoParcial")]
-    [InlineData(true, "Rembolsado")]
-    public async Task RealizarRembolsoParcial_EstadoDelPedido_DependeDeTodosLosDetalles(
-        bool elOtroDetalleYaEstaReembolsado, string estadoEsperado)
+    private (Pedidos Pedido, DetallePedido Detalle) ConfigurarMocks()
     {
-        // ObtenerDetalleParaReembolsoAsync no trae Pedido.DetallePedido, así que
-        // pedidoCompleto.DetallePedido está vacío y All() daría true siempre.
         var pedido = new Pedidos
         {
             Id = 10,
@@ -83,24 +77,7 @@ public class RefundServiceTests
         });
 
         _mockPaypalOrder.Setup(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"))
-            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Ok(new PayPalOrderDetailsDto
-            {
-                OrderId = "pay-1",
-                Intent = "CAPTURE",
-                Status = "COMPLETED",
-                AmountCurrency = "EUR",
-                Captures = new List<PayPalCaptureDto>
-                {
-                    new()
-                    {
-                        CaptureId = "cap-1",
-                        Status = "COMPLETED",
-                        Amount = 100m,
-                        Currency = "EUR"
-                    }
-                },
-                Refunds = new List<PayPalRefundDto>()
-            }));
+            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Ok(OrderDetails()));
 
         _mockPaypalRefund.Setup(s => s.RefundCaptureAsync(
                 It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()))
@@ -110,8 +87,53 @@ public class RefundServiceTests
             .ReturnsAsync(OperationResult<Rembolso>.Ok(new Rembolso()));
         _mockOrder.Setup(r => r.ActualizarDetallePedidoAsync(It.IsAny<DetallePedido>()))
             .ReturnsAsync(OperationResult<DetallePedido>.Ok(detalle));
+        _mockOrder.Setup(r => r.ObtenerDetallesPorPedidoAsync(10))
+            .ReturnsAsync(new List<DetallePedido>
+            {
+                new() { Id = 1, PedidoId = 10, Rembolsado = true },
+                new() { Id = 2, PedidoId = 10, Rembolsado = false }
+            });
+        _mockOrder.Setup(r => r.ActualizarPedidoAsync(It.IsAny<Pedidos>()))
+            .ReturnsAsync(OperationResult<Pedidos>.Ok(pedido));
 
-        // Aquí estaba el fallo: pedidoCompleto.DetallePedido vacío → All() == true.
+        return (pedido, detalle);
+    }
+
+    private static PayPalOrderDetailsDto OrderDetails() => new()
+    {
+        OrderId = "pay-1",
+        Intent = "CAPTURE",
+        Status = "COMPLETED",
+        AmountCurrency = "EUR",
+        Captures = new List<PayPalCaptureDto>
+        {
+            new()
+            {
+                CaptureId = "cap-1",
+                Status = "COMPLETED",
+                Amount = 100m,
+                Currency = "EUR"
+            }
+        },
+        Refunds = new List<PayPalRefundDto>()
+    };
+
+    private static RefundPartialDto Request() => new()
+    {
+        DetalleId = 1,
+        Currency = "EUR",
+        Motivo = "Prueba"
+    };
+
+    [Theory]
+    [InlineData(false, "RembolsoParcial")]
+    [InlineData(true, "Rembolsado")]
+    public async Task RealizarRembolsoParcial_EstadoDelPedido_DependeDeTodosLosDetalles(
+        bool elOtroDetalleYaEstaReembolsado, string estadoEsperado)
+    {
+        // ObtenerDetalleParaReembolsoAsync no trae Pedido.DetallePedido, así que
+        // pedidoCompleto.DetallePedido está vacío y All() daría true siempre.
+        var (pedido, _) = ConfigurarMocks();
         _mockOrder.Setup(r => r.ObtenerDetallesPorPedidoAsync(10))
             .ReturnsAsync(new List<DetallePedido>
             {
@@ -124,16 +146,147 @@ public class RefundServiceTests
             .Callback<Pedidos>(p => pedidoGuardado = p)
             .ReturnsAsync(OperationResult<Pedidos>.Ok(pedido));
 
-        var resultado = await _sut.RealizarRembolsoParcial(new RefundPartialDto
-        {
-            DetalleId = 1,
-            Currency = "EUR",
-            Motivo = "Prueba"
-        });
+        var resultado = await _sut.RealizarRembolsoParcial(Request());
 
         Assert.True(resultado.Success);
         Assert.NotNull(pedidoGuardado);
         Assert.Equal(estadoEsperado, pedidoGuardado!.EstadoPedido);
         _mockOrder.Verify(r => r.ObtenerDetallesPorPedidoAsync(10), Times.Once);
+    }
+
+    [Fact]
+    public async Task RealizarRembolsoParcial_RefundCaptureFalla_PropagaMensajeYNoEscribeEnBD()
+    {
+        ConfigurarMocks();
+        _mockPaypalRefund.Setup(s => s.RefundCaptureAsync(
+                It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()))
+            .ReturnsAsync(OperationResult<(string RefundId, decimal AmountRefunded)>.Fail("PayPal caído"));
+
+        var resultado = await _sut.RealizarRembolsoParcial(Request());
+
+        Assert.False(resultado.Success);
+        Assert.Equal("PayPal caído", resultado.Message);
+        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+        _mockOrder.Verify(r => r.ActualizarPedidoAsync(It.IsAny<Pedidos>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RealizarRembolsoParcial_DetallesDePagoFalla_PropagaMensajeYNoLlamaARefund()
+    {
+        ConfigurarMocks();
+        _mockPaypalOrder.Setup(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"))
+            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Fail("Order no encontrado"));
+
+        var resultado = await _sut.RealizarRembolsoParcial(Request());
+
+        Assert.False(resultado.Success);
+        Assert.Equal("Order no encontrado", resultado.Message);
+        _mockPaypalRefund.Verify(s => s.RefundCaptureAsync(
+            It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RealizarRembolsoParcial_FalsoPositivoConReembolsoExistente_UsaEseRefundId()
+    {
+        ConfigurarMocks();
+        _mockPaypalRefund.Setup(s => s.RefundCaptureAsync(
+                It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()))
+            .ReturnsAsync(OperationResult<(string RefundId, decimal AmountRefunded)>.Fail("REFUND_AMOUNT_EXCEEDED"));
+        _mockPaypalRefund.Setup(s => s.VerificarReembolsoExistenteAsync(
+                It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<decimal>()))
+            .ReturnsAsync(true);
+        _mockPaypalRefund.Setup(s => s.ObtenerRefundIdPorMonto(
+                It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<decimal>()))
+            .Returns("refund-existente");
+
+        Rembolso? rembolsoGuardado = null;
+        _mockPaypalRepository.Setup(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()))
+            .Callback<Rembolso>(r => rembolsoGuardado = r)
+            .ReturnsAsync(OperationResult<Rembolso>.Ok(new Rembolso()));
+
+        var resultado = await _sut.RealizarRembolsoParcial(Request());
+
+        Assert.True(resultado.Success);
+        Assert.NotNull(rembolsoGuardado);
+        Assert.Equal("refund-existente", rembolsoGuardado!.RefundIdPayPal);
+        _mockPaypalOrder.Verify(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task RealizarRembolsoParcial_FalsoPositivoYVerificacionFalla_MantieneElPrefijoDelMensaje()
+    {
+        ConfigurarMocks();
+        _mockPaypalRefund.Setup(s => s.RefundCaptureAsync(
+                It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()))
+            .ReturnsAsync(OperationResult<(string RefundId, decimal AmountRefunded)>.Fail("REFUND_AMOUNT_EXCEEDED"));
+        _mockPaypalOrder.SetupSequence(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"))
+            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Ok(OrderDetails()))
+            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Fail("Order no encontrado"));
+
+        var resultado = await _sut.RealizarRembolsoParcial(Request());
+
+        Assert.False(resultado.Success);
+        Assert.Equal("Error al verificar estado en PayPal: Order no encontrado", resultado.Message);
+        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RealizarRembolsoParcial_FalsoPositivoSinReembolsoPrevio_FallaConMensajePropio()
+    {
+        ConfigurarMocks();
+        _mockPaypalRefund.Setup(s => s.RefundCaptureAsync(
+                It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()))
+            .ReturnsAsync(OperationResult<(string RefundId, decimal AmountRefunded)>.Fail("UnprocessableEntity"));
+        _mockPaypalRefund.Setup(s => s.VerificarReembolsoExistenteAsync(
+                It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<decimal>()))
+            .ReturnsAsync(false);
+
+        var resultado = await _sut.RealizarRembolsoParcial(Request());
+
+        Assert.False(resultado.Success);
+        Assert.Equal("El monto excede el disponible.", resultado.Message);
+        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task EjecutarReembolsoTotal_DetallesDePagoFalla_DevuelveFailSinLanzarExcepcion()
+    {
+        var pedido = new Pedidos
+        {
+            Id = 10,
+            NumeroPedido = "PED-10",
+            EstadoPedido = "Pagado",
+            Currency = "EUR",
+            IdUsuario = 1,
+            FechaPedido = DateTime.UtcNow,
+            EsCarrito = false
+        };
+
+        _mockOrder.Setup(r => r.ObtenerPedidoPorIdAsync(10)).ReturnsAsync(pedido);
+        _mockOrder.Setup(r => r.ObtenerDetallesPorPedidoAsync(10))
+            .ReturnsAsync(new List<DetallePedido>
+            {
+                new() { Id = 1, PedidoId = 10, ProductoId = 20, Cantidad = 1, Rembolsado = false }
+            });
+        _mockOrder.Setup(r => r.ObtenerCapturasPorPedidoAsync(10))
+            .ReturnsAsync(new List<PayPalPaymentCaptures>
+            {
+                new() { PaymentId = "pay-1", CaptureId = "cap-1" }
+            });
+        _mockProduct.Setup(r => r.ObtenerProductosPorIdsAsync(It.IsAny<IEnumerable<int>>()))
+            .ReturnsAsync(new List<Productos> { new() { Id = 20, Precio = 10m } });
+        _mockPaypalOrder.Setup(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"))
+            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Fail("Order no encontrado"));
+
+        var resultado = await _sut.EjecutarReembolsoTotalAsync(new RefundFullDto
+        {
+            PedidoId = 10,
+            Currency = "EUR"
+        });
+
+        Assert.False(resultado.Success);
+        Assert.Equal("Order no encontrado", resultado.Message);
+        _mockPaypalRefund.Verify(s => s.RefundCaptureAsync(
+            It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
     }
 }

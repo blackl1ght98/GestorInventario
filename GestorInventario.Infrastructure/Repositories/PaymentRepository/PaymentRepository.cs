@@ -30,6 +30,15 @@ namespace GestorInventario.Infrastructure.Repositories.PaymentRepository
         public async Task<OperationResult<PayPalPaymentDetails>> AgregarDetallePagoAsync(PayPalPaymentDetails detalle) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(detalle), detalle);
 
+        public async Task<OperationResult<PayPalPaymentDetails>> ActualizarDetallePagoAsync(
+            PayPalPaymentDetails detalle) =>
+            await _context.ExecuteWriteAsync(async () =>
+            {
+                _context.Entry(detalle).State = EntityState.Modified;
+                await _context.SaveChangesAsync();
+                _context.Entry(detalle).State = EntityState.Detached;
+            }, detalle);
+
         public async Task<OperationResult<PayPalPaymentItems>> AgregarPagoItemAsync(PayPalPaymentItems detalle) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(detalle), detalle);
 

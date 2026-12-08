@@ -74,7 +74,7 @@ public class PaypalOrderTrackingService : IPaypalOrderTrackingService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al agregar seguimiento en PayPal");
-            throw new InvalidOperationException("No se pudo agregar el seguimiento.", ex);
+           return OperationResult<string>.Fail("Ocurrio un error al agregar seguimiento");
         }
     }
 

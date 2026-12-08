@@ -93,7 +93,7 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Debug,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("No se encontró shopCart activo")),
+            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("No se encontró carrito activo")),
             It.IsAny<Exception>(),
             It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
     }
@@ -112,7 +112,7 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("tiene items")),
+            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("tiene productos")),
             It.IsAny<Exception>(),
             It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
     }
@@ -361,7 +361,7 @@ public class ShopCartTest
         var resultado = await _sut.EliminarProductoCarrito(1);
 
         Assert.True(resultado.Success);
-        Assert.Equal("Eliminacion exitosa del product", resultado.Message);
+        Assert.Equal("Eliminacion exitosa del producto", resultado.Message);
         Assert.Equal(13, producto.Cantidad);
         _mockPedido.Verify(p => p.EliminarDetallePedidoAsync(detalle), Times.Once);
     }

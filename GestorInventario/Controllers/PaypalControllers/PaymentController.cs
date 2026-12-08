@@ -21,7 +21,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         private readonly IPaymentService _paymentService;
         private readonly IPaypalRepository _paypalRepository;
         private readonly INotificationService _notificationService;
-
+        private readonly IOrderRepository _orderRepository;
         public PaymentController(
             ILogger<PaymentController> logger,
             IPolicyExecutor policyExecutor,
@@ -29,7 +29,8 @@ namespace GestorInventario.Controllers.PaypalControllers
             IOrderService pedidoService,
             IPaymentService paymentService,
             IPaypalRepository paypalRepository,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            IOrderRepository orderRepository)
         {
             _logger = logger;
             _policyExecutor = policyExecutor;
@@ -38,6 +39,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             _paymentService = paymentService;
             _paypalRepository = paypalRepository;
             _notificationService = notificationService;
+            _orderRepository = orderRepository;
         }
 
         public async Task<IActionResult> Success(string token)
@@ -46,30 +48,39 @@ namespace GestorInventario.Controllers.PaypalControllers
             {
                 var paymentId = token ?? string.Empty;
                 var finalResult = await _paypalOrderService.CapturarPagoAsync(paymentId);
+                if (!finalResult.Success)
+                {
+                    _logger.LogError("Error al capturar el pago {PaymentId}: {Message}",
+                        paymentId, finalResult.Message);
+                    return RedirectToAction("Error", "Home");
+                }
+
                 var pago = finalResult.Unwrap();
                 var captureId = pago?.Captures?
                     .FirstOrDefault()?.CaptureId;
                 var amount = pago.Captures.FirstOrDefault()?.Amount;
                 var currency = pago.Captures.FirstOrDefault()?.Currency;
                
+            
                 var captured = new PaymentCapturedDto
                 {
                     CaptureId = captureId,
                     Total = (decimal)amount,
                     Currency = currency,
                 };
-                var confirmar = await _pedidoService.ConfirmarPagoDelPedidoAsync(captured, paymentId);
-                var pedidoId = confirmar.Data;
-                if (finalResult.Success)
+                //---------------------------------------------
+                var registro = await _pedidoService.RegistrarCapturaYMarcarPedidoPagadoAsync(captured, paymentId);
+                if (!registro.Success)
                 {
-                    // Tras confirmar, sincronizamos los datos reales con PayPal y
-                    // llevamos al usuario directamente al detalle de su pago.
-                    return RedirectToAction(nameof(Sincronizar), new { paymentId = paymentId, pedidoId = pedidoId });
-                }
-                else
-                {
+                    _logger.LogError("No se pudo registrar la captura del pago {PaymentId}: {Message}",
+                        paymentId, registro.Message);
                     return RedirectToAction("Error", "Home");
                 }
+                //-----------------------------------------------
+
+                // Tras registrar la captura, sincronizamos los datos reales con PayPal.
+                // El pedidoId se resuelve desde BD en la acción de sincronización.
+                return RedirectToAction(nameof(Sincronizar), new { paymentId = paymentId });
             }
             catch (Exception ex)
             {
@@ -93,7 +104,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 }
                 else
                 {
-                    _logger.LogError("Ocurrio un error al redireccionar a paypal");
+                    _logger.LogWarning("PayPal no devolvió URL de aprobación para el pedido {PedidoId}", pedidoId);
                     return RedirectToAction("Index", "Home");
                 }
             }
@@ -112,14 +123,14 @@ namespace GestorInventario.Controllers.PaypalControllers
         }
 
         [Authorize]
-        public async Task<IActionResult> Sincronizar(string paymentId, int pedidoId)
+        public async Task<IActionResult> Sincronizar(string paymentId, int pedidoId = 0)
         {
             await EjecutarSincronizacionAsync(paymentId, pedidoId);
             return RedirectToAction("Index", "Pedidos");
         }
 
         [Authorize]
-        public async Task<IActionResult> SincronizarJs(string paymentId, int pedidoId)
+        public async Task<IActionResult> SincronizarJs(string paymentId, int pedidoId = 0)
         {
             var result = await EjecutarSincronizacionAsync(paymentId, pedidoId);
 
@@ -129,13 +140,25 @@ namespace GestorInventario.Controllers.PaypalControllers
             return Ok(new { success = true, message = result.Message });
         }
 
-        private async Task<OperationResult<string>> EjecutarSincronizacionAsync(string paymentId, int pedidoId)
+        private async Task<OperationResult<string>> EjecutarSincronizacionAsync(
+            string paymentId, int pedidoId = 0)
         {
             if (string.IsNullOrWhiteSpace(paymentId))
             {
                 _logger.LogWarning(
                     "Sincronización omitida: PaymentId vacío para el pedido {PedidoId}", pedidoId);
                 return OperationResult<string>.Fail("PaymentId no disponible para sincronizar");
+            }
+
+            if (pedidoId <= 0)
+            {
+                var pedidoResuelto = await _orderRepository.ObtenerPedidoIdPorPaymentIdAsync(paymentId);
+                if (pedidoResuelto is null or <= 0)
+                {
+                    _logger.LogWarning("Sincronización omitida: no se resolvió el pedido de {PaymentId}", paymentId);
+                    return OperationResult<string>.Fail("No se pudo resolver el pedido del pago");
+                }
+                pedidoId = pedidoResuelto.Value;
             }
 
             try
@@ -155,7 +178,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                         TipoNotificacion.Info);
                 }
 
-                return OperationResult<string>.Ok();
+                return OperationResult<string>.Ok("Sincronización completada");
             }
             catch (Exception ex)
             {
@@ -172,7 +195,7 @@ namespace GestorInventario.Controllers.PaypalControllers
 
             if (paypalDetail == null)
             {
-                _logger.LogError("No se encontró el detalle de pago {PaymentId} en BD", paymentId);
+                _logger.LogWarning("No se encontró el detalle de pago {PaymentId} en BD", paymentId);
                 return RedirectToAction("Error", "Home");
             }
 

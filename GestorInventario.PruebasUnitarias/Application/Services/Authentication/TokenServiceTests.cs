@@ -27,13 +27,13 @@ public class TokenServiceTests
     };
 
     [Fact]
-    public async Task GenerarToken_UsuarioNoExiste_LanzaArgumentException()
+    public async Task GenerarToken_UsuarioNoExiste_DevuelveFail()
     {
         _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(99)).ReturnsAsync((Usuarios)null!);
 
-        var ex = await Assert.ThrowsAsync<ArgumentException>(() => _sut.GenerarToken(99));
+        var resultado = await _sut.GenerarToken(99);
 
-        Assert.Contains("El usuario no existe", ex.Message);
+        Assert.False(resultado.Success);
         _generatorMock.Verify(g => g.GenerateAccessTokenAsync(It.IsAny<TokenUserClaimsDto>()), Times.Never);
         _generatorMock.Verify(g => g.GenerateRefreshTokenAsync(It.IsAny<TokenUserClaimsDto>()), Times.Never);
     }
@@ -50,10 +50,12 @@ public class TokenServiceTests
 
         var resultado = await _sut.GenerarToken(7);
 
-        Assert.Equal(7, resultado.Id);
-        Assert.Equal("Administrador", resultado.Rol);
-        Assert.Equal("access-token", resultado.Token);
-        Assert.Equal("refresh-token", resultado.RefreshToken);
+        Assert.True(resultado.Success);
+        var datos = resultado.Unwrap();
+        Assert.Equal(7, datos.Id);
+        Assert.Equal("Administrador", datos.Rol);
+        Assert.Equal("access-token", datos.Token);
+        Assert.Equal("refresh-token", datos.RefreshToken);
 
         _generatorMock.Verify(g => g.GenerateAccessTokenAsync(It.Is<TokenUserClaimsDto>(dto =>
             dto.usuarioId == 7 && dto.userEmail == "user@test.com" &&

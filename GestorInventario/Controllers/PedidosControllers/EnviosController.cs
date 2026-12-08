@@ -33,7 +33,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                 var pedido = await _orderRepository.ObtenerPedidoConCapturasAsync(envio.PedidoId);
                 if (pedido == null)
                 {
-                    _logger.LogError("Intento de manipulacion de id: {PedidoId}", envio.PedidoId);
+                    _logger.LogWarning("Tracking rechazado: pedido {PedidoId} inexistente", envio.PedidoId);
                     return BadRequest(new {success=false, message="Operacion fallida"});
                 }
                 if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
@@ -44,7 +44,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                 var capture = pedido.PayPalPaymentCaptures?.FirstOrDefault();
                 if (capture == null)
                 {
-                    _logger.LogError("Pedido {PedidoId} no tiene captura de PayPal", envio.PedidoId);
+                    _logger.LogWarning("Tracking rechazado: pedido {PedidoId} sin captura de PayPal", envio.PedidoId);
                  
                     return BadRequest(new {success=true, message= "El order no tiene pago asociado en PayPal" });
                 }
@@ -79,7 +79,7 @@ namespace GestorInventario.Controllers.PedidosControllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al agregar seguimiento para order {PedidoId}", envio.PedidoId);
+                _logger.LogError(ex, "Error al agregar seguimiento al pedido {PedidoId}", envio.PedidoId);
 
                 string userMessage = "No se pudo agregar la información de envío en este momento. " +
                                      "Parece haber un problema temporal con los servidores de PayPal. " +

@@ -5,7 +5,7 @@ namespace GestorInventario.Application.PaginationMethods
 {
     public class PageLinkGenerator: IPageLinkGenerator
     {
-        //Si tienen dudas mirar documentacion tecnica de este metodo
+     
         public List<PaginasModel> GenerarListaPaginas(int totalPaginas, int paginaActual, int? radio = 3)
         {
 

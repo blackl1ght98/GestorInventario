@@ -150,13 +150,13 @@ namespace GestorInventario.Controllers.AdminControllers
             {               
                 var validar = await _userService.ValidarRegistro(confirmar);
                 if (!validar.Success) {
-                    _logger.LogError(validar.Message); 
+                    _logger.LogWarning("Validación rechazada: {Reason}", validar.Message);
                 }
                 return RedirectToAction("Login", "Auth");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al confirmar la cuenta del usuario");
+                _logger.LogError(ex, "Fallo validando el registro del usuario {UserId}", confirmar.UserId);
                 return RedirectToAction("Error", "Home");
             }
             
@@ -169,13 +169,13 @@ namespace GestorInventario.Controllers.AdminControllers
             {               
                 var validar = await _userService.ValidarCorreo(confirmar);
                 if (!validar.Success) {
-                    _logger.LogError(validar.Message); 
+                    _logger.LogWarning("Validación rechazada: {Reason}", validar.Message);
                 }
                 return RedirectToAction("Login", "Auth");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al confirmar la cuenta del usuario");
+                _logger.LogError(ex, "Fallo validando el cambio de email del usuario {UserId}", confirmar.UserId);
                 return RedirectToAction("Error", "Home");
             }
             
@@ -271,7 +271,8 @@ namespace GestorInventario.Controllers.AdminControllers
                 var usuario = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuarioPorId(id));
                 if (usuario == null)
                 {
-                    _logger.LogCritical("Se intento manipular la url por el usuario: " + _currentUserAccessor.GetCurrentUserId());
+                    _logger.LogWarning("Solicitud de borrado con usuario inexistente {RequestedUserId} por {UserId}",
+                        id, _currentUserAccessor.GetCurrentUserId());
                     return RedirectToAction(nameof(Index));
                 }
                 var viewModel = new DeleteUserViewModel

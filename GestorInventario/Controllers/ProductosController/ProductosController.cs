@@ -112,7 +112,7 @@ namespace GestorInventario.Controllers.ProductosController
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al mostrar la vista");
+                _logger.LogError(ex, "Error al mostrar la vista de productos");
                 return RedirectToAction("Error", "Home");
             }
         }
@@ -212,7 +212,7 @@ namespace GestorInventario.Controllers.ProductosController
                     await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProductoPorIdAsync(id));
                 if (producto == null)
                 {
-                    _logger.LogError("No se ha encontrado el product");
+                    _logger.LogWarning("No se encontró el producto solicitado");
                     return RedirectToAction(nameof(Index));
                 }
 

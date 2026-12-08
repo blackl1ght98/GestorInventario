@@ -50,10 +50,9 @@ namespace GestorInventario.Application.Services.Refunds
         public async Task<OperationResult<(int pedidoId, int detalleId, decimal precioProducto, string motivo)>>
             RealizarRembolsoParcial(RefundPartialDto request)
         {
-            // Si tu método actual es ObtenerDetalleParaReembolsoAsync, asegúrate de que incluya los DetallePedidos del pedido:
             var detallePedido = await _orderRepository.ObtenerDetalleParaReembolsoAsync(request.DetalleId);
             if (detallePedido == null)
-                return OperationResult<(int, int, decimal, string)>.Fail("No se encontró el detalle del order.");
+                return OperationResult<(int, int, decimal, string)>.Fail("No se encontró el detalle del pedido.");
             var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(detallePedido.PedidoId);
             if (pedido == null)
             {
@@ -68,7 +67,7 @@ namespace GestorInventario.Application.Services.Refunds
             if (captureInfo == null || string.IsNullOrEmpty(captureInfo.PaymentId) ||
                 string.IsNullOrEmpty(captureInfo.CaptureId))
                 return OperationResult<(int, int, decimal, string)>.Fail(
-                    "El order no tiene captura de PayPal asociada.");
+                    "El pedido no tiene captura de PayPal asociada.");
 
             // 2. CALCULAR MONTO
             var precioSinIva = detallePedido.Producto.Precio;
@@ -87,93 +86,102 @@ namespace GestorInventario.Application.Services.Refunds
             var finalRefund = resultRefund.Data;
             var usuarioActual = _currentUserAccesor.GetCurrentUserId();
 
-            // 4. EJECUTAR EL REEMBOLSO EN PAYPAL
-            var refundResult = await _paypalRefundService.RefundCaptureAsync(
-                captureId: captureInfo.CaptureId,
-                amount: finalRefund.MontoReembolso,
-                currency: pedidoCompleto.Currency,
-                nota: $"Reembolso parcial order #{pedidoCompleto.Id} - {request.Motivo}"
-            );
-
-            // Manejo de falsos positivos
-            if (!refundResult.Success)
-            {
-                if (refundResult.Message.Contains("REFUND_AMOUNT_EXCEEDED") ||
-                    refundResult.Message.Contains("UnprocessableEntity"))
+            // 4/5. Reembolso en PayPal y confirmación en BD encadenados: si el
+            // reembolso falla, BindAsync propaga el mensaje y no toca la BD.
+            return await ReembolsarEnPayPalAsync(
+                    captureId: captureInfo.CaptureId,
+                    paymentId: captureInfo.PaymentId,
+                    montoReembolso: finalRefund.MontoReembolso,
+                    montoSolicitado: montoSolicitadoConIva,
+                    currency: pedidoCompleto.Currency,
+                    nota: $"Reembolso parcial order #{pedidoCompleto.Id} - {request.Motivo}")
+                .BindAsync(async reembolso =>
                 {
+                    var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+
+                    var dto = new NewRefundDto
+                    {
+                        NumeroPedido = pedidoCompleto.NumeroPedido,
+                        NombreCliente = pedidoUsuario.NombreCompleto,
+                        EmailCliente = pedidoUsuario.Email,
+                        FechaRembolso = DateTime.UtcNow,
+                        MotivoRembolso = request.Motivo,
+                        EstadoRembolso = EstadoRembolso.Aprobado.ToString(),
+                        ReembolsoCompletado = true,
+                        UsuarioId = usuarioActual,
+                        PedidoId = pedidoCompleto.Id,
+                        RefundIdPayPal = reembolso.RefundId,
+                        MontoRembolsado = finalRefund.MontoReembolso,
+                        Currency = pedidoCompleto.Currency,
+                        TipoRembolso = TipoRembolso.Parcial.ToString(),
+                    };
+
+                    // A. Crear el registro del reembolso directamente con estado Aprobado y su RefundId definitivo
+                    var nuevoRembolso = RembolsoMapper.CrearRembolso(dto);
+                    await _paypalRepository.AgregarRembolsoAsync(nuevoRembolso);
+
+                    // B. Marcar el detalle específico como reembolsado
+                    detallePedido.Rembolsado = true;
+                    await _orderRepository.ActualizarDetallePedidoAsync(detallePedido);
+
+                    // C. Evaluar si todos los detalles están reembolsados para actualizar el estado global del pedido.
+                   
+                    var detallesDelPedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoCompleto.Id);
+                    bool todosReembolsados = detallesDelPedido.All(d => d.Rembolsado);
+                    pedidoCompleto.EstadoPedido = todosReembolsados
+                        ? EstadoPedido.Rembolsado.ToString()
+                        : EstadoPedido.RembolsoParcial.ToString();
+
+                    await _orderRepository.ActualizarPedidoAsync(pedidoCompleto);
+
+                    return OperationResult<(int, int, decimal, string)>.Ok(
+                        (pedidoCompleto.Id, detallePedido.Id, detallePedido.Producto.Precio, request.Motivo),
+                        "Reembolso parcial realizado con éxito"
+                    );
+                });
+        }
+
+        /// <summary>
+        /// Ejecuta el reembolso en PayPal y gestiona los falsos positivos
+        /// (PayPal responde que el monto excede pero el reembolso ya existe).
+        /// </summary>
+        private Task<OperationResult<(string RefundId, decimal AmountRefunded)>> ReembolsarEnPayPalAsync(
+            string captureId,
+            string paymentId,
+            decimal montoReembolso,
+            decimal montoSolicitado,
+            string currency,
+            string nota) =>
+            _paypalRefundService.RefundCaptureAsync(
+                    captureId: captureId,
+                    amount: montoReembolso,
+                    currency: currency,
+                    nota: nota)
+                .BindResultAsync(async resultado =>
+                {
+                    if (resultado.Success)
+                        return resultado;
+
+                    if (!resultado.Message.Contains("REFUND_AMOUNT_EXCEEDED") &&
+                        !resultado.Message.Contains("UnprocessableEntity"))
+                        return OperationResult<(string RefundId, decimal AmountRefunded)>.Fail(resultado.Message);
+
                     var updatedCaptureResult =
-                        await _paypalOrderService.ObtenerDetallesPagoEjecutadoAsync(captureInfo.PaymentId);
+                        await _paypalOrderService.ObtenerDetallesPagoEjecutadoAsync(paymentId);
                     if (updatedCaptureResult.IsFailure)
-                        return OperationResult<(int, int, decimal, string)>.Fail(
+                        return OperationResult<(string RefundId, decimal AmountRefunded)>.Fail(
                             $"Error al verificar estado en PayPal: {updatedCaptureResult.Message}");
 
                     var orderDetails = updatedCaptureResult.Unwrap();
-                    bool yaExiste =
-                        await _paypalRefundService.VerificarReembolsoExistenteAsync(orderDetails,
-                            montoSolicitadoConIva);
+                    if (!await _paypalRefundService.VerificarReembolsoExistenteAsync(orderDetails, montoSolicitado))
+                        return OperationResult<(string RefundId, decimal AmountRefunded)>.Fail(
+                            "El monto excede el disponible.");
 
-                    if (yaExiste)
-                    {
-                        var refundIdExistente =
-                            _paypalRefundService.ObtenerRefundIdPorMonto(orderDetails, montoSolicitadoConIva);
-                        refundResult = OperationResult<(string RefundId, decimal AmountRefunded)>.Ok(
-                            (refundIdExistente ?? "UNKNOWN", finalRefund.MontoReembolso), "Reembolso ya existente");
-                    }
-                    else
-                    {
-                        return OperationResult<(int, int, decimal, string)>.Fail("El monto excede el disponible.");
-                    }
-                }
-                else
-                {
-                    return OperationResult<(int, int, decimal, string)>.Fail(refundResult.Message);
-                }
-            }
-
-            var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
-            // ==========================================
-            // 5. LÓGICA DE BASE DE DATOS UNIFICADA (CONFIRMACIÓN)
-            // ==========================================
-            var dto = new NewRefundDto
-            {
-                NumeroPedido = pedidoCompleto.NumeroPedido,
-                NombreCliente = pedidoUsuario.NombreCompleto,
-                EmailCliente = pedidoUsuario.Email,
-                FechaRembolso = DateTime.UtcNow,
-                MotivoRembolso = request.Motivo,
-                EstadoRembolso = EstadoRembolso.Aprobado.ToString(),
-                ReembolsoCompletado = true,
-                UsuarioId = usuarioActual,
-                PedidoId = pedidoCompleto.Id,
-                RefundIdPayPal = refundResult.Data.RefundId,
-                MontoRembolsado = finalRefund.MontoReembolso,
-                Currency = pedidoCompleto.Currency,
-                TipoRembolso = TipoRembolso.Parcial.ToString(),
-            };
-            // A. Crear el registro del reembolso directamente con estado Aprobado y su RefundId definitivo
-            var nuevoRembolso = RembolsoMapper.CrearRembolso(dto);
-            await _paypalRepository.AgregarRembolsoAsync(nuevoRembolso);
-
-            // B. Marcar el detalle específico como reembolsado
-            detallePedido.Rembolsado = true;
-            await _orderRepository.ActualizarDetallePedidoAsync(detallePedido);
-
-            // C. Evaluar si todos los detalles están reembolsados para actualizar el estado global del pedido.
-            // ObtenerDetalleParaReembolsoAsync no trae Pedido.DetallePedido: hay que
-            // consultarlos aparte (All sobre una colección vacía daría true siempre).
-            var detallesDelPedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoCompleto.Id);
-            bool todosReembolsados = detallesDelPedido.All(d => d.Rembolsado);
-            pedidoCompleto.EstadoPedido = todosReembolsados
-                ? EstadoPedido.Rembolsado.ToString()
-                : EstadoPedido.RembolsoParcial.ToString();
-
-            await _orderRepository.ActualizarPedidoAsync(pedidoCompleto);
-
-            return OperationResult<(int, int, decimal, string)>.Ok(
-                (pedidoCompleto.Id, detallePedido.Id, detallePedido.Producto.Precio, request.Motivo),
-                "Reembolso parcial realizado con éxito"
-            );
-        }
+                    var refundIdExistente =
+                        _paypalRefundService.ObtenerRefundIdPorMonto(orderDetails, montoSolicitado);
+                    return OperationResult<(string RefundId, decimal AmountRefunded)>.Ok(
+                        (refundIdExistente ?? "UNKNOWN", montoReembolso), "Reembolso ya existente");
+                });
 
         public async Task<OperationResult<RembolsoTotal>> EjecutarReembolsoTotalAsync(RefundFullDto request)
         {
@@ -224,19 +232,20 @@ namespace GestorInventario.Application.Services.Refunds
             // 3. VERIFICAR CONTRA PAYPAL (fuente de verdad real)
             // ============================================
 
-            var captureDetails = await _paypalOrderService.ObtenerDetallesPagoEjecutadoAsync(
-                captura!.PaymentId);
-            var details = captureDetails.Unwrap();
+            var calculo = await _paypalOrderService.ObtenerDetallesPagoEjecutadoAsync(captura!.PaymentId)
+                .Bind(details => PaypalRefundCalculator.CalcularMontoDisponibleYEstado(
+                    details, montoSolicitadoConIva, request.Currency));
 
-            var resultRefund = PaypalRefundCalculator.CalcularMontoDisponibleYEstado(
-                details, montoSolicitadoConIva, request.Currency);
-            var finalRefund = resultRefund.Unwrap();
+            if (calculo.IsFailure)
+                return OperationResult<RembolsoTotal>.Fail(calculo.Message);
+
+            var finalRefund = calculo.Unwrap();
 
             var refundResult = await _paypalRefundService.RefundCaptureAsync(
                 captureId: captureId,
                 amount: finalRefund.MontoReembolso,
                 currency: request.Currency,
-                nota: $"Reembolso order #{pedido.NumeroPedido}");
+                nota: $"Reembolso del pedido con numero #{pedido.NumeroPedido}");
 
             if (!refundResult.Success)
                 return OperationResult<RembolsoTotal>.Fail();
@@ -335,7 +344,7 @@ namespace GestorInventario.Application.Services.Refunds
 
             if (obtenerNumeroPedido == null)
             {
-                _logger.LogInformation("El número de order proporcionado no existe: {NumeroPedido}",
+                _logger.LogWarning("Solicitud de reembolso rechazada: número {NumeroPedido} inexistente",
                     form.NumeroPedido);
                 return OperationResult<string>.Fail();
             }
@@ -346,15 +355,15 @@ namespace GestorInventario.Application.Services.Refunds
 
             if (string.IsNullOrEmpty(emailCliente))
             {
-                _logger.LogInformation("El email del usuario actual no se encuentra registrado");
+                _logger.LogWarning("Reembolso sin email del usuario {UserId}", usuarioActual);
             }
 
             var pedido = await _orderRepository.ObtenerNumeroPedido(form.NumeroPedido);
 
             if (pedido == null)
             {
-                _logger.LogInformation(
-                    "El order con el número proporcionado no existe: {NumeroPedido}", form.NumeroPedido);
+                _logger.LogWarning(
+                    "Reembolso rechazado: pedido {NumeroPedido} no encontrado", form.NumeroPedido);
                 return OperationResult<string>.Fail();
             }
 
@@ -364,7 +373,7 @@ namespace GestorInventario.Application.Services.Refunds
             if (string.IsNullOrEmpty(orderId))
             {
                 _logger.LogWarning(
-                    "El order {NumeroPedido} no tiene PaymentId de PayPal", form.NumeroPedido);
+                    "El pedido con numero {NumeroPedido} no tiene PaymentId de PayPal", form.NumeroPedido);
                 return OperationResult<string>.Fail();
             }
 
@@ -391,7 +400,7 @@ namespace GestorInventario.Application.Services.Refunds
             if (!resultado.Success)
             {
                 _logger.LogError(
-                    "Error al procesar reembolso del order {NumeroPedido}: {Message}",
+                    "Error al procesar reembolso del pedido {NumeroPedido}: {Message}",
                     form.NumeroPedido, resultado.Message);
                 return OperationResult<string>.Fail();
             }

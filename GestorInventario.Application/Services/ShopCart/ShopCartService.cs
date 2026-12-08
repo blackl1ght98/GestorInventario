@@ -41,12 +41,12 @@ namespace GestorInventario.Application.Services.ShopCart
 
             try
             {
-                // 1. Obtener el shopCart activo del usuario (debería ser solo uno)
+                // 1. Obtener el carrito activo del usuario (debería ser solo uno)
                 var carritoActivo = await _shopCartRepository.ObtenerCarritoUsuario(usuarioId);
 
                 if (carritoActivo == null)
                 {
-                    _logger.LogDebug("No se encontró shopCart activo para el usuario {UsuarioId}", usuarioId);
+                    _logger.LogDebug("No se encontró carrito activo para el usuario {UsuarioId}", usuarioId);
                     return;
                 }
 
@@ -55,7 +55,7 @@ namespace GestorInventario.Application.Services.ShopCart
 
                 if (items.Any())
                 {
-                    _logger.LogInformation("Carrito activo del usuario {UsuarioId} tiene items → no se elimina",
+                    _logger.LogInformation("Carrito activo del usuario {UsuarioId} tiene productos → no se elimina",
                         usuarioId);
                     return;
                 }
@@ -67,7 +67,7 @@ namespace GestorInventario.Application.Services.ShopCart
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al intentar eliminar el shopCart activo del usuario {UsuarioId}", usuarioId);
+                _logger.LogError(ex, "Error al intentar eliminar el carrito activo del usuario {UsuarioId}", usuarioId);
             }
         }
 
@@ -101,7 +101,7 @@ namespace GestorInventario.Application.Services.ShopCart
 
             if (detalle == null)
             {
-                _logger.LogError("Item no encontrado");
+                _logger.LogWarning("Ítem de carrito {ItemId} no encontrado", id);
                 return OperationResult<string>.Fail();
             }
 
@@ -115,7 +115,7 @@ namespace GestorInventario.Application.Services.ShopCart
             producto.Cantidad--;
             await _productRepository.ActualizarProductoAsync(producto);
 
-            // 2. Luego incrementamos la cantidad en el shopCart
+            // 2. Luego incrementamos la cantidad en el carrito
             detalle.Cantidad++;
             await _orderRepository.ActualizarDetallePedidoAsync(detalle);
 
@@ -143,7 +143,7 @@ namespace GestorInventario.Application.Services.ShopCart
             var carritoResult = await CrearCarritoUsuario(productoDto.UsuarioId);
             if (!carritoResult.IsSuccess)
             {
-                return OperationResult<string>.Fail("Error al gestionar el shopCart");
+                return OperationResult<string>.Fail("Error al gestionar el carrito");
             }
 
             var carritoId = carritoResult.Unwrap();
@@ -173,14 +173,14 @@ namespace GestorInventario.Application.Services.ShopCart
 
             if (detalle == null)
             {
-                _logger.LogError("Item no encontrado");
+                _logger.LogWarning("Ítem de carrito {ItemId} no encontrado", id);
                 return OperationResult<string>.Fail();
             }
 
             var producto = await _productRepository.ObtenerProductoPorIdAsync(detalle.ProductoId);
             if (producto == null)
             {
-                return OperationResult<string>.Fail("Error al recuperar el product para devolver stock");
+                return OperationResult<string>.Fail("Error al recuperar el producto para devolver stock");
             }
 
             // 1. Devolvemos el stock inmediatamente
@@ -218,7 +218,7 @@ namespace GestorInventario.Application.Services.ShopCart
 
             await _orderRepository.EliminarDetallePedidoAsync(detalle);
 
-            return OperationResult<string>.Ok("Eliminacion exitosa del product");
+            return OperationResult<string>.Ok("Eliminacion exitosa del producto");
         }
     }
 }

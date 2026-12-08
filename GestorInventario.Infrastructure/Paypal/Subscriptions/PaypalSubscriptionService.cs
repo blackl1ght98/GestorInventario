@@ -52,7 +52,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<string>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -103,7 +103,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<string>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -327,7 +327,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<SubscriptionPlansPageDto>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -372,7 +372,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al actualizar el product con ID {ProductId}", id);
-                throw new Exception("Ocurrio un error al actualizar el product");
+                return OperationResult<string>.Fail("Ocurrio un error al actualizar el producto ");
             }
         }
 
@@ -604,7 +604,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<string>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -660,7 +660,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<PaypalSubscriptionDto>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -687,15 +687,13 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                         throw new InvalidOperationException(
                             $"Error al desactivar el plan: {error.StatusCode}- {errBody}");
                     });
-                var planresponse = await ObtenerDetallesPlan(planId);
-                var plan = planresponse.Unwrap();
-                var planStatusResult = plan.Status;
-
-                return OperationResult<(string, string)>.Ok((planId, planStatusResult), "Plan desactivado con exito");
+                return await ObtenerDetallesPlan(planId)
+                    .Bind(plan => OperationResult<(string, string)>.Ok(
+                        (planId, plan.Status), "Plan desactivado con exito"));
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -722,15 +720,13 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                         throw new InvalidOperationException(
                             $"Error al activar el plan: {error.StatusCode} - {errorBody}");
                     });
-                var planDetails = await ObtenerDetallesPlan(planId);
-                var detalles = planDetails.Unwrap();
-                string planStatusResult = detalles.Status;
-
-                return OperationResult<(string, string)>.Ok((planId, planStatusResult), "Plan activado con éxito");
+                return await ObtenerDetallesPlan(planId)
+                    .Bind(detalles => OperationResult<(string, string)>.Ok(
+                        (planId, detalles.Status), "Plan activado con éxito"));
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -762,15 +758,13 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                         var errorBody = await error.Content.ReadAsStringAsync();
                         throw new InvalidOperationException($"Error al cancelar la subscripcion");
                     });
-                var detallesSubscripcion = await ObtenerDetallesSuscripcion(subscriptionId);
-                var detalles = detallesSubscripcion.Unwrap();
-                string status = detalles.Status;
-                return OperationResult<(string, string)>.Ok((subscriptionId, status),
-                    "Suscripción cancelada exitosamente");
+                return await ObtenerDetallesSuscripcion(subscriptionId)
+                    .Bind(detalles => OperationResult<(string, string)>.Ok(
+                        (subscriptionId, detalles.Status), "Suscripción cancelada exitosamente"));
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -800,15 +794,13 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                         throw new InvalidOperationException($"Error al suspender la subscripcion");
                     });
 
-                var subscriptionDetails = await ObtenerDetallesSuscripcion(subscriptionId);
-                var details = subscriptionDetails.Unwrap();
-                string subscriptionStatus = details.Status;
-                return OperationResult<(string, string)>.Ok((subscriptionId, subscriptionStatus),
-                    "Subscripcion suspendida con éxito");
+                return await ObtenerDetallesSuscripcion(subscriptionId)
+                    .Bind(details => OperationResult<(string, string)>.Ok(
+                        (subscriptionId, details.Status), "Subscripcion suspendida con éxito"));
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
@@ -836,28 +828,22 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     razon,
                     async error =>
                     {
-                        var errorBody = await error.Content.ReadAsStringAsync();
-                        // Aquí podrías loguear errorBody para saber EXACTAMENTE por qué falló PayPal
-                        _logger.LogError($"Error de PayPal al activar la suscripción: {errorBody}");
+                        // El cuerpo puede contener datos del pagador: se descarta.
+                        _ = await error.Content.ReadAsStringAsync();
+                        _logger.LogError(
+                            "PayPal rechazó la activación de la suscripción {SubscriptionId}: {StatusCode}",
+                            subscriptionId, error.StatusCode);
                     });
 
-                // 2. Obtener los detalles para confirmar el estado actual
-                var subscriptionDetailsResult = await ObtenerDetallesSuscripcion(subscriptionId);
-
-                // 3. 
-                // Si ObtenerDetallesSuscripcion falló o el Data es null, Unwrap lanzará una excepción
-                // que será capturada por el catch, devolviendo un Fail ordenado.
-                var details = subscriptionDetailsResult.Unwrap();
-
-                string subscriptionStatus = details.Status;
-
-                return OperationResult<(string, string)>.Ok(
-                    (subscriptionId, subscriptionStatus), "Suscripción activada con éxito"
-                );
+                // 2. Obtener los detalles para confirmar el estado actual.
+                // Bind propaga el fallo con su mensaje, sin lanzar excepciones.
+                return await ObtenerDetallesSuscripcion(subscriptionId)
+                    .Bind(details => OperationResult<(string, string)>.Ok(
+                        (subscriptionId, details.Status), "Suscripción activada con éxito"));
             }
             catch (InvalidOperationException ex)
             {
-                // Capturamos los errores de PayPal o los errores de Unwrap()
+                // Capturamos los errores de PayPal
                 return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)

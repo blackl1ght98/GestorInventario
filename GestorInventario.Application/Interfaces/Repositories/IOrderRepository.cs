@@ -18,10 +18,13 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<DetallePedido> ObtenerDetallePorIdAsync(int id);
         Task<Pedidos> ObtenerPedidoConCapturasAsync(int id);
         Task<List<PayPalPaymentCaptures>> ObtenerCapturasPorPedidoAsync(int pedidoId);
+        Task<int?> ObtenerPedidoIdPorPaymentIdAsync(string paymentId);
         Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id);
         Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo);
 
         Task<Pedidos> ObtenerPedidoConProductoAsync(int id);
+
+     
         //Operaciones
         Task<OperationResult<Pedidos>> ActualizarPedidoAsync(Pedidos pedido);
         Task<OperationResult<DetallePedido>> ActualizarDetallePedidoAsync(DetallePedido pedido);

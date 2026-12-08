@@ -8,12 +8,12 @@ namespace GestorInventario.Application.Services.BackgroundServices;
 public class CartCleanupService : ICartCleanupService
 {
     private readonly IShopCartRepository _shopCartRepository;
- 
     private readonly ILogger<CartCleanupService> _logger;
     private readonly IOrderService _orderService;
+
     public CartCleanupService(
         IShopCartRepository shopCartRepository,
-        IOrderService  orderService,
+        IOrderService orderService,
         ILogger<CartCleanupService> logger)
     {
         _shopCartRepository = shopCartRepository;
@@ -43,6 +43,7 @@ public class CartCleanupService : ICartCleanupService
                 _logger.LogError(ex, "Error limpiando el shopCart {CartId}", carrito.Id);
             }
         }
+
         return totalRecuperados;
     }
 }

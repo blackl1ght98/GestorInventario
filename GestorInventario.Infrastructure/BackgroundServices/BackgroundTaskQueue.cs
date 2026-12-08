@@ -35,7 +35,7 @@ namespace GestorInventario.Infrastructure.BackgroundServices
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError("Error al ejecutar la tarea en segundo plano ", ex.Message);
+                    _logger.LogError(ex, "Falló la ejecución de una tarea en segundo plano");
                 }
             }
         }

@@ -30,7 +30,7 @@ namespace GestorInventario.Infrastructure.BackgroundServices
             _serviceProvider = serviceProvider;
             _logger = logger;
             _intervalo = DefaultInterval;
-            _logger.LogWarning("Servicio de Stock configurado con un intervalo de: {Intervalo}", _intervalo);
+            _logger.LogInformation("Monitoreo de stock configurado: intervalo {Intervalo}", _intervalo);
         }
 
         /// <summary>

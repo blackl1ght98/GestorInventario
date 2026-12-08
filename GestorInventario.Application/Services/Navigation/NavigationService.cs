@@ -1,5 +1,5 @@
-﻿using GestorInventario.Application.Interfaces.Web;
-using GestorInventario.Application.Navigation;
+﻿using GestorInventario.Application.DTOS.Navigation;
+using GestorInventario.Application.Interfaces.Web;
 
 namespace GestorInventario.Application.Services.Navigation;
 

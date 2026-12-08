@@ -116,21 +116,20 @@ namespace GestorInventario.Controllers.RembolsoController
             try
             {
                 var result = await _refundService.EjecutarReembolsoTotalAsync(request);
+                if (!result.Success)
+                    return BadRequest(new { success = false, errorMessage = result.Message });
+
                 var finalResult = result.Unwrap();
-                if (result.Success)
+                _background.Enqueue(async (sp, ct) =>
                 {
-                    _background.Enqueue(async (sp, ct) =>
-                    {
-                        var notificar = sp.GetRequiredService<IRefundNotification>();
-                        await notificar.EnviarEmailNotificacionRembolso(
-                            finalResult.PedidoId,
-                            finalResult.DetallesIds,
-                            finalResult.PedidoId,
-                            "Reembolso Aprobado");
-                    });
-                    return Ok(new { success = true });
-                }
-                return BadRequest(new { success = false, errorMessage = result.Message });
+                    var notificar = sp.GetRequiredService<IRefundNotification>();
+                    await notificar.EnviarEmailNotificacionRembolso(
+                        finalResult.PedidoId,
+                        finalResult.DetallesIds,
+                        finalResult.PedidoId,
+                        "Reembolso Aprobado");
+                });
+                return Ok(new { success = true });
                 
             }
             catch (Exception ex)
@@ -154,27 +153,22 @@ namespace GestorInventario.Controllers.RembolsoController
             try
             {
                 var resultado = await _refundService.RealizarRembolsoParcial(request);
-
-                var total = CalculadoraFiscal.CalcularPrecioConIva(resultado.Data.precioProducto);
-
-
-                if (resultado.Success)
-                {
-                    _background.Enqueue(async (sp, ct) =>
-                    {
-                        var notificar = sp.GetRequiredService<IRefundNotification>();
-                        await notificar.EnviarEmailNotificacionRembolso(
-                            resultado.Data.pedidoId,
-                            new[] { resultado.Data.detalleId },
-                            total,
-                            resultado.Data.motivo);
-                    });
-                    return Json(new { success = true, message = "rembolso realizado con exito" });
-                }
-                else
-                {
+                if (!resultado.Success)
                     return Json(new { success = false, message = "Ocurrio un error al realizar el rembolso" });
-                }
+
+                var datos = resultado.Unwrap();
+                var total = CalculadoraFiscal.CalcularPrecioConIva(datos.precioProducto);
+
+                _background.Enqueue(async (sp, ct) =>
+                {
+                    var notificar = sp.GetRequiredService<IRefundNotification>();
+                    await notificar.EnviarEmailNotificacionRembolso(
+                        datos.pedidoId,
+                        new[] { datos.detalleId },
+                        total,
+                        datos.motivo);
+                });
+                return Json(new { success = true, message = "rembolso realizado con exito" });
             }
             catch (ArgumentException ex)
             {

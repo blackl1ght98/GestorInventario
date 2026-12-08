@@ -4,7 +4,6 @@ using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Mappers;
 using GestorInventario.Domain.enums.Productos;
-
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -33,6 +32,10 @@ namespace GestorInventario.Application.Services.Products
         {
             var barcodeResult = await _barCodeService.GenerateUniqueBarCodeAsync(
                 BarcodeType.EAN_13, "", true);
+            if (!barcodeResult.Success)
+                return OperationResult<string>.Fail(barcodeResult.Message);
+
+            var barcode = barcodeResult.Unwrap();
 
             var dto = new CrearProductoDto
             {
@@ -44,9 +47,9 @@ namespace GestorInventario.Application.Services.Products
                 FechaCreacion = DateTime.UtcNow,
                 FechaModificacion = DateTime.UtcNow,
                 IdProveedor = model.IdProveedor,
-                CodigoBarras = barcodeResult.Code,
+                CodigoBarras = barcode.Code,
                 TipoCodigoBarras = BarcodeType.EAN_13.ToString(),
-                CodigoBarrasImagen = barcodeResult.ImagePath,
+                CodigoBarrasImagen = barcode.ImagePath,
             };
             var producto = ProductoMapper.CrearProducto(dto);
 
@@ -64,8 +67,7 @@ namespace GestorInventario.Application.Services.Products
                     _logger.LogError(ex,
                         "Error al procesar la imagen: {FileName}",
                         model.ArchivoImagenNombre);
-                    throw new InvalidOperationException(
-                        "Error al procesar la imagen.", ex);
+                  return OperationResult<string>.Fail("Ocurrio un error al procesar la imagen");
                 }
             }
 
@@ -80,7 +82,7 @@ namespace GestorInventario.Application.Services.Products
                 "Producto creado exitosamente: {NombreProducto}, UpcCode: {UpcCode}",
                 producto.NombreProducto, producto.CodigoBarras);
 
-            return OperationResult<string>.Ok("Producto creado con exitosamente");
+            return OperationResult<string>.Ok("Producto creado  exitosamente");
         }
 
         public async Task<OperationResult<string>> EditarProducto(EditarProductoDto model, int usuarioId)
@@ -97,7 +99,7 @@ namespace GestorInventario.Application.Services.Products
             producto.IdProveedor = model.IdProveedor;
 
             string? imagenAnterior = producto.Imagen;
-            bool seGeneroNuevaImagen = false; // ← NUEVO
+            bool seGeneroNuevaImagen = false; 
 
             if (model.ArchivoImagenBytes is { Length: > 0 } &&
                 !string.IsNullOrEmpty(model.ArchivoImagenNombre))
@@ -123,8 +125,7 @@ namespace GestorInventario.Application.Services.Products
                     _logger.LogError(ex,
                         "Error al procesar la imagen: {FileName}",
                         model.ArchivoImagenNombre);
-                    throw new InvalidOperationException(
-                        "Error al procesar la imagen.", ex);
+                    return OperationResult<string>.Fail("Ocurrio un error al procesar la imagen");
                 }
             }
 
@@ -167,7 +168,6 @@ namespace GestorInventario.Application.Services.Products
                 await _gestorArchivos.BorrarArchivo(fileName, "imagenes");
                 await _gestorArchivos.BorrarArchivo(codigoBarras, "barcodes");
             }
-
             _logger.LogInformation("Producto con ID {Id} eliminado correctamente.", Id);
             return OperationResult<string>.Ok("Producto eliminado con exito");
         }
