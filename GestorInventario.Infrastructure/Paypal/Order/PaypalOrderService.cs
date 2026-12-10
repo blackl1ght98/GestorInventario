@@ -228,7 +228,8 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                 return OperationResult<PayPalOrderDetailsDto>.Fail($"Error inesperado: {ex.Message}");
             }
         }
+        #endregion
     }
 
-    #endregion
+        
 }

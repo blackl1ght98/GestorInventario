@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+﻿
 
 namespace GestorInventario.Domain.Common
 {

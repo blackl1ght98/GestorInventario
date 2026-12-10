@@ -67,7 +67,7 @@ namespace GestorInventario.Application.Services.Products
                     _logger.LogError(ex,
                         "Error al procesar la imagen: {FileName}",
                         model.ArchivoImagenNombre);
-                  return OperationResult<string>.Fail("Ocurrio un error al procesar la imagen");
+                    return OperationResult<string>.Fail("Ocurrio un error al procesar la imagen");
                 }
             }
 
@@ -99,7 +99,7 @@ namespace GestorInventario.Application.Services.Products
             producto.IdProveedor = model.IdProveedor;
 
             string? imagenAnterior = producto.Imagen;
-            bool seGeneroNuevaImagen = false; 
+            bool seGeneroNuevaImagen = false;
 
             if (model.ArchivoImagenBytes is { Length: > 0 } &&
                 !string.IsNullOrEmpty(model.ArchivoImagenNombre))
@@ -156,6 +156,7 @@ namespace GestorInventario.Application.Services.Products
             {
                 return OperationResult<string>.Fail("El producto tiene pedidos asociados");
             }
+
             // 1. Elimina en BD primero
             var resultado = await _productRepository.EliminarProductoAsync(producto);
 
@@ -168,6 +169,7 @@ namespace GestorInventario.Application.Services.Products
                 await _gestorArchivos.BorrarArchivo(fileName, "imagenes");
                 await _gestorArchivos.BorrarArchivo(codigoBarras, "barcodes");
             }
+
             _logger.LogInformation("Producto con ID {Id} eliminado correctamente.", Id);
             return OperationResult<string>.Ok("Producto eliminado con exito");
         }

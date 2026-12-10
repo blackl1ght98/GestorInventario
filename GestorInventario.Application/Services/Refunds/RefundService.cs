@@ -1,5 +1,4 @@
-﻿
-using GestorInventario.Application.DTOS.Paypal;
+﻿using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Rembolso;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.Repositories;
@@ -42,8 +41,8 @@ namespace GestorInventario.Application.Services.Refunds
             _paymentService = paymentService;
             _userRepository = userRepository;
             _productRepository = productRepository;
-
         }
+
         // ============================================
         // REEMBOLSO PARCIAL
         // ============================================
@@ -125,7 +124,7 @@ namespace GestorInventario.Application.Services.Refunds
                     await _orderRepository.ActualizarDetallePedidoAsync(detallePedido);
 
                     // C. Evaluar si todos los detalles están reembolsados para actualizar el estado global del pedido.
-                   
+
                     var detallesDelPedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoCompleto.Id);
                     bool todosReembolsados = detallesDelPedido.All(d => d.Rembolsado);
                     pedidoCompleto.EstadoPedido = todosReembolsados

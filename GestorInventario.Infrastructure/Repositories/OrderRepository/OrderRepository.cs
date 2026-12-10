@@ -144,8 +144,7 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
             var hoy = DateTime.Today;
             var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
 
-            // Agregados simples: EF los traduce sin depender de proyecciones
-            // condicionales dentro de un GroupBy.
+          
             var pedidos = _context.Pedidos.Where(p => !p.EsCarrito);
             var entregados = pedidos.Where(p => p.EstadoPedido == EstadoPedido.Entregado.ToString());
 

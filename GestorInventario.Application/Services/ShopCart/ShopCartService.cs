@@ -159,7 +159,7 @@ namespace GestorInventario.Application.Services.ShopCart
                 await _orderRepository.AgregarDetallePedidoAsync(detalle);
             }
 
-      
+
             producto.Cantidad -= productoDto.Cantidad;
             await _productRepository.ActualizarProductoAsync(producto);
 

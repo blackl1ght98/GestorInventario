@@ -62,7 +62,7 @@ namespace GestorInventario.Application.Services.User
             usuarioEf.IdRol = rol.Id;
             usuarioEf.FechaRegistro = DateTime.UtcNow;
             usuarioEf.ConfirmacionEmail = esPrimerUsuario;
-            
+
             return await _userRepository.AgregarUsuarioAsync(usuarioEf)
                 .BindAsync(async usuario =>
                 {
@@ -73,6 +73,7 @@ namespace GestorInventario.Application.Services.User
                         if (!correo.IsSuccess)
                             _logger.LogWarning("No se pudo enviar el email de confirmación");
                     }
+
                     return OperationResult<string>.Ok("Usuario creado correctamente");
                 });
         }
@@ -92,12 +93,13 @@ namespace GestorInventario.Application.Services.User
             if (cambioEmail)
             {
                 // 1. Guardamos el nuevo correo en la columna PENDIENTE, no en la oficial
-                resultado.PendingEmail = userVm.Email; 
+                resultado.PendingEmail = userVm.Email;
                 // 2. REVERTIMOS temporalmente el Email oficial para que siga navegando con el viejo
-                resultado.Email = emailActual; 
+                resultado.Email = emailActual;
 
                 resultado.ConfirmacionEmail = false;
-                mensajeRespuesta = "Edición realizada con éxito. Como has cambiado tu correo electrónico, hemos enviado un enlace de confirmación a tu nueva dirección. Tu correo anterior seguirá activo hasta que verifiques el nuevo.";
+                mensajeRespuesta =
+                    "Edición realizada con éxito. Como has cambiado tu correo electrónico, hemos enviado un enlace de confirmación a tu nueva dirección. Tu correo anterior seguirá activo hasta que verifiques el nuevo.";
             }
 
             return await _userRepository.ActualizarUsuarioAsync(resultado)
@@ -117,7 +119,6 @@ namespace GestorInventario.Application.Services.User
 
                     return OperationResult<string>.Ok(mensajeRespuesta);
                 });
-            
         }
 
         public async Task<OperationResult<string>> EliminarUsuarioAsync(int id)
@@ -133,13 +134,13 @@ namespace GestorInventario.Application.Services.User
             if (usuario.Proveedores.Any())
                 return OperationResult<string>.Fail(
                     "El usuario no se puede eliminar porque tiene proveedores asociados");
-            var eliminar =await _userRepository.EliminarUsuarioAsync(usuario);
+            var eliminar = await _userRepository.EliminarUsuarioAsync(usuario);
             if (!eliminar.Success)
             {
                 return OperationResult<string>.Fail(eliminar.Message);
             }
+
             return OperationResult<string>.Ok("Usuario eliminado correctamente");
-            
         }
 
         public async Task<OperationResult<string>> ValidarRegistro(ConfirmRegistrationDto confirmar)
@@ -170,6 +171,7 @@ namespace GestorInventario.Application.Services.User
 
             return OperationResult<string>.Ok("Validacion exitosa");
         }
+
         public async Task<OperationResult<string>> ValidarCorreo(ConfirmEmail confirmar)
         {
             var usuarioDb = await _userRepository.ObtenerUsuarioPorId(confirmar.UserId);
@@ -195,20 +197,21 @@ namespace GestorInventario.Application.Services.User
             // Si hay un correo pendiente de cambio, lo aplicamos oficialmente ahora
             if (!string.IsNullOrEmpty(usuarioDb.PendingEmail))
             {
-                usuarioDb.Email = usuarioDb.PendingEmail; 
-                usuarioDb.PendingEmail = null;           
+                usuarioDb.Email = usuarioDb.PendingEmail;
+                usuarioDb.PendingEmail = null;
             }
 
             // Marcamos como confirmado y limpiamos el token
             usuarioDb.ConfirmacionEmail = true;
-            usuarioDb.EmailVerificationToken = null; 
-            
-            await _userRepository.ActualizarUsuarioAsync(usuarioDb); 
+            usuarioDb.EmailVerificationToken = null;
 
-            _logger.LogInformation("Correo electrónico actualizado y confirmado con éxito para el usuario {UserId}", usuarioDb.Id);
+            await _userRepository.ActualizarUsuarioAsync(usuarioDb);
+
+            _logger.LogInformation("Correo electrónico actualizado y confirmado con éxito para el usuario {UserId}",
+                usuarioDb.Id);
             return OperationResult<string>.Ok("Validacion y cambio de correo exitosos");
         }
-    
+
 
         public async Task<OperationResult<string>> CambiarEstadoUsuarioAsync(int id, bool activar)
         {
@@ -219,7 +222,5 @@ namespace GestorInventario.Application.Services.User
 
             return await _userRepository.ActualizarUsuarioAsync(usuario);
         }
-
-        
     }
 }

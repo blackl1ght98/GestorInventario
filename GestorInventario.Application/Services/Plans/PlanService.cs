@@ -15,7 +15,8 @@ namespace GestorInventario.Application.Services.Plans
         private readonly IPaypalSubscriptionService _paypalSubscriptionService;
         private readonly ILogger<PlanService> _logger;
 
-        public PlanService(IPaypalRepository paypalRepository,IPaypalSubscriptionService subscriptionService, ILogger<PlanService> logger)
+        public PlanService(IPaypalRepository paypalRepository, IPaypalSubscriptionService subscriptionService,
+            ILogger<PlanService> logger)
         {
             _paypalRepository = paypalRepository;
             _paypalSubscriptionService = subscriptionService;
@@ -119,54 +120,50 @@ namespace GestorInventario.Application.Services.Plans
             return OperationResult<string>.Ok();
         }
 
-        
-        
+
         public async Task<OperationResult<string>> ActualizarPrecioPlanAsync(UpdatePlanPriceRequestDto request)
         {
-             // Validar que el plan exista
-                var plan = await _paypalRepository.ObtenerPlanPorIdAsync(request.PlanId);
-                if (plan == null)
-                {
-                    return OperationResult<string>.Fail( $"No se encontró el plan con ID {request.PlanId}");  
-                }
+            // Validar que el plan exista
+            var plan = await _paypalRepository.ObtenerPlanPorIdAsync(request.PlanId);
+            if (plan == null)
+            {
+                return OperationResult<string>.Fail($"No se encontró el plan con ID {request.PlanId}");
+            }
 
-                // Obtener los detalles del plan desde PayPal para verificar la moneda
-                var planDetails = await _paypalSubscriptionService.ObtenerDetallesPlan(request.PlanId);
-                if (!planDetails.Success || planDetails.Data == null)
-                    return OperationResult<string>.Fail(planDetails.Message);
+            // Obtener los detalles del plan desde PayPal para verificar la moneda
+            var planDetails = await _paypalSubscriptionService.ObtenerDetallesPlan(request.PlanId);
+            if (!planDetails.Success || planDetails.Data == null)
+                return OperationResult<string>.Fail(planDetails.Message);
 
-                string planCurrency = planDetails.Data.BillingCycles
-                    ?.FirstOrDefault(c => c.PricingScheme?.FixedPrice?.CurrencyCode != null)
-                    ?.PricingScheme.FixedPrice.CurrencyCode;
-                if (string.IsNullOrEmpty(planCurrency))
-                {
-                    return OperationResult<string>.Fail( "No se pudo determinar la moneda del plan.");  
-                  
-                }
+            string planCurrency = planDetails.Data.BillingCycles
+                ?.FirstOrDefault(c => c.PricingScheme?.FixedPrice?.CurrencyCode != null)
+                ?.PricingScheme.FixedPrice.CurrencyCode;
+            if (string.IsNullOrEmpty(planCurrency))
+            {
+                return OperationResult<string>.Fail("No se pudo determinar la moneda del plan.");
+            }
 
-                // Validar que la moneda solicitada coincida con la del plan
-                if (request.Currency != planCurrency)
-                {
-                    return OperationResult<string>.Fail(  $"La moneda {request.Currency} no coincide con la moneda del plan ({planCurrency}).");  
-                   
-                }
+            // Validar que la moneda solicitada coincida con la del plan
+            if (request.Currency != planCurrency)
+            {
+                return OperationResult<string>.Fail(
+                    $"La moneda {request.Currency} no coincide con la moneda del plan ({planCurrency}).");
+            }
 
-                // Llamar al servicio para actualizar el precio
-                var result = await _paypalSubscriptionService.UpdatePricingPlanAsync(request.PlanId,
-                    request.TrialAmount, request.RegularAmount, request.Currency);
-                if (!result.Success)
-                {
-                    return OperationResult<string>.Fail(  $"No se ha podido actualizar el plan en este momento, intentelo de nuevo mas tarde");  
+            // Llamar al servicio para actualizar el precio
+            var result = await _paypalSubscriptionService.UpdatePricingPlanAsync(request.PlanId,
+                request.TrialAmount, request.RegularAmount, request.Currency);
+            if (!result.Success)
+            {
+                return OperationResult<string>.Fail(
+                    $"No se ha podido actualizar el plan en este momento, intentelo de nuevo mas tarde");
+            }
 
-                   
-                }
+            var guardado = await SavePlanPriceUpdateAsync(result.Data);
+            if (!guardado.Success)
+                return OperationResult<string>.Fail(guardado.Message);
 
-                var guardado = await SavePlanPriceUpdateAsync(result.Data);
-                if (!guardado.Success)
-                    return OperationResult<string>.Fail(guardado.Message);
-
-                return OperationResult<string>.Ok( "Precio del plan actualizado con éxito." );
-              
+            return OperationResult<string>.Ok("Precio del plan actualizado con éxito.");
         }
     }
 }

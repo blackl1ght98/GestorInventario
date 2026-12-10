@@ -1,5 +1,4 @@
-﻿
-using GestorInventario.Application.DTOS.Carrito;
+﻿using GestorInventario.Application.DTOS.Carrito;
 using GestorInventario.Application.DTOS.Checkout;
 using GestorInventario.Application.DTOS.Email;
 using GestorInventario.Application.DTOS.Orders;
@@ -195,19 +194,21 @@ namespace GestorInventario.Application.Services.Payment
 
             return OperationResult<CarritoConItemsDto>.Ok(resultado);
         }
+
         private async Task<OperationResult<bool>> ConvertirCarritoAPedido(ConvertShopCartToOrderDto carrito)
         {
             if (carrito == null)
                 return OperationResult<bool>.Fail();
 
             if (carrito.Total <= 0)
-                return OperationResult<bool>.Fail($"No se puede crear un pedido con total 0. Subtotal:{carrito.Subtotal}, Iva:{carrito.Iva}");
-     
+                return OperationResult<bool>.Fail(
+                    $"No se puede crear un pedido con total 0. Subtotal:{carrito.Subtotal}, Iva:{carrito.Iva}");
+
 
             if (string.IsNullOrWhiteSpace(carrito.Currency))
                 return OperationResult<bool>.Fail();
 
-           
+
             var pedido = PedidosFactory.CrearPedidoDesdeCarrito(carrito.Id, carrito);
             var convertido = await _unitOfWork.OrderRepository.ConvertirCarritoEnPedidoAsync(pedido);
 
@@ -317,7 +318,7 @@ namespace GestorInventario.Application.Services.Payment
                 return OperationResult<string>.Fail(
                     createdPayment.Message ?? "Error al procesar el pago con PayPal");
 
-  
+
             return OperationResult<string>.Ok(
                 createdPayment.Data.ApprovalUrl,
                 "Redirigiendo a PayPal para completar el pago");

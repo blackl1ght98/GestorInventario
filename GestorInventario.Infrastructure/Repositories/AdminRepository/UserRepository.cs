@@ -5,7 +5,7 @@ using GestorInventario.Infrastructure.Data;
 using GestorInventario.Infrastructure.Extensions;
 using GestorInventario.Shared.Utilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+
 namespace GestorInventario.Infrastructure.Repositories.AdminRepository
 {
     public class UserRepository : IUserRepository

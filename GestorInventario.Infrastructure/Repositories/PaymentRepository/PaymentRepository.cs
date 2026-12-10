@@ -14,7 +14,7 @@ namespace GestorInventario.Infrastructure.Repositories.PaymentRepository
         {
             _context = context;
         }
-    
+    //
         public async Task<PayPalPaymentDetails> ObtenerDetallesPagoPorIDAsync(string pagoId) =>
             await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos: false)
                 .FirstOrDefaultAsync(d => d.Id == pagoId);

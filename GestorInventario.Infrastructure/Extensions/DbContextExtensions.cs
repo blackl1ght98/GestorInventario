@@ -132,7 +132,7 @@ namespace GestorInventario.Infrastructure.Extensions
                 // 3. Guardar todo en la base de datos de forma atómica
                 await context.SaveChangesAsync();
 
-                return true; // Devuelve el bool que espera ExecuteInTransactionAsync<TResult>
+                return true; 
             });
         }
         public static async Task<TResult> ExecuteInTransactionAsync<TResult>(this DbContext context, Func<Task<TResult>> operation)

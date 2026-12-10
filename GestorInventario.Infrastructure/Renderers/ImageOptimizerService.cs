@@ -10,7 +10,7 @@ namespace GestorInventario.Infrastructure.Renderers
     {
         private readonly ILogger<ImageOptimizerService> _logger;
         private readonly IHostEnvironment _environment;
-
+//
         public ImageOptimizerService(ILogger<ImageOptimizerService> logger, IHostEnvironment environment)
         {
             _logger = logger;

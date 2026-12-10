@@ -33,7 +33,7 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
         _jwtTokenSettings = jwtTokenSettings;
         _logger = logger;
     }
-
+//
     public async Task ProcessAuthentication(HttpContext context, Func<Task> next)
     {
         try
