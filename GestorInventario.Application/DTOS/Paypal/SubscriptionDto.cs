@@ -1,11 +1,13 @@
-﻿namespace GestorInventario.Application.DTOS.Paypal;
+﻿using GestorInventario.Domain.enums.Paypal;
+
+namespace GestorInventario.Application.DTOS.Paypal;
 
 public class SubscriptionDto
 {
     // Datos básicos
     public string SubscriptionId { get; set; }
     public string PlanId { get; set; }
-    public string Status { get; set; }
+    public EstadoSuscripcion Status { get; set; }
     public string SubscriberName { get; set; }
     public string SubscriberEmail { get; set; }
     public string PayerId { get; set; }

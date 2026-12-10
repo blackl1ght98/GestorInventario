@@ -14,7 +14,7 @@ public class PaypalSubscriptionMapper
         {
             SubscriptionId = details.SubscriptionId,
             PlanId = details.PlanId,
-            Status = details.Status,
+            Status = details.Status.ToString(),
             SubscriberName = details.SubscriberName,
             SubscriberEmail = details.SubscriberEmail,
             PayerId = details.PayerId,

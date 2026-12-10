@@ -23,7 +23,7 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
         public async Task<List<SubscriptionDetails>> ObtenerSuscriptcionesActivas(string planId)
         {
             return await _context.SubscriptionDetails
-                .Where(s => s.PlanId == planId && s.Status != "CANCELLED")
+                .Where(s => s.PlanId == planId && s.Status != EstadoSuscripcion.CANCELLED.ToString())
                 .ToListAsync();
         }
         public async Task<PlanDetails> ObtenerPlanPorIdAsync(string planId) =>

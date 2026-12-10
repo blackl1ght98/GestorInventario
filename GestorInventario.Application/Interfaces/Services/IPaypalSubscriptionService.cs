@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions
@@ -23,9 +24,9 @@ namespace GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscrip
         Task<OperationResult<PaypalSubscriptionDto>> ObtenerDetallesSuscripcion(string subscriptionId);
         Task<OperationResult<(string planId, string planStatus)>> DesactivarPlan(string planId);
         Task<OperationResult<(string planId, string planStatus)>> ActivarPlan(string planId);
-        Task<OperationResult<(string subId, string subStatus)>> CancelarSuscripcion(string subscriptionId, string reason);
-        Task<OperationResult<(string subId, string subStatus)>> SuspenderSuscripcion(string subscriptionId, string reason);
-        Task<OperationResult<(string subId, string subStatus)>> ActivarSuscripcion(string subscriptionId, string reason);
+        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> CancelarSuscripcion(string subscriptionId, string reason);
+        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> SuspenderSuscripcion(string subscriptionId, string reason);
+        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> ActivarSuscripcion(string subscriptionId, string reason);
       
     }
 }

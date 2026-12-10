@@ -86,7 +86,7 @@ namespace GestorInventario.Application.Mappers
                 PlanId = paypalResponse.PlanId,
 
                 // ── Estado y fechas ──
-                Status = paypalResponse.Status,
+                Status = paypalResponse.Status.ToString(),
                 StartTime = paypalResponse.StartTime ?? MinSqlDate,
                 StatusUpdateTime = paypalResponse.StatusUpdateTime ?? MinSqlDate,
 

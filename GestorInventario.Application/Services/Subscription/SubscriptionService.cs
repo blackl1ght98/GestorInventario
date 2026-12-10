@@ -2,6 +2,7 @@
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Mappers;
+using GestorInventario.Domain.enums.Paypal;
 using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Application.Services.Subscription
@@ -27,7 +28,7 @@ namespace GestorInventario.Application.Services.Subscription
                 var detallesSuscripcion = SubscriptionMappers.MapPayPalSubscriptionToEntity(
                     subscriptionDetails,
                     plan);
-                
+
                 var existingSubscription = await _paypalRepository
                     .ObtenerSubscriptionIdAsync(subscriptionDetails.Id);
                 int trialIntervalCount = detallesSuscripcion.TrialIntervalCount ?? 0;
@@ -36,7 +37,7 @@ namespace GestorInventario.Application.Services.Subscription
 
                 // Lógica de negocio: Determinar si está en período de prueba activo
                 bool enPeriodoPruebaActivo =
-                    detallesSuscripcion.Status == "ACTIVE" &&
+                    detallesSuscripcion.Status.ToEstadoSuscripcion() == EstadoSuscripcion.ACTIVE &&
                     detallesSuscripcion.NextBillingTime.HasValue &&
                     DateTime.UtcNow < detallesSuscripcion.NextBillingTime.Value &&
                     detallesSuscripcion.LastPaymentTime <= new DateTime(1900, 1, 1);
@@ -47,7 +48,7 @@ namespace GestorInventario.Application.Services.Subscription
                     PlanId = plan.Id,
                     CyclesCompleted = detallesSuscripcion.CyclesCompleted,
                     CyclesRemaining = detallesSuscripcion.CyclesRemaining,
-                    Status = detallesSuscripcion.Status,
+                    Status = subscriptionDetails.Status,
                     SubscriberEmail = detallesSuscripcion.SubscriberEmail,
                     PayerId = detallesSuscripcion.PayerId,
                     StartDate = detallesSuscripcion.StartTime,
@@ -96,16 +97,17 @@ namespace GestorInventario.Application.Services.Subscription
             }
         }
 
-       
 
         public async Task SaveUserSubscriptionAsync(SaveSubcriptionDto subscriptionDto)
         {
             // Verificar si la relación ya existe
-            var existingRelation = await _paypalRepository.ObtenerSubscricionUsuarioAsync(subscriptionDto.UserId, subscriptionDto.SubscriptionId);
+            var existingRelation =
+                await _paypalRepository.ObtenerSubscricionUsuarioAsync(subscriptionDto.UserId,
+                    subscriptionDto.SubscriptionId);
 
             if (existingRelation == null)
             {
-                var userSubscription =   SubscriptionMappers.MapToEntity(subscriptionDto);
+                var userSubscription = SubscriptionMappers.MapToEntity(subscriptionDto);
                 await _paypalRepository.AgregarSubscripcionUsuarioAsync(userSubscription);
 
                 _logger.LogInformation(
@@ -114,7 +116,7 @@ namespace GestorInventario.Application.Services.Subscription
             }
         }
 
-        public async Task UpdateSubscriptionStatusAsync(string subscriptionId, string status)
+        public async Task UpdateSubscriptionStatusAsync(string subscriptionId, EstadoSuscripcion estado)
         {
             var subscription = await _paypalRepository.ObtenerSubscriptionIdAsync(subscriptionId);
 
@@ -124,36 +126,45 @@ namespace GestorInventario.Application.Services.Subscription
                 return;
             }
 
-
-            if (status == "ACTIVE" && subscription.Status != "CANCELLED" && subscription.Status != "SUSPENDED")
+            var estadoActual = subscription.Status.ToEstadoSuscripcion();
+            if (estadoActual is null)
             {
                 _logger.LogWarning(
-                    "Transición rechazada: suscripción {SubscriptionId} de {CurrentStatus} a {RequestedStatus}",
-                    subscriptionId, subscription.Status, status);
+                    "Estado actual desconocido en la suscripción {SubscriptionId}: {CurrentStatus}",
+                    subscriptionId, subscription.Status);
                 return;
             }
 
-            else if (status == "SUSPENDED" && subscription.Status != "ACTIVE")
+            // Activar una suscripción ya activa es un no-op: no se escribe en BD.
+            if (estado == EstadoSuscripcion.ACTIVE && estadoActual == EstadoSuscripcion.ACTIVE)
             {
-                _logger.LogWarning(
-                    "Transición rechazada: suscripción {SubscriptionId} de {CurrentStatus} a {RequestedStatus}",
-                    subscriptionId, subscription.Status, status);
+                _logger.LogDebug("La suscripción {SubscriptionId} ya está activa", subscriptionId);
                 return;
             }
 
-            else if (status == "CANCELLED" && subscription.Status != "ACTIVE" && subscription.Status != "SUSPENDED")
+            var transicionValida = estado switch
+            {
+                EstadoSuscripcion.ACTIVE => estadoActual is EstadoSuscripcion.APPROVED
+                    or EstadoSuscripcion.SUSPENDED or EstadoSuscripcion.CANCELLED,
+                EstadoSuscripcion.SUSPENDED => estadoActual == EstadoSuscripcion.ACTIVE,
+                EstadoSuscripcion.CANCELLED => estadoActual is EstadoSuscripcion.ACTIVE
+                    or EstadoSuscripcion.SUSPENDED,
+                _ => false
+            };
+
+            if (!transicionValida)
             {
                 _logger.LogWarning(
                     "Transición rechazada: suscripción {SubscriptionId} de {CurrentStatus} a {RequestedStatus}",
-                    subscriptionId, subscription.Status, status);
+                    subscriptionId, estadoActual, estado);
                 return;
             }
 
-            subscription.Status = status;
+            subscription.Status = estado.ToString();
             await _paypalRepository.ActualizarDetallesSubscripcionAsync(subscription);
 
             _logger.LogInformation("Estado de la suscripción {SubscriptionId} actualizado a {Status}",
-                subscriptionId, status);
+                subscriptionId, estado);
         }
     }
 }

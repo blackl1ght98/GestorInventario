@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Domain.Models;
 
 namespace GestorInventario.Application.Interfaces.Services
@@ -7,7 +8,7 @@ namespace GestorInventario.Application.Interfaces.Services
     {
         Task<SubscriptionDto> CreateSubscriptionDetailAsync(PaypalSubscriptionDto subscriptionDetails, string planId);
         Task SaveUserSubscriptionAsync(SaveSubcriptionDto subscriptionDto);
-        Task UpdateSubscriptionStatusAsync(string subscriptionId, string status);
+        Task UpdateSubscriptionStatusAsync(string subscriptionId, EstadoSuscripcion estado);
 
     }
 }

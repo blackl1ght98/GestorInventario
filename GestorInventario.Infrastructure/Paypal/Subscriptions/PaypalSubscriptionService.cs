@@ -2,6 +2,7 @@
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
+using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Infrastructure.ExternalServices.Request;
 using GestorInventario.Infrastructure.ExternalServices.Response;
 using GestorInventario.Infrastructure.Mappers;
@@ -52,7 +53,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             }
         }
 
-        // Update the BuildProductRequest to use the request DTO
+      
         private CreateProductRequest BuildProductRequest(string productName, string productDescription,
             string productType, string productCategory)
         {
@@ -387,7 +388,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     return OperationResult<PlanPriceUpdateResultDto>.Fail(
                         "Ocurrió un error al obtener el plan. Inténtelo de nuevo más tarde.");
 
-                // responseBody.Data es PlanDetailsDto
+               
                 var pricingUpdates = DeterminePricingUpdates(
                     responseBody.Data, trialAmount, regularAmount, currency, planId);
 
@@ -673,8 +674,8 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Cancelar Subscripcion
 
-        public async Task<OperationResult<(string subId, string subStatus)>> CancelarSuscripcion(string subscriptionId,
-            string reason)
+        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> CancelarSuscripcion(
+            string subscriptionId, string reason)
         {
             try
             {
@@ -688,16 +689,16 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     subscriptionRequest,
                     describeError: (_, _) => "Error al cancelar la subscripcion");
                 if (!respuesta.Success)
-                    return OperationResult<(string, string)>.Fail(respuesta.Message);
+                    return OperationResult<(string, EstadoSuscripcion)>.Fail(respuesta.Message);
 
                 return await ObtenerDetallesSuscripcion(subscriptionId)
-                    .Bind(detalles => OperationResult<(string, string)>.Ok(
+                    .Bind(detalles => OperationResult<(string, EstadoSuscripcion)>.Ok(
                         (subscriptionId, detalles.Status), "Suscripción cancelada exitosamente"));
             }
             catch (Exception ex)
             {
                 // Capturamos cualquier otro error inesperado (red, timeout, etc.)
-                return OperationResult<(string, string)>.Fail($"Ocurrió un error inesperado: {ex.Message}");
+                return OperationResult<(string, EstadoSuscripcion)>.Fail($"Ocurrió un error inesperado: {ex.Message}");
             }
         }
 
@@ -705,8 +706,8 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Suspender suscripcion
 
-        public async Task<OperationResult<(string subId, string subStatus)>> SuspenderSuscripcion(string subscriptionId,
-            string reason)
+        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> SuspenderSuscripcion(
+            string subscriptionId, string reason)
         {
             try
             {
@@ -717,16 +718,16 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     razon,
                     describeError: (_, _) => "Error al suspender la subscripcion");
                 if (!respuesta.Success)
-                    return OperationResult<(string, string)>.Fail(respuesta.Message);
+                    return OperationResult<(string, EstadoSuscripcion)>.Fail(respuesta.Message);
 
                 return await ObtenerDetallesSuscripcion(subscriptionId)
-                    .Bind(details => OperationResult<(string, string)>.Ok(
+                    .Bind(details => OperationResult<(string, EstadoSuscripcion)>.Ok(
                         (subscriptionId, details.Status), "Subscripcion suspendida con éxito"));
             }
             catch (Exception ex)
             {
                 // Capturamos cualquier otro error inesperado (red, timeout, etc.)
-                return OperationResult<(string, string)>.Fail($"Ocurrió un error inesperado: {ex.Message}");
+                return OperationResult<(string, EstadoSuscripcion)>.Fail($"Ocurrió un error inesperado: {ex.Message}");
             }
         }
 
@@ -734,8 +735,8 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Activar suscripcion
 
-        public async Task<OperationResult<(string subId, string subStatus)>> ActivarSuscripcion(string subscriptionId,
-            string reason)
+        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> ActivarSuscripcion(
+            string subscriptionId, string reason)
         {
             try
             {
@@ -749,18 +750,18 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     razon,
                     describeError: (status, _) => $"Error al activar la suscripción {subscriptionId}: {status}");
                 if (!respuesta.Success)
-                    return OperationResult<(string, string)>.Fail(respuesta.Message);
+                    return OperationResult<(string, EstadoSuscripcion)>.Fail(respuesta.Message);
 
                 // 2. Obtener los detalles para confirmar el estado actual.
                 // Bind propaga el fallo con su mensaje, sin lanzar excepciones.
                 return await ObtenerDetallesSuscripcion(subscriptionId)
-                    .Bind(details => OperationResult<(string, string)>.Ok(
+                    .Bind(details => OperationResult<(string, EstadoSuscripcion)>.Ok(
                         (subscriptionId, details.Status), "Suscripción activada con éxito"));
             }
             catch (Exception ex)
             {
                 // Capturamos cualquier otro error inesperado (red, timeout, etc.)
-                return OperationResult<(string, string)>.Fail($"Ocurrió un error inesperado: {ex.Message}");
+                return OperationResult<(string, EstadoSuscripcion)>.Fail($"Ocurrió un error inesperado: {ex.Message}");
             }
         }
 

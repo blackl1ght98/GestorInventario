@@ -1,4 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.Paypal;
+﻿using GestorInventario.Domain.enums.Paypal;
+
+namespace GestorInventario.Application.DTOS.Paypal;
 
 public record PaypalSubscriptionDto
 {
@@ -7,7 +9,7 @@ public record PaypalSubscriptionDto
       
         public required string PlanId { get; init; }
        
-        public required string Status { get; init; }
+        public required EstadoSuscripcion Status { get; init; }
        
         public DateTime? StartTime { get; init; }
         

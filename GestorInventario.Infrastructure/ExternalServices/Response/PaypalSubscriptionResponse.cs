@@ -1,4 +1,5 @@
-﻿using GestorInventario.Infrastructure.ExternalServices.Common;
+﻿using GestorInventario.Domain.enums.Paypal;
+using GestorInventario.Infrastructure.ExternalServices.Common;
 using Newtonsoft.Json;
 
 namespace GestorInventario.Infrastructure.ExternalServices.Response
@@ -11,7 +12,7 @@ namespace GestorInventario.Infrastructure.ExternalServices.Response
         [JsonProperty("plan_id")]
         public required string PlanId { get; init; }
         [JsonProperty("status")]
-        public required string Status { get; init; }
+        public required EstadoSuscripcion Status { get; init; }
         [JsonProperty("start_time")]
         public DateTime? StartTime { get; init; }
         [JsonProperty("status_update_time")]
