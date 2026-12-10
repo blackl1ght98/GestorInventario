@@ -1,10 +1,7 @@
-﻿using GestorInventario.Application.DTOS;
-using GestorInventario.Application.DTOS.Paypal;
+﻿using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.enums.Pedido;
-using GestorInventario.Infrastructure.Caching;
-using GestorInventario.Infrastructure.ExternalServices;
 using GestorInventario.Infrastructure.ExternalServices.Common;
 using GestorInventario.Infrastructure.ExternalServices.Request;
 using GestorInventario.Shared.Utilities;
@@ -25,7 +22,7 @@ public class PaypalOrderTrackingService : IPaypalOrderTrackingService
         _paypal = paypal;
     }
 
-    public async Task<OperationResult<string  >> 
+    public async Task<OperationResult<string>>
         AddTrackingAsync(
             string paymentId,
             string captureId,
@@ -35,7 +32,7 @@ public class PaypalOrderTrackingService : IPaypalOrderTrackingService
         try
         {
             var trackingNumber = GenerarNumeroSeguimiento();
-           
+
             var trackingInfo = new PayPalTrackingInfoRequest
             {
                 CaptureId = captureId,
@@ -68,13 +65,12 @@ public class PaypalOrderTrackingService : IPaypalOrderTrackingService
                         $"Error al establecer el seguimiento: {resp.StatusCode} - {errBody}");
                 });
 
-            return OperationResult<string>.Ok(trackingNumber,"Informacion de envio agregada con exito");
-                
+            return OperationResult<string>.Ok(trackingNumber, "Informacion de envio agregada con exito");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error al agregar seguimiento en PayPal");
-           return OperationResult<string>.Fail("Ocurrio un error al agregar seguimiento");
+            return OperationResult<string>.Fail("Ocurrio un error al agregar seguimiento");
         }
     }
 

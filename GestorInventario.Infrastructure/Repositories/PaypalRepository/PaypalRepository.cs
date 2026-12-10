@@ -13,14 +13,9 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
     public class PaypalRepository : IPaypalRepository
     {
         public readonly GestorInventarioContext _context;    
-          
-       
-  
         public PaypalRepository(GestorInventarioContext context)
         {
             _context = context;          
-                   
-         
         }
         public async Task<PayPalPaymentDetails> ObtenerDetallePagoPorId(string paymentId) =>
             await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos: true)

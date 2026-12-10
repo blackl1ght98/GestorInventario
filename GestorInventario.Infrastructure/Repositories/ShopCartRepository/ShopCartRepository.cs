@@ -3,21 +3,17 @@ using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Data;
 using GestorInventario.Infrastructure.Extensions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+
 
 namespace GestorInventario.Infrastructure.Repositories.ShopCartRepository
 {
     public class ShopCartRepository : IShopCartRepository
     {
         private readonly GestorInventarioContext _context;     
-        private readonly ILogger<ShopCartRepository> _logger;         
-      
-        public ShopCartRepository(GestorInventarioContext context,  
-            ILogger<ShopCartRepository> logger )
+        public ShopCartRepository(GestorInventarioContext context
+        )
         {
             _context = context;        
-            _logger = logger;                
-           
         }
 
         // Obtener el carrito del usuario (Pedidos con EsCarrito = 1)

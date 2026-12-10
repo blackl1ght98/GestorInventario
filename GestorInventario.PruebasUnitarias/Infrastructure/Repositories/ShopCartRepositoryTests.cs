@@ -21,7 +21,7 @@ public class ShopCartRepositoryTests
     }
 
     private static ShopCartRepository CrearSut(GestorInventarioContext context)
-        => new(context, Mock.Of<ILogger<ShopCartRepository>>());
+        => new(context);
 
     private static Pedidos Carrito(int id, DateTime fechaPedido, bool esCarrito = true) => new()
     {

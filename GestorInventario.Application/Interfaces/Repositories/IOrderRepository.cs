@@ -1,4 +1,5 @@
-﻿using GestorInventario.Domain.Models;
+﻿using GestorInventario.Application.DTOS.Orders;
+using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Repositories
@@ -21,6 +22,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<int?> ObtenerPedidoIdPorPaymentIdAsync(string paymentId);
         Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id);
         Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo);
+        Task<DashboardResumenDto> ObtenerResumenDashboardAsync();
 
         Task<Pedidos> ObtenerPedidoConProductoAsync(int id);
 

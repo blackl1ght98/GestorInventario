@@ -1,7 +1,4 @@
-﻿using GestorInventario.Infrastructure.Configuration;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.DependencyInjection;
 using StackExchange.Redis;
 
 
@@ -11,12 +8,8 @@ namespace GestorInventario.Infrastructure.Extensions
     {
         public static IServiceCollection ConfigureRedis(
             this IServiceCollection services,
-            IConfiguration configuration,
-            ILogger logger)
+            string connectionString)
         {
-            var envConfig = new EnvironmentConfig(configuration);
-            string connectionString = envConfig.RedisConectionString;
-
             try
             {
                 var multiplexer = ConnectionMultiplexer.Connect(connectionString);
@@ -30,14 +23,13 @@ namespace GestorInventario.Infrastructure.Extensions
             
 
                 services.AddSingleton<IConnectionMultiplexer>(multiplexer);
-
-                logger.LogInformation("Redis conectado (instancia {Instance})", "GestorInventario");
                 return services;
             }
-            catch (Exception ex)
+            catch
             {
-                logger.LogError(ex, "Fallo conectando a Redis (instancia {Instance})", "GestorInventario");
-                throw;
+                // Si Redis está activo pero no responde, la aplicación debe arrancar.
+                services.AddDistributedMemoryCache();
+                return services;
             }
         }
 

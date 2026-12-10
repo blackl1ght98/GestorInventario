@@ -1,6 +1,5 @@
 ﻿using System.Globalization;
 using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Infrastructure.ExternalServices;
 using GestorInventario.Infrastructure.ExternalServices.Response;
 using GestorInventario.Shared.Utilities;
 using Newtonsoft.Json;

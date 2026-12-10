@@ -97,7 +97,8 @@ namespace GestorInventario.Controllers.AuthenticationController
                 var tokenResponse = await _tokenService.GenerarToken(result.Data.Id);
                 if (!tokenResponse.Success)
                 {
-                    _logger.LogError("Error al generar el token"+tokenResponse.Message);
+                    _logger.LogError("Error al generar el token para el usuario {UserId}: {Reason}",
+                        result.Data.Id, tokenResponse.Message);
                     return RedirectToAction("Error", "Home");
                 }
                 var token = tokenResponse.Unwrap();

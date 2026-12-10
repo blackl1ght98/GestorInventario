@@ -10,14 +10,10 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
     public class ProductRepository : IProductRepository
     {
         private readonly GestorInventarioContext _context;      
-         
-     
         public ProductRepository(GestorInventarioContext context)
         {
             _context = context;              
-                
         }    
-     
         public IQueryable<Productos> ObtenerTodosLosProductos() =>
             _context.Productos.ConProveedor().OrderBy(p => p.Id);
 

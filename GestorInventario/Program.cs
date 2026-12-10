@@ -18,8 +18,11 @@ var envConfig = new EnvironmentConfig(builder.Configuration);
 // Agregar variables de entorno a la configuración
 builder.Configuration.AddEnvironmentVariables();
 
-//Variables compartidas
-bool useRedis = envConfig.UseRedis;
+// Caché distribuida: Redis cuando está activo, memoria en caso contrario.
+if (envConfig.UseRedis)
+    builder.Services.ConfigureRedis(envConfig.RedisConectionString);
+else
+    builder.Services.AddDistributedMemoryCache();
 
 //Para que no salte una excepcion en consultas que son recursivas
 builder.Services.AddControllersWithViews().AddJsonOptions(options => options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
@@ -51,7 +54,7 @@ PayPalInvoiceRendererBootstrap.Initialize();
 builder.Services.AddPayPalHttpClient(builder.Configuration);
 builder.Services.AddWebOptimizer();
 //Configuracion de la memoria cache
-builder.Services.AddHybridCacheService(useRedis);
+builder.Services.AddHybridCacheService();
 //Configuracion de autenticacion
 builder.Services.AddConfigureAuthentication(builder.Configuration);
 

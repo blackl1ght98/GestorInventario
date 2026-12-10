@@ -5,9 +5,7 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Mappers;
-using GestorInventario.Domain.Common;
 using GestorInventario.Domain.enums.Pedido;
-
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 

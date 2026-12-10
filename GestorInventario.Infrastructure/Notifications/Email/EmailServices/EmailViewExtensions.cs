@@ -17,6 +17,12 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             [EmailView.ConfirmEmail] = "ViewsEmailService/ViewConfirmEmail",
         };
 
+        /// <summary>Nombres de archivo de todas las plantillas registradas.</summary>
+        public static IReadOnlyCollection<string> ViewFileNames =>
+            _viewNames.Values
+                .Select(name => Path.GetFileName(name) + ".cshtml")
+                .ToArray();
+
         public static string ToViewName(this EmailView view)
         {
             if (_viewNames.TryGetValue(view, out var name))

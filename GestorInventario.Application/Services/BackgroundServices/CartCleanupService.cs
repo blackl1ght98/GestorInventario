@@ -23,7 +23,7 @@ public class CartCleanupService : ICartCleanupService
 
     public async Task<int> CleanupAbandonedCartsAsync(CancellationToken ct)
     {
-        // 1. Buscar carritos activos con más de 24 horas de antigüedad
+        //  Buscar carritos activos con más de 24 horas de antigüedad
         var cutoff = DateTime.UtcNow.AddDays(-1);
         var abandonedCarts = await _shopCartRepository.ObtenerCarritosAbandonadosAsync(cutoff);
 

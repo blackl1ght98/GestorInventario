@@ -1,5 +1,4 @@
 ﻿using GestorInventario.Application.DTOS;
-using GestorInventario.Application.DTOS.Paypal;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;

@@ -50,7 +50,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
                 var usuarioPedido = pedidoUsuario.Email ?? "Email no disponible";
                 var nombreCliente = pedidoUsuario.NombreCompleto ?? "Cliente";
 
-                // Solo las líneas que realmente se reembolsaron en ESTA operación
+               
                 var detallesReembolsados = pedido.DetallePedido
                     .Where(d => detalleIdsReembolsados.Contains(d.Id))
                     .ToList();

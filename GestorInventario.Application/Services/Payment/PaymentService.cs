@@ -54,7 +54,7 @@ namespace GestorInventario.Application.Services.Payment
 
             var infoUsuario = result.Data;
 
-            // 2. Validar shopCart
+            // 2. Validar carrito
             var resultado = await ValidarCarritoYObtenerItems(userId);
             if (!resultado.Success)
                 return OperationResult<string>.Fail(resultado.Message);
@@ -74,7 +74,7 @@ namespace GestorInventario.Application.Services.Payment
 
             var checkout = await PrepararCheckoutParaPagoPayPal(preparePayment, moneda, infoUsuario);
 
-            // 4. ✅ Convertir shopCart a order PERSISTIENDO los totales calculados
+            // 4.  Convertir carrito a pedido PERSISTIENDO los totales calculados
             var shopCart = new ConvertShopCartToOrderDto
             {
                 Id = carrito.Id,

@@ -1,10 +1,7 @@
 ﻿using System.Globalization;
-using GestorInventario.Application.DTOS;
 using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.Exceptions;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
-using GestorInventario.Infrastructure.ExternalServices;
 using GestorInventario.Infrastructure.ExternalServices.Request;
 using GestorInventario.Infrastructure.ExternalServices.Response;
 using GestorInventario.Infrastructure.Mappers;
@@ -160,7 +157,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     IntervalUnit = intervalUnit, // "MONTH" o "YEAR"
                     IntervalCount = 1
                 },
-                TotalCycles = intervalUnit == "YEAR" ? 0 : 12, // ← Aquí está el cambio importante
+                TotalCycles = intervalUnit == "YEAR" ? 0 : 12, 
                 PricingScheme = new PricingSchemeRq
                 {
                     FixedPrice = new FixedPriceRq
@@ -305,9 +302,9 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 }
 
                 bool hasNextPage = plansListResponse.Links.Any(link => link.Rel == "next");
-                var detailedPlans = new List<PaypalPlanResponse>();
-                // Obtener detalles completos de cada plan (si quieres detalles completos)
-                foreach (var plan in plansListResponse.Plans)
+
+                // Los detalles se piden en paralelo: antes era una llamada remota por plan en serie.
+                var tareas = plansListResponse.Plans.Select(async plan =>
                 {
                     var requestPlanDetails = await _paypal.ExecutePayPalRequestAsync<string>(
                         HttpMethod.Get,
@@ -317,11 +314,11 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                             var errorBody = await err.Content.ReadAsStringAsync();
                             throw new InvalidOperationException($"Error al obtener los detalles de los planes");
                         });
-                    var planDetails = JsonConvert.DeserializeObject<PaypalPlanResponse>(requestPlanDetails);
+                    return JsonConvert.DeserializeObject<PaypalPlanResponse>(requestPlanDetails);
+                });
 
-                    if (planDetails != null)
-                        detailedPlans.Add(planDetails);
-                }
+                var detalles = await Task.WhenAll(tareas);
+                var detailedPlans = detalles.Where(d => d != null).Select(d => d!).ToList();
                 var result = PlanPageMapper.ToPageDto(detailedPlans, hasNextPage);
                 return OperationResult<SubscriptionPlansPageDto>.Ok(result);
             }

@@ -1,4 +1,5 @@
-﻿using GestorInventario.Application.Interfaces.Repositories;
+﻿using GestorInventario.Application.DTOS.Orders;
+using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Data;
@@ -136,6 +137,35 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
                 .Where(p => p.EstadoPedido == EstadoPedido.Pendiente.ToString() 
                             && p.FechaPedido <= limiteTiempo)
                 .ToListAsync();
+        }
+
+        public async Task<DashboardResumenDto> ObtenerResumenDashboardAsync()
+        {
+            var hoy = DateTime.Today;
+            var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
+            var entregados = EstadoPedido.Entregado.ToString();
+
+            var resumen = await _context.Pedidos
+                .Where(p => !p.EsCarrito)
+                .GroupBy(p => 1)
+                .Select(g => new DashboardResumenDto
+                {
+                    PedidosPagados = g.Count(p => p.EstadoPedido == EstadoPedido.Pagado.ToString()),
+                    PedidosDevueltos = g.Count(p => p.EstadoPedido == EstadoPedido.Rembolsado.ToString()),
+                    PedidosEntregados = g.Count(p => p.EstadoPedido == entregados),
+                    PedidosCancelados = g.Count(p => p.EstadoPedido == EstadoPedido.Cancelado.ToString()),
+                    PedidosHoy = g.Count(p => p.FechaPedido >= hoy),
+                    PedidosEsteMes = g.Count(p => p.FechaPedido >= inicioMes),
+                    IngresosTotales = g.Where(p => p.EstadoPedido == entregados)
+                        .Sum(p => (decimal?)p.Total) ?? 0,
+                    IngresosMesActual = g.Where(p => p.EstadoPedido == entregados && p.FechaPedido >= inicioMes)
+                        .Sum(p => (decimal?)p.Total) ?? 0,
+                    TicketPromedio = g.Where(p => p.EstadoPedido == entregados)
+                        .Average(p => (decimal?)p.Total) ?? 0
+                })
+                .FirstOrDefaultAsync();
+
+            return resumen ?? new DashboardResumenDto();
         }
         
         public async Task EliminarCarritoDevolviendoStockAsync(Pedidos pedido)

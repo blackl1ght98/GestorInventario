@@ -10,15 +10,10 @@ namespace GestorInventario.Infrastructure.Repositories.ProviderRepository
     public class ProviderRepository : IProviderRepository
     {
         private readonly GestorInventarioContext _context;
-       
-     
         public ProviderRepository(GestorInventarioContext context)
         {
             _context = context;
-           
-           
         }
-
         public IQueryable<Proveedores> ObtenerProveedores() =>
             _context.Proveedores.ConUsuario(incluirUsuario: true);
 

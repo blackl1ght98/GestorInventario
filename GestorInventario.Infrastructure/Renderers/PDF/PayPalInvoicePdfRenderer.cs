@@ -1,6 +1,5 @@
 ﻿using GestorInventario.Application.DTOS;
 using GestorInventario.Application.Interfaces.Renderer;
-using GestorInventario.Domain.Models;
 using QuestPDF.Fluent;
 
 namespace GestorInventario.Infrastructure.Renderers.PDF

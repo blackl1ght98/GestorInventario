@@ -154,11 +154,7 @@ namespace GestorInventario.Infrastructure.Extensions
                 throw;
             }
         }
-        public static async Task DeleteRangeEntityAsync<T>(this DbContext context, IEnumerable<T> entities) where T : class
-        {
-            context.Set<T>().RemoveRange(entities);
-           await context.SaveChangesAsync();
-        }   
+       
        
     }
 }

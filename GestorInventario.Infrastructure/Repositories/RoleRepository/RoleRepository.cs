@@ -9,10 +9,7 @@ namespace GestorInventario.Infrastructure.Repositories.RoleRepository
 {
     public class RoleRepository: IRoleRepository
     {
-       
         private readonly GestorInventarioContext _context;
-        
-       
         public RoleRepository(GestorInventarioContext context)
         {
          
@@ -35,8 +32,5 @@ namespace GestorInventario.Infrastructure.Repositories.RoleRepository
 
         public async Task<OperationResult<Roles>> AddAsync(Roles rol) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(rol), rol);
-        
-      
-       
     }
 }

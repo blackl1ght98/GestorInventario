@@ -1,6 +1,5 @@
-﻿using GestorInventario.Application.DTOS;
+﻿
 using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.Exceptions;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Resilience;
@@ -227,6 +226,11 @@ namespace GestorInventario.Controllers.PaypalControllers
                 }
 
                 var result = await _paypalSubscriptionService.DesactivarPlan(id);
+                if (!result.Success)
+                {
+                    TempData["ErrorMessage"] = result.Message;
+                    return RedirectToAction(nameof(MostrarPlanes));
+                }
                 await _planService.UpdatePlanStatusAsync(result.Data.planId, result.Data.planStatus);
 
                 return RedirectToAction(nameof(MostrarPlanes), new { mensaje = result.Message });

@@ -2,14 +2,13 @@
 using System.Text;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
 using GestorInventario.Infrastructure.Configuration;
-using GestorInventario.Infrastructure.ExternalServices;
 using GestorInventario.Infrastructure.ExternalServices.Response;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 
 namespace GestorInventario.Infrastructure.Paypal
 {
-    public class PayPalHttpClient: IPayPalHttpClient
+    public class PayPalHttpClient : IPayPalHttpClient
     {
         private readonly HttpClient _httpClient;
         private readonly EnvironmentConfig _environmentConfig;
@@ -22,7 +21,6 @@ namespace GestorInventario.Infrastructure.Paypal
 
         public async Task<string> GetAccessTokenAsync(string clientId, string clientSecret)
         {
-          
             var tokenUrl = "v1/oauth2/token";
             var byteArray = Encoding.ASCII.GetBytes($"{clientId}:{clientSecret}");
             var authHeader = Convert.ToBase64String(byteArray);
@@ -45,6 +43,7 @@ namespace GestorInventario.Infrastructure.Paypal
 
             return responseJson.AccessToken;
         }
+
         private (string clientId, string clientSecret) GetPaypalCredentials()
         {
             var clientId = _environmentConfig.ClientId;
@@ -53,16 +52,17 @@ namespace GestorInventario.Infrastructure.Paypal
             {
                 throw new InvalidOperationException("No se puede obtener el cliente id o secreto de cliente");
             }
+
             return (clientId, clientSecret);
         }
+
         public async Task<T> ExecutePayPalRequestAsync<T>(
-         HttpMethod method,
-         string endpoint,
-         object? content = null,
-         string? rawJsonBody = null,
-         Func<HttpResponseMessage, Task>? onError = null)
+            HttpMethod method,
+            string endpoint,
+            object? content = null,
+            string? rawJsonBody = null,
+            Func<HttpResponseMessage, Task>? onError = null)
         {
-            
             var (clientId, clientSecret) = GetPaypalCredentials();
             var token = await GetAccessTokenAsync(clientId, clientSecret);
 
@@ -85,6 +85,7 @@ namespace GestorInventario.Infrastructure.Paypal
                 var json = JsonConvert.SerializeObject(content);
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
             }
+
             var response = await _httpClient.SendAsync(request);
             var body = await response.Content.ReadAsStringAsync();
 
@@ -100,11 +101,12 @@ namespace GestorInventario.Infrastructure.Paypal
             var result = JsonConvert.DeserializeObject<T>(body);
             return result ?? throw new InvalidOperationException("Respuesta deserializada es null");
         }
+
         // 1. Para POST/PATCH con objeto (el más común para creación/actualización)
         public async Task<T> ExecutePayPalRequestAsync<T>(
-            HttpMethod method,              
+            HttpMethod method,
             string endpoint,
-            object content,                 // DTO o anónimo → se serializa
+            object content, // DTO o anónimo → se serializa
             Func<HttpResponseMessage, Task>? onError = null)
         {
             return await ExecutePayPalRequestAsync<T>(method, endpoint, content, null, onError);
@@ -122,13 +124,11 @@ namespace GestorInventario.Infrastructure.Paypal
 
         // 3. Para GET / DELETE / HEAD (sin body nunca)
         public async Task<T> ExecutePayPalRequestAsync<T>(
-            HttpMethod method,             
+            HttpMethod method,
             string endpoint,
             Func<HttpResponseMessage, Task>? onError = null)
         {
-
             return await ExecutePayPalRequestAsync<T>(method, endpoint, null, null, onError);
         }
-
     }
 }

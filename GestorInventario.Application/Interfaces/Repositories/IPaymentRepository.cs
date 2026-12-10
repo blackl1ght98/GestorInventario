@@ -17,7 +17,6 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<OperationResult<PayPalPaymentDetails>> AgregarDetallePagoAsync(PayPalPaymentDetails detalle);
         Task<OperationResult<PayPalPaymentDetails>> ActualizarDetallePagoAsync(PayPalPaymentDetails detalle);
         Task<OperationResult<PayPalPaymentItems>> AgregarPagoItemAsync(PayPalPaymentItems detalle);
-        Task<OperationResult<string>> EliminarDetallesPagoAsync(PayPalPaymentDetails pago);
         Task<OperationResult<PayPalPaymentShipping>> AgregarInfoEnvioAsync(PayPalPaymentShipping detalle);
         Task<OperationResult<PayPalPaymentCaptures>> AgregarCaptureAsync(PayPalPaymentCaptures detalle);
 

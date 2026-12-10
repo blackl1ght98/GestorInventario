@@ -10,8 +10,6 @@ namespace GestorInventario.Infrastructure.Repositories.RefundRepository
     public class RefundRepository:IRefundRepository
     {
         private readonly GestorInventarioContext _context;
-       
-
         public RefundRepository(GestorInventarioContext context)
         {
             _context = context;

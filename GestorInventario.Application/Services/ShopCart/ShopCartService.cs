@@ -72,7 +72,6 @@ namespace GestorInventario.Application.Services.ShopCart
         }
 
         // Método para crear un carrito si no existe
-        //propiedades que uso: ID
         public async Task<OperationResult<int>> CrearCarritoUsuario(int userId)
         {
             try
@@ -160,7 +159,7 @@ namespace GestorInventario.Application.Services.ShopCart
                 await _orderRepository.AgregarDetallePedidoAsync(detalle);
             }
 
-            // Actualizar el inventario (Reserva de stock)
+      
             producto.Cantidad -= productoDto.Cantidad;
             await _productRepository.ActualizarProductoAsync(producto);
 

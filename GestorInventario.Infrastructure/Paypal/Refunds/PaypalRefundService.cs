@@ -1,11 +1,7 @@
 using System.Globalization;
-using GestorInventario.Application.DTOS;
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds;
-using GestorInventario.Application.Services.Common;
-using GestorInventario.Domain.Common;
-using GestorInventario.Infrastructure.ExternalServices;
 using GestorInventario.Infrastructure.ExternalServices.Request;
 using GestorInventario.Infrastructure.ExternalServices.Response;
 using GestorInventario.Infrastructure.Helpers;
@@ -57,8 +53,7 @@ namespace GestorInventario.Infrastructure.Paypal.Refunds
                 : amount;
 
             return OperationResult<(string, decimal)>.Ok(
-                
-                (response.Id!, amountRefunded),"Reembolso procesado correctamente");
+                (response.Id!, amountRefunded), "Reembolso procesado correctamente");
         }
 
         private PaypalRefundRequest BuildRefundRequest(
@@ -92,10 +87,9 @@ namespace GestorInventario.Infrastructure.Paypal.Refunds
                 });
 
             return JsonConvert.DeserializeObject<PaypalRefundResponse>(responseBody)
-                ?? throw new InvalidOperationException("Respuesta de reembolso inválida");
+                   ?? throw new InvalidOperationException("Respuesta de reembolso inválida");
         }
-        // Antes: OrderDetailsResponse
-// Ahora: PayPalOrderDetailsDto
+
 
         public Task<bool> VerificarReembolsoExistenteAsync(
             PayPalOrderDetailsDto orderDetails,
@@ -103,7 +97,7 @@ namespace GestorInventario.Infrastructure.Paypal.Refunds
         {
             // Buscar en orderDetails.Refunds si ya hay uno con ese Amount
             var existe = orderDetails.Refunds
-                .Any(r => r.Amount == monto); // o con tolerancia decimal si hace falta
+                .Any(r => r.Amount == monto);
 
             return Task.FromResult(existe);
         }
@@ -116,6 +110,5 @@ namespace GestorInventario.Infrastructure.Paypal.Refunds
                 .FirstOrDefault(r => r.Amount == monto)
                 ?.RefundId;
         }
-     
     }
 }

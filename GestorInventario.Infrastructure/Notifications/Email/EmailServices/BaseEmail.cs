@@ -1,35 +1,46 @@
 ﻿using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Domain.enums.Email;
 using GestorInventario.Infrastructure.Configuration;
+using GestorInventario.Shared.Utilities;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using MimeKit;
 using MimeKit.Text;
 using RazorLight;
 
 namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
 {
-    public class BaseEmail: IBaseEmail
+    public class BaseEmail : IBaseEmail
     {
-       
         private readonly RazorLightEngine _razorEngine;
         private readonly string _templatesRoot;
-        private EnvironmentConfig _environmentConfig;
+        private readonly EnvironmentConfig _environmentConfig;
+        private readonly ILogger<BaseEmail> _logger;
 
-        public BaseEmail(IConfiguration configuration)
+        public BaseEmail(
+            IConfiguration configuration,
+            IHostEnvironment environment,
+            ILogger<BaseEmail> logger)
         {
-           
-
-            // Apunta a GestorInventario.Notifications/ViewsEmailService/ dentro del output
-            _templatesRoot = Path.Combine(AppContext.BaseDirectory, "Notifications", "Email", "ViewsEmailService");
-          _environmentConfig = new EnvironmentConfig(configuration);
+            _logger = logger;
+            _templatesRoot = ResolverCarpetaPlantillas(environment);
+            _environmentConfig = new EnvironmentConfig(configuration);
             _razorEngine = new RazorLightEngineBuilder()
                 .UseFileSystemProject(_templatesRoot)
                 .UseMemoryCachingProvider()
                 .Build();
         }
+
+        private static string ResolverCarpetaPlantillas(IHostEnvironment environment) =>
+            FilePathLocator.RequireDirectoryContainingFiles(
+                FilePathLocator.Combine(
+                    AppContext.BaseDirectory, "Notifications", "Email", "ViewsEmailService"),
+                new[] { AppContext.BaseDirectory, environment.ContentRootPath },
+                EmailViewExtensions.ViewFileNames.ToArray());
 
         public async Task<bool> BuildEmail(string correo, string subject, EmailView view, object model)
         {
@@ -40,29 +51,30 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             email.To.Add(MailboxAddress.Parse(correo));
             email.Subject = subject;
 
+            // view.ToViewName() devuelve "ViewsEmailService/ViewOtpCode"
+            // Como ya estamos dentro de la carpeta ViewsEmailService en el root,
+            // necesitamos extraer solo el nombre del archivo "ViewOtpCode"
+            var fileName = Path.GetFileName(view.ToViewName());
+            var templateKey = fileName + ".cshtml";
+
             try
             {
-                // view.ToViewName() devuelve "ViewsEmailService/ViewOtpCode"
-                // Como ya estamos dentro de la carpeta ViewsEmailService en el root,
-                // necesitamos extraer solo el nombre del archivo "ViewOtpCode"
-                var fileName = Path.GetFileName(view.ToViewName());
-                var templateKey = fileName + ".cshtml";
-
-              
-
                 // Usamos la clave relativa al root configurado
                 var html = await _razorEngine.CompileRenderAsync(templateKey, model);
                 email.Body = new TextPart(TextFormat.Html) { Text = html };
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"ERROR RazorLight: {ex.Message}");
+                _logger.LogError(ex, "Error compilando la plantilla de correo {Template}", templateKey);
                 throw;
             }
 
+            if (!int.TryParse(_environmentConfig.EmailPort, out var emailPort))
+                throw new InvalidOperationException(
+                    $"El puerto de correo '{_environmentConfig.EmailPort}' no es un número válido.");
+
             using var smtp = new SmtpClient();
             var emailHost = _environmentConfig.EmailHost;
-            var emailPort = int.Parse(_environmentConfig.EmailPort);
 
             await smtp.ConnectAsync(emailHost, emailPort, SecureSocketOptions.StartTls);
             await smtp.AuthenticateAsync(username, password);
@@ -72,6 +84,4 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             return true;
         }
     }
-
 }
-

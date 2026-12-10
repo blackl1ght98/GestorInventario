@@ -12,81 +12,51 @@ using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
 {
-    public class EmailService:IEmailService
+    public class EmailService : IEmailService
     {
-        
-          
-       
-     
         private readonly ILogger<EmailService> _logger;
         private readonly IPasswordResetService _password;
         private readonly IBaseEmail _baseemail;
         private readonly IUrlService _urlService;
         private readonly IUserRepository _userRepository;
+
         public EmailService(
             ILogger<EmailService> logger, IBaseEmail baseEmail,
-           IPasswordResetService pass, IUrlService url,IUserRepository userRepository)
+            IPasswordResetService pass, IUrlService url, IUserRepository userRepository)
         {
-                 
             _logger = logger;
-          
-            _password = pass;   
+
+            _password = pass;
             _baseemail = baseEmail;
             _urlService = url;
             _userRepository = userRepository;
-           
         }
+
         public async Task<OperationResult<string>> SendEmailAsyncRegister(EmailDto userDataRegister, int usuarioId)
         {
             try
-            {   
-                // Generar token
-                string textoEnlace = GenerateSecureToken();    
-                var resultadoToken = await ActualizarEmailVerificationTokenAsync(usuarioId, textoEnlace);
-                if (!resultadoToken.Success)
-                {
-                    return OperationResult<string>.Fail("Error al actualizar el token de verificación");
-                }
-                // Construir el enlace de recuperación
-                var model = new RegisterEmailViewmodel
-                {
-                    RecoveryLink = _urlService.BuildUrl(
-                    $"/user/confirm-registration/{usuarioId}/{textoEnlace}?redirect=true"),
-                };
-                var enviado=   await _baseemail.BuildEmail(userDataRegister.ToEmail, "Confirmar Email", EmailView.RegisterConfirmation, model);
-                if (!enviado)
-                {
-                    return OperationResult<string>.Fail("Error al enviar el email");
-                }
-               return OperationResult<string>.Ok("Operacion realizada con exito");
-            }
-            catch (Exception ex)
             {
-                return OperationResult<string>.Fail($"Ocurrio un error al enviar el email: {ex.Message}");
-            }
-        }
-        public async Task<OperationResult<string>> SendEmailAsyncConfirmEmail(EmailDto userDataRegister, int usuarioId)
-        {
-            try
-            {   
                 // Generar token
-                string textoEnlace = GenerateSecureToken();    
+                string textoEnlace = GenerateSecureToken();
                 var resultadoToken = await ActualizarEmailVerificationTokenAsync(usuarioId, textoEnlace);
                 if (!resultadoToken.Success)
                 {
                     return OperationResult<string>.Fail("Error al actualizar el token de verificación");
                 }
+
                 // Construir el enlace de recuperación
                 var model = new RegisterEmailViewmodel
                 {
                     RecoveryLink = _urlService.BuildUrl(
-                        $"/user/confirm-change-email/{usuarioId}/{textoEnlace}?redirect=true"),
+                        $"/user/confirm-registration/{usuarioId}/{textoEnlace}?redirect=true"),
                 };
-                var enviado=   await _baseemail.BuildEmail(userDataRegister.ToEmail, "Confirmar Email", EmailView.ConfirmEmail, model);
+                var enviado = await _baseemail.BuildEmail(userDataRegister.ToEmail, "Confirmar Email",
+                    EmailView.RegisterConfirmation, model);
                 if (!enviado)
                 {
                     return OperationResult<string>.Fail("Error al enviar el email");
                 }
+
                 return OperationResult<string>.Ok("Operacion realizada con exito");
             }
             catch (Exception ex)
@@ -94,6 +64,40 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 return OperationResult<string>.Fail($"Ocurrio un error al enviar el email: {ex.Message}");
             }
         }
+
+        public async Task<OperationResult<string>> SendEmailAsyncConfirmEmail(EmailDto userDataRegister, int usuarioId)
+        {
+            try
+            {
+                // Generar token
+                string textoEnlace = GenerateSecureToken();
+                var resultadoToken = await ActualizarEmailVerificationTokenAsync(usuarioId, textoEnlace);
+                if (!resultadoToken.Success)
+                {
+                    return OperationResult<string>.Fail("Error al actualizar el token de verificación");
+                }
+
+                // Construir el enlace de recuperación
+                var model = new RegisterEmailViewmodel
+                {
+                    RecoveryLink = _urlService.BuildUrl(
+                        $"/user/confirm-change-email/{usuarioId}/{textoEnlace}?redirect=true"),
+                };
+                var enviado = await _baseemail.BuildEmail(userDataRegister.ToEmail, "Confirmar Email",
+                    EmailView.ConfirmEmail, model);
+                if (!enviado)
+                {
+                    return OperationResult<string>.Fail("Error al enviar el email");
+                }
+
+                return OperationResult<string>.Ok("Operacion realizada con exito");
+            }
+            catch (Exception ex)
+            {
+                return OperationResult<string>.Fail($"Ocurrio un error al enviar el email: {ex.Message}");
+            }
+        }
+
         private static string GenerateSecureToken(int byteLength = 32)
         {
             var bytes = new byte[byteLength];
@@ -103,7 +107,9 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 .Replace('+', '-')
                 .Replace('/', '_');
         }
-        public async Task<OperationResult<string>> SendEmailAsyncResetPassword(EmailDto userDataResetPassword, int usuarioId)
+
+        public async Task<OperationResult<string>> SendEmailAsyncResetPassword(EmailDto userDataResetPassword,
+            int usuarioId)
         {
             try
             {
@@ -114,16 +120,19 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 {
                     return OperationResult<string>.Fail(resultado.Message);
                 }
+
                 string textoEnlace = GenerateSecureToken();
-                 await ActualizarEmailVerificationTokenAsync(usuarioId, textoEnlace);
-         
+                await ActualizarEmailVerificationTokenAsync(usuarioId, textoEnlace);
+
                 // 2. Solo preparar el modelo y enviar el correo
                 var model = new ResetPasswordEmailViewmodel
-                { 
-                    RecoveryLink = _urlService.BuildUrl($"/auth/restore-password/{usuarioId}/{textoEnlace}?redirect=true"),
+                {
+                    RecoveryLink =
+                        _urlService.BuildUrl($"/auth/restore-password/{usuarioId}/{textoEnlace}?redirect=true"),
                     TemporaryPassword = resultado.Data
                 };
-                var enviado = await _baseemail.BuildEmail(userDataResetPassword.ToEmail, "Recuperar Contraseña", EmailView.PasswordReset, model);
+                var enviado = await _baseemail.BuildEmail(userDataResetPassword.ToEmail, "Recuperar Contraseña",
+                    EmailView.PasswordReset, model);
                 if (!enviado)
                 {
                     return OperationResult<string>.Fail("Error al enviar el email");
@@ -137,24 +146,25 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 return OperationResult<string>.Fail($"Ocurrió un error al enviar el email: {ex.Message}");
             }
         }
-      
-        public async Task<OperationResult<string>> SendEmailAsyncLowStock(EmailDto correo, LowStockEmailData  producto)
-        {
 
+        public async Task<OperationResult<string>> SendEmailAsyncLowStock(EmailDto correo, LowStockEmailData producto)
+        {
             // Crear el modelo para la vista del correo electrónico
             var model = new LowStockViewmodel
             {
-                NombreProducto=producto.NombreProducto,
-                Cantidad=producto.Cantidad,
-                
+                NombreProducto = producto.NombreProducto,
+                Cantidad = producto.Cantidad,
             };
-            var enviado = await _baseemail.BuildEmail(correo.ToEmail, "Alerta: Bajo stock de product", EmailView.LowStock, model);
+            var enviado = await _baseemail.BuildEmail(correo.ToEmail, "Alerta: Bajo stock de product",
+                EmailView.LowStock, model);
             if (!enviado)
             {
                 return OperationResult<string>.Fail("Error al enviar el email");
             }
+
             return OperationResult<string>.Ok("Envio realizado con exito");
         }
+
         public async Task<OperationResult<string>> SendEmailAsyncFactura(EmailDto correo, string id)
         {
             // Crear el modelo para la vista del correo electrónico
@@ -162,13 +172,13 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             {
                 IdPago = id,
                 EnlaceDescarga = _urlService.BuildUrl($"/Facturas/DownloadInvoice?id={id}"),
-
             };
             var enviado = await _baseemail.BuildEmail(correo.ToEmail, "Descargar factura", EmailView.Invoice, model);
             if (!enviado)
             {
                 return OperationResult<string>.Fail("Error al enviar el correo");
             }
+
             return OperationResult<string>.Ok("Envio exitoso");
         }
 
@@ -200,7 +210,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 Productos = correo.Productos
             };
 
-           
+
             var enviados = 0;
             var fallidos = new List<string>();
 
@@ -211,7 +221,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                     var ok = await _baseemail.BuildEmail(
                         adminEmail,
                         "Solicitud de rembolso",
-                      EmailView.RefundRequest,
+                        EmailView.RefundRequest,
                         model);
 
                     if (ok) enviados++;
@@ -221,7 +231,6 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 {
                     _logger.LogError(ex, "Fallo enviando email de reembolso a un administrador");
                     fallidos.Add(adminEmail);
-                   
                 }
             }
 
@@ -239,11 +248,11 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
 
             return OperationResult<string>.Ok("Email enviado con éxito.");
         }
+
         public async Task<OperationResult<string>> EnviarNotificacionReembolsoAsync(EmailReembolsoAprobadoDto correo)
         {
             try
             {
-               
                 var viewmodel = new RefundApprovedViewmodel
                 {
                     NumeroPedido = correo.NumeroPedido,
@@ -253,13 +262,16 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                     CantidadADevolver = correo.CantidadADevolver,
                     MotivoRembolso = correo.MotivoRembolso,
                     Productos = correo.Productos,
-                    EsReembolsoTotal=correo.EsReembolsoTotal
+                    EsReembolsoTotal = correo.EsReembolsoTotal
                 };
-                var enviado = await _baseemail.BuildEmail(correo.EmailCliente, $"Tu reembolso para el order #{correo.NumeroPedido} ha sido aprobado", EmailView.RefundApproved, viewmodel);
+                var enviado = await _baseemail.BuildEmail(correo.EmailCliente,
+                    $"Tu reembolso para el order #{correo.NumeroPedido} ha sido aprobado", EmailView.RefundApproved,
+                    viewmodel);
                 if (!enviado)
                 {
                     return OperationResult<string>.Fail("Error al enviar el correo");
                 }
+
                 return OperationResult<string>.Ok("Envio exitoso");
             }
             catch (Exception ex)
@@ -268,21 +280,22 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 throw;
             }
         }
+
         public async Task<OperationResult<string>> SendMfaCodeEmail(string correo, string codigo)
         {
             try
             {
-                
                 var viewmodel = new OTPCode
                 {
-                    Email=correo,
-                    OTP=codigo
+                    Email = correo,
+                    OTP = codigo
                 };
                 var enviado = await _baseemail.BuildEmail(correo, "Codigo OTP", EmailView.OtpCode, viewmodel);
                 if (!enviado)
                 {
                     return OperationResult<string>.Fail("Error al enviar el correo");
                 }
+
                 return OperationResult<string>.Ok("Correo enviado con exito");
             }
             catch (Exception ex)
@@ -291,6 +304,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 throw;
             }
         }
+
         private async Task<OperationResult<string>> ActualizarEmailVerificationTokenAsync(int userId, string token)
         {
             var usuario = await _userRepository.ObtenerUsuarioPorId(userId);
@@ -301,8 +315,5 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             await _userRepository.ActualizarUsuarioAsync(usuario);
             return OperationResult<string>.Ok("Token actualizado correctamente");
         }
-
-
     }
- }
-
+}

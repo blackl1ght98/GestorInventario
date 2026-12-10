@@ -185,23 +185,14 @@ namespace GestorInventario.Infrastructure.Configuration
             return services;
         }
         //5. SERVICIOS QUE REQUIEREN CONFIGURACION MANUAL
-        public static IServiceCollection AddHybridCacheService(this IServiceCollection services, bool useRedis)
+        public static IServiceCollection AddHybridCacheService(this IServiceCollection services)
         {
-           
             services.AddSingleton<IHybridCacheService, HybridCacheService>(provider =>
-            {
-                var redis = provider.GetRequiredService<IDistributedCache>();
-                var memoryCache = provider.GetRequiredService<IMemoryCache>();
-             
-                IConnectionMultiplexer connectionMultiplexer = null;
-                if (useRedis)
-                {
-                    connectionMultiplexer = provider.GetService<IConnectionMultiplexer>();
-                }
-                return new HybridCacheService(redis,memoryCache,connectionMultiplexer);
+                new HybridCacheService(
+                    provider.GetRequiredService<IDistributedCache>(),
+                    provider.GetRequiredService<IMemoryCache>(),
+                    provider.GetService<IConnectionMultiplexer>()));
 
-            });
-       
             return services;
         }
     }

@@ -11,13 +11,11 @@ namespace GestorInventario.Infrastructure.Repositories.AdminRepository
     public class UserRepository : IUserRepository
     {
         private readonly GestorInventarioContext _context;       
-        private readonly ILogger<UserRepository> _logger;
+        
     
-        public UserRepository(GestorInventarioContext context,   ILogger<UserRepository> logger)
+        public UserRepository(GestorInventarioContext context)
         {
             _context = context;            
-            _logger = logger;     
-         
         }
         
         public IQueryable<Usuarios> ObtenerUsuariosPorRol(int rolId) =>
@@ -101,7 +99,7 @@ namespace GestorInventario.Infrastructure.Repositories.AdminRepository
             {
                 _context.EntityModified(usuario);
                 await _context.UpdateEntityAsync(usuario);
-                return OperationResult<string>.Ok("Edicion realizada con exito");
+                return OperationResult<string>.Ok(string.Empty, "Edicion realizada con exito");
             });
         }
 

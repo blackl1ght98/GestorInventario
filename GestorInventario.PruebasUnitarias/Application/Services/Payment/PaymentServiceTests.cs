@@ -1,0 +1,109 @@
+using GestorInventario.Application.DTOS.Email;
+using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.Interfaces.Data;
+using GestorInventario.Application.Interfaces.EmailServices;
+using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Application.Services.Payment;
+using GestorInventario.Domain.enums.Pedido;
+using GestorInventario.Domain.Models;
+using GestorInventario.Shared.Utilities;
+using Microsoft.Extensions.Logging;
+using Moq;
+using Xunit;
+
+namespace GestorInventario.PruebasUnitarias.Application.Services.Payment;
+
+public class PaymentServiceTests
+{
+    private readonly Mock<IUnitOfWork> _uow = new();
+    private readonly Mock<IUserRepository> _users = new();
+    private readonly Mock<IOrderRepository> _orders = new();
+    private readonly Mock<IPaypalRepository> _paypal = new();
+    private readonly Mock<IPaypalOrderService> _paypalOrder = new();
+    private readonly Mock<IEmailService> _email = new();
+    private readonly Mock<ICurrentUserAccessor> _currentUser = new();
+    private readonly Mock<IUrlService> _url = new();
+    private readonly Mock<ILogger<PaymentService>> _logger = new();
+    private readonly PaymentService _sut;
+
+    public PaymentServiceTests()
+    {
+        _uow.SetupGet(u => u.UserRepository).Returns(_users.Object);
+        _uow.SetupGet(u => u.OrderRepository).Returns(_orders.Object);
+        _uow.SetupGet(u => u.PaypalRepository).Returns(_paypal.Object);
+
+        _sut = new PaymentService(
+            _currentUser.Object, _logger.Object, _uow.Object, _paypalOrder.Object,
+            _email.Object, _paypal.Object, _url.Object);
+    }
+
+    private static RefundDto Refund() => new()
+    {
+        NumeroPedido = "PED-1",
+        NombreCliente = "Cliente",
+        EmailCliente = "cliente@test.com",
+        MotivoRembolso = "Prueba"
+    };
+
+    [Fact]
+    public async Task ReintentarPago_PedidoCancelado_DevuelveMensajeEspecifico()
+    {
+        _orders.Setup(r => r.ObtenerPedidoPorIdAsync(10)).ReturnsAsync(new Pedidos
+        {
+            Id = 10,
+            EstadoPedido = EstadoPedido.Cancelado.ToString(),
+            NumeroPedido = "PED-10"
+        });
+
+        var resultado = await _sut.ReintentarPago(10);
+
+        Assert.False(resultado.Success);
+        Assert.Equal("No puedes pagar un pedido ya cancelado", resultado.Message);
+    }
+
+    [Fact]
+    public async Task ProcesarRembolso_ConItems_RegistraYEnviaEmail()
+    {
+        var detalles = new PayPalOrderDetailsDto
+        {
+            OrderId = "pay-1",
+            Intent = "CAPTURE",
+            Status = "COMPLETED",
+            Items = new List<PayPalItemDto>
+            {
+                new() { Name = "Producto", Sku = "SKU-1", UnitAmount = 10m, Quantity = 1, Currency = "EUR" }
+            }
+        };
+        _paypal.Setup(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()))
+            .ReturnsAsync(OperationResult<Rembolso>.Ok(new Rembolso()));
+        _email.Setup(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()))
+            .ReturnsAsync(OperationResult<string>.Ok("Enviado"));
+
+        var resultado = await _sut.ProcesarRembolso(detalles, 1, Refund(), 10, "cliente@test.com");
+
+        Assert.True(resultado.Success);
+        _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Once);
+        _email.Verify(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ProcesarRembolso_SinItems_DevuelveFailSinRegistrar()
+    {
+        var detalles = new PayPalOrderDetailsDto
+        {
+            OrderId = "pay-1",
+            Intent = "CAPTURE",
+            Status = "COMPLETED",
+            Items = new List<PayPalItemDto>()
+        };
+
+        var resultado = await _sut.ProcesarRembolso(detalles, 1, Refund(), 10, "cliente@test.com");
+
+        Assert.False(resultado.Success);
+        Assert.Equal("No se puede procesar el rembolso sin productos asociados", resultado.Message);
+        _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+        _email.Verify(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Never);
+    }
+}

@@ -10,13 +10,9 @@ namespace GestorInventario.Infrastructure.Repositories.PaymentRepository
     public class PaymentRepository:IPaymentRepository
     {
         public readonly GestorInventarioContext _context;
-     
-   
         public PaymentRepository(GestorInventarioContext context)
         {
             _context = context;
-          
-         
         }
     
         public async Task<PayPalPaymentDetails> ObtenerDetallesPagoPorIDAsync(string pagoId) =>
@@ -50,18 +46,6 @@ namespace GestorInventario.Infrastructure.Repositories.PaymentRepository
 
         public async Task<OperationResult<PayPalPaymentRefunds>> AgregarRefundAsync(PayPalPaymentRefunds refund) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(refund), refund);
-        public async Task<OperationResult<string>> EliminarDetallesPagoAsync(PayPalPaymentDetails pago)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentItems);
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentCaptures);
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentShipping);
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentRefunds);
-
-
-                return OperationResult<string>.Ok("Pedido eliminado con exito");
-            });
-        }
+       
     }
 }

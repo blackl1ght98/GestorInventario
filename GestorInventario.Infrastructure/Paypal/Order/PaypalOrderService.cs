@@ -1,10 +1,8 @@
-﻿using GestorInventario.Application.DTOS;
-using GestorInventario.Application.DTOS.Checkout;
+﻿using GestorInventario.Application.DTOS.Checkout;
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.Common;
-using GestorInventario.Infrastructure.ExternalServices;
 using GestorInventario.Infrastructure.ExternalServices.Common;
 using GestorInventario.Infrastructure.ExternalServices.Request;
 using GestorInventario.Infrastructure.ExternalServices.Response;
@@ -16,19 +14,20 @@ using Newtonsoft.Json;
 
 namespace GestorInventario.Infrastructure.Paypal.Order
 {
-    public class PaypalOrderService: IPaypalOrderService
+    public class PaypalOrderService : IPaypalOrderService
     {
-        private readonly ILogger<PaypalOrderService> _logger;    
+        private readonly ILogger<PaypalOrderService> _logger;
         private readonly IPayPalHttpClient _paypal;
-    
+
         public PaypalOrderService(ILogger<PaypalOrderService> logger,
-           IPayPalHttpClient paypal)
+            IPayPalHttpClient paypal)
         {
-            _logger = logger;           
+            _logger = logger;
             _paypal = paypal;
-          
         }
-        #region Crear orden 
+
+        #region Crear orden
+
         public async Task<OperationResult<CreateOrderResultDto>> CreateOrderWithPaypalAsync(CheckoutDto pagar)
         {
             try
@@ -46,7 +45,7 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                             $"Error al crear orden: {resp.StatusCode} - {body}");
                     });
 
-                // PayPalOrderResponse solo existe en Infrastructure
+               
                 var createdPayment = JsonConvert.DeserializeObject<PayPalOrderResponse>(responseBody);
                 if (createdPayment == null || string.IsNullOrEmpty(createdPayment.Id))
                     return OperationResult<CreateOrderResultDto>.Fail(
@@ -79,15 +78,15 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                     $"Ocurrió un error inesperado: {ex.Message}");
             }
         }
+
         private CreateOrderRequest BuildOrder(CheckoutDto pagar)
         {
             var itemsParaPayPal = pagar.Items.ConvertAll(item =>
             {
-                // El precio ya viene calculado desde el PaymentService
+            
                 decimal precioUnitario = item.Price;
 
-                // Calculamos el impuesto unitario aquí mismo usando la utilidad estática
-                // No necesitamos BD para esto, solo el precio.
+          
                 decimal impuestoPorUnidad = CalculadoraFiscal.CalcularIvaUnitario(precioUnitario);
 
                 return new Item
@@ -119,18 +118,19 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                         Amount = new Amount
                         {
                             CurrencyCode = pagar.Currency,
-                            Value = PayPalFormatter.FormatearPayPal(pagar.TotalAmount), // <--- Usa el Total del Request
+                            Value = PayPalFormatter.FormatearPayPal(pagar.TotalAmount), 
                             Breakdown = new AmountBreakdown
                             {
                                 ItemTotal = new Money
                                 {
                                     CurrencyCode = pagar.Currency,
-                                    Value = PayPalFormatter.FormatearPayPal(pagar.Subtotal) // <--- Usa el Subtotal del Request
+                                    Value = PayPalFormatter
+                                        .FormatearPayPal(pagar.Subtotal) 
                                 },
                                 TaxTotal = new Money
                                 {
                                     CurrencyCode = pagar.Currency,
-                                    Value = PayPalFormatter.FormatearPayPal(pagar.Iva) // <--- Usa el Iva del Request
+                                    Value = PayPalFormatter.FormatearPayPal(pagar.Iva) 
                                 },
                                 ShippingAmount = new Money
                                 {
@@ -171,26 +171,27 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                 }
             };
         }
+
         #endregion
 
         #region Capturar el pago (orden)
+
         public async Task<OperationResult<PayPalOrderDetailsDto>> CapturarPagoAsync(string paymentId)
         {
             try
             {
-
                 var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
-                   HttpMethod.Post,
-                   $"v2/checkout/orders/{paymentId}/capture",
-                   rawJsonBody: "{}",
+                    HttpMethod.Post,
+                    $"v2/checkout/orders/{paymentId}/capture",
+                    rawJsonBody: "{}",
                     async resp =>
                     {
                         var body = await resp.Content.ReadAsStringAsync();
                         throw new InvalidOperationException($"Error al capturar: {resp.StatusCode} - {body}");
                     });
                 var paypalResponse = JsonConvert.DeserializeObject<OrderDetailsResponse>(responseBody);
-                
-               var dto = PaypalMappingService.MapToOrderDetailsDto(paypalResponse);
+
+                var dto = PaypalMappingService.MapToOrderDetailsDto(paypalResponse);
                 return OperationResult<PayPalOrderDetailsDto>.Ok(dto);
             }
             catch (InvalidOperationException ex)
@@ -205,7 +206,8 @@ namespace GestorInventario.Infrastructure.Paypal.Order
 
         #endregion
 
-        #region Obtener detalles del pago  paypal   
+        #region Obtener detalles del pago  paypal
+
         public async Task<OperationResult<PayPalOrderDetailsDto>> ObtenerDetallesPagoEjecutadoAsync(string id)
         {
             try
@@ -221,7 +223,8 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                     });
 
                 var paypalResponse = JsonConvert.DeserializeObject<OrderDetailsResponse>(responseBody)
-                                     ?? throw new InvalidOperationException("No se pudo deserializar la respuesta de PayPal");
+                                     ?? throw new InvalidOperationException(
+                                         "No se pudo deserializar la respuesta de PayPal");
 
                 var dto = PaypalMappingService.MapToOrderDetailsDto(paypalResponse);
                 return OperationResult<PayPalOrderDetailsDto>.Ok(dto);
@@ -235,11 +238,7 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                 return OperationResult<PayPalOrderDetailsDto>.Fail($"Error inesperado: {ex.Message}");
             }
         }
-           
-
-        }
-        #endregion
-
-       
     }
 
+    #endregion
+}

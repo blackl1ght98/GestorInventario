@@ -151,8 +151,6 @@ public class OrderServiceTests
 
         Assert.True(resultado.Success);
         _mockPaymentRepository.Verify(
-            r => r.EliminarDetallesPagoAsync(It.IsAny<PayPalPaymentDetails>()), Times.Never);
-        _mockPaymentRepository.Verify(
             r => r.AgregarCaptureAsync(It.IsAny<PayPalPaymentCaptures>()), Times.Never);
         _mockPaymentRepository.Verify(
             r => r.AgregarRefundAsync(It.IsAny<PayPalPaymentRefunds>()), Times.Never);

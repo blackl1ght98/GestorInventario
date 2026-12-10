@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
@@ -16,14 +17,15 @@ namespace GestorInventario.Infrastructure.Renderers
             _environment = environment;
         }
 
-        public async Task<Stream> ProcessImageOnDemand(string imagePath, int? width = null, int? height = null, int quality = 50, bool isLcpCandidate = false)
+        public async Task<Stream> ProcessImageOnDemand(string imagePath, int? width = null, int? height = null,
+            int quality = 50, bool isLcpCandidate = false)
         {
             try
             {
                 // 1. RUTA ABSOLUTA: combinamos ContentRootPath + wwwroot + ruta relativa de la imagen.
                 //    imagePath llega como "imagenes/xxx.webp" (sin slash inicial), TrimStart('/') lo protege
                 //    por si llega con uno.
-                var physicalPath = Path.Combine(
+                var physicalPath = FilePathLocator.Combine(
                     _environment.ContentRootPath, "wwwroot",
                     imagePath.TrimStart('/'));
 
@@ -81,7 +83,8 @@ namespace GestorInventario.Infrastructure.Renderers
                         bitmap.Dispose();
                     }
 
-                    _logger.LogDebug("Imagen redimensionada a {Width}x{Height}", resizedBitmap.Width, resizedBitmap.Height);
+                    _logger.LogDebug("Imagen redimensionada a {Width}x{Height}", resizedBitmap.Width,
+                        resizedBitmap.Height);
                 }
 
                 // 10. CONVERTIR A SKImage: el tipo que sabe codificar a PNG/JPG/WebP.
@@ -130,10 +133,10 @@ namespace GestorInventario.Infrastructure.Renderers
         }
 
         public async Task<string> OptimizeAndSaveImageAsync(
-      byte[] imageBytes,
-      string originalFileName,
-      string folder = "imagenes",
-      bool isLcpCandidate = false)
+            byte[] imageBytes,
+            string originalFileName,
+            string folder = "imagenes",
+            bool isLcpCandidate = false)
         {
             try
             {
@@ -147,7 +150,7 @@ namespace GestorInventario.Infrastructure.Renderers
 
                 // 3. RUTA DE DESTINO: combinamos ContentRootPath + wwwroot + carpeta.
                 //    _environment.ContentRootPath apunta a la raíz de la aplicación.
-                var folderPath = Path.Combine(_environment.ContentRootPath, "wwwroot", folder);
+                var folderPath = FilePathLocator.Combine(_environment.ContentRootPath, "wwwroot", folder);
 
                 // 4. CARPETA: si no existe, la creamos (idempotente, podemos llamarlo siempre).
                 if (!Directory.Exists(folderPath))
@@ -156,7 +159,7 @@ namespace GestorInventario.Infrastructure.Renderers
                 }
 
                 // 5. PATH FINAL: ruta absoluta donde escribiremos el archivo.
-                var filePath = Path.Combine(folderPath, fileName);
+                var filePath = FilePathLocator.Combine(folderPath, fileName);
 
                 // 6. DECODIFICAR: envolvemos los bytes en un stream y SkiaSharp lo interpreta como imagen.
                 //    Soporta PNG, JPG, WebP, etc. Devuelve null si el formato no se reconoce.
@@ -244,7 +247,6 @@ namespace GestorInventario.Infrastructure.Renderers
                 throw;
             }
         }
-
 
 
         private bool ShouldConvertToWebP(string extension)
