@@ -113,7 +113,7 @@ namespace GestorInventario.Application.Services.Products
                     producto.Imagen = await _imageOptimizerService.OptimizeAndSaveImageAsync(
                         model.ArchivoImagenBytes,
                         model.ArchivoImagenNombre,
-                        "imagenes");
+                        CarpetasContenido.Imagenes);
 
                     seGeneroNuevaImagen = true;
 
@@ -137,7 +137,7 @@ namespace GestorInventario.Application.Services.Products
             if (resultado.Success && seGeneroNuevaImagen && !string.IsNullOrEmpty(imagenAnterior)) // ← NUEVO
             {
                 string fileName = Path.GetFileName(imagenAnterior);
-                await _gestorArchivos.BorrarArchivo(fileName, "imagenes");
+                await _gestorArchivos.BorrarArchivo(fileName, CarpetasContenido.Imagenes);
             }
 
             _logger.LogInformation(
@@ -166,7 +166,7 @@ namespace GestorInventario.Application.Services.Products
             {
                 string fileName = Path.GetFileName(producto.Imagen);
                 string codigoBarras = Path.GetFileName(producto.CodigoBarrasImagen);
-                await _gestorArchivos.BorrarArchivo(fileName, "imagenes");
+                await _gestorArchivos.BorrarArchivo(fileName, CarpetasContenido.Imagenes);
                 await _gestorArchivos.BorrarArchivo(codigoBarras, "barcodes");
             }
 

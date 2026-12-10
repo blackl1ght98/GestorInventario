@@ -1,4 +1,6 @@
-﻿namespace GestorInventario.Application.Interfaces.Services
+﻿using GestorInventario.Shared.Utilities;
+
+namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IImageOptimizerService
     {
@@ -6,7 +8,7 @@
         Task<string> OptimizeAndSaveImageAsync(
          byte[] imageBytes,
          string originalFileName,
-         string folder = "imagenes",
+         string folder = CarpetasContenido.Imagenes,
          bool isLcpCandidate = false);
 
     }

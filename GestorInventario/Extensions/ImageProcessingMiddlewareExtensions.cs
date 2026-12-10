@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Shared.Utilities;
 using Microsoft.AspNetCore.Http;
 
 namespace GestorInventario.Extensions
@@ -7,7 +8,7 @@ namespace GestorInventario.Extensions
     {
         private const int DefaultQuality = 80;
         private const int DefaultCacheSeconds = 300;
-        private const string RoutePrefix = "/imagenes/";
+        private const string RoutePrefix = "/" + CarpetasContenido.Imagenes + "/";
 
         private static readonly Dictionary<string, string> AllowedContentTypes =
             new(StringComparer.OrdinalIgnoreCase)

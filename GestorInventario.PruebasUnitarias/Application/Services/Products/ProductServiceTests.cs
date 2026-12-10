@@ -101,7 +101,7 @@ public class ProductServiceTests
 
         _mockRepo.Setup(r => r.ExisteNombreProductoAsync(dto.NombreProducto)).ReturnsAsync(false);
         _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
-                dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, "imagenes", false))
+                dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, CarpetasContenido.Imagenes, false))
             .ReturnsAsync("/imagenes/foto_optimizada.jpg");
         _mockRepo.Setup(r => r.AgregarProductoAsync(It.IsAny<Productos>()))
             .ReturnsAsync(OperationResult<Productos>.Ok());
@@ -169,7 +169,7 @@ public class ProductServiceTests
         };
         _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(1)).ReturnsAsync(producto);
         _mockImageOptimizer.Setup(i => i.OptimizeAndSaveImageAsync(
-                dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, "imagenes", false))
+                dto.ArchivoImagenBytes, dto.ArchivoImagenNombre, CarpetasContenido.Imagenes, false))
             .ReturnsAsync("/imagenes/nueva_optimizada.jpg");
         _mockRepo.Setup(r => r.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
@@ -178,7 +178,7 @@ public class ProductServiceTests
 
         Assert.True(resultado.Success);
         Assert.Equal("/imagenes/nueva_optimizada.jpg", producto.Imagen);
-        _mockArchivos.Verify(a => a.BorrarArchivo("vieja.jpg", "imagenes"), Times.Once);
+        _mockArchivos.Verify(a => a.BorrarArchivo("vieja.jpg", CarpetasContenido.Imagenes), Times.Once);
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class ProductServiceTests
         var resultado = await _sut.EliminarProducto(1);
 
         Assert.True(resultado.Success);
-        _mockArchivos.Verify(a => a.BorrarArchivo("producto1.jpg", "imagenes"), Times.Once);
+        _mockArchivos.Verify(a => a.BorrarArchivo("producto1.jpg", CarpetasContenido.Imagenes), Times.Once);
         _mockArchivos.Verify(a => a.BorrarArchivo("code1.png", "barcodes"), Times.Once);
     }
 

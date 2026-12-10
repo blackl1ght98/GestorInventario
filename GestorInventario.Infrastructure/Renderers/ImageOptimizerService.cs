@@ -1,6 +1,6 @@
 ﻿using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Shared.Utilities;
-using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
 
@@ -9,9 +9,9 @@ namespace GestorInventario.Infrastructure.Renderers
     public class ImageOptimizerService : IImageOptimizerService
     {
         private readonly ILogger<ImageOptimizerService> _logger;
-        private readonly IHostEnvironment _environment;
-//
-        public ImageOptimizerService(ILogger<ImageOptimizerService> logger, IHostEnvironment environment)
+        private readonly IWebHostEnvironment _environment;
+
+        public ImageOptimizerService(ILogger<ImageOptimizerService> logger, IWebHostEnvironment environment)
         {
             _logger = logger;
             _environment = environment;
@@ -22,12 +22,11 @@ namespace GestorInventario.Infrastructure.Renderers
         {
             try
             {
-                // 1. RUTA ABSOLUTA: combinamos ContentRootPath + wwwroot + ruta relativa de la imagen.
-                //    imagePath llega como "imagenes/xxx.webp" (sin slash inicial), TrimStart('/') lo protege
-                //    por si llega con uno.
+                // 1. RUTA ABSOLUTA: WebRootPath ya apunta a wwwroot y respeta un web root
+                //    configurado distinto. imagePath llega como "imagenes/xxx.webp" (sin slash
+                //    inicial); TrimStart('/') lo protege por si llega con uno.
                 var physicalPath = FilePathLocator.Combine(
-                    _environment.ContentRootPath, "wwwroot",
-                    imagePath.TrimStart('/'));
+                    _environment.WebRootPath, imagePath.TrimStart('/'));
 
                 // 2. CASO BORDE: si el archivo no existe en disco, salimos con null y log de aviso.
                 if (!File.Exists(physicalPath))
@@ -135,7 +134,7 @@ namespace GestorInventario.Infrastructure.Renderers
         public async Task<string> OptimizeAndSaveImageAsync(
             byte[] imageBytes,
             string originalFileName,
-            string folder = "imagenes",
+            string folder = CarpetasContenido.Imagenes,
             bool isLcpCandidate = false)
         {
             try
@@ -148,9 +147,8 @@ namespace GestorInventario.Infrastructure.Renderers
                 // 2. NOMBRE ÚNICO: generamos un GUID para evitar colisiones en disco.
                 var fileName = $"{Guid.NewGuid()}{finalExtension}";
 
-                // 3. RUTA DE DESTINO: combinamos ContentRootPath + wwwroot + carpeta.
-                //    _environment.ContentRootPath apunta a la raíz de la aplicación.
-                var folderPath = FilePathLocator.Combine(_environment.ContentRootPath, "wwwroot", folder);
+                // 3. RUTA DE DESTINO: WebRootPath + carpeta configurada en CarpetasContenido.
+                var folderPath = FilePathLocator.Combine(_environment.WebRootPath, folder);
 
                 // 4. CARPETA: si no existe, la creamos (idempotente, podemos llamarlo siempre).
                 if (!Directory.Exists(folderPath))
