@@ -3,7 +3,9 @@ using System.Text;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
 using GestorInventario.Infrastructure.Configuration;
 using GestorInventario.Infrastructure.ExternalServices.Response;
+using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 
 namespace GestorInventario.Infrastructure.Paypal
@@ -12,123 +14,135 @@ namespace GestorInventario.Infrastructure.Paypal
     {
         private readonly HttpClient _httpClient;
         private readonly EnvironmentConfig _environmentConfig;
+        private readonly ILogger<PayPalHttpClient> _logger;
 
-        public PayPalHttpClient(HttpClient httpClientFactory, IConfiguration configuration)
+        public PayPalHttpClient(
+            HttpClient httpClientFactory,
+            IConfiguration configuration,
+            ILogger<PayPalHttpClient> logger)
         {
             _httpClient = httpClientFactory;
             _environmentConfig = new EnvironmentConfig(configuration);
+            _logger = logger;
         }
 
-        public async Task<string> GetAccessTokenAsync(string clientId, string clientSecret)
+        public async Task<OperationResult<string>> GetAccessTokenAsync(string clientId, string clientSecret)
         {
-            var tokenUrl = "v1/oauth2/token";
-            var byteArray = Encoding.ASCII.GetBytes($"{clientId}:{clientSecret}");
-            var authHeader = Convert.ToBase64String(byteArray);
-            var request = new HttpRequestMessage(HttpMethod.Post, tokenUrl);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authHeader);
-            request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            try
             {
-                { "grant_type", "client_credentials" }
-            });
+                var tokenUrl = "v1/oauth2/token";
+                var byteArray = Encoding.ASCII.GetBytes($"{clientId}:{clientSecret}");
+                var authHeader = Convert.ToBase64String(byteArray);
+                var request = new HttpRequestMessage(HttpMethod.Post, tokenUrl);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authHeader);
+                request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    { "grant_type", "client_credentials" }
+                });
 
-            var response = await _httpClient.SendAsync(request);
-            response.EnsureSuccessStatusCode();
+                var response = await _httpClient.SendAsync(request);
+                var responseString = await response.Content.ReadAsStringAsync();
 
-            var responseString = await response.Content.ReadAsStringAsync();
-            var responseJson = JsonConvert.DeserializeObject<TokenResponsePayPal>(responseString);
-            if (responseJson?.AccessToken == null)
-            {
-                throw new InvalidOperationException("No se pudo obtener el token de acceso.");
+                if (!response.IsSuccessStatusCode)
+                    return OperationResult<string>.Fail(
+                        $"Error al obtener el token de PayPal: {(int)response.StatusCode} - {responseString}");
+
+                var responseJson = JsonConvert.DeserializeObject<TokenResponsePayPal>(responseString);
+
+                return responseJson?.AccessToken is null
+                    ? OperationResult<string>.Fail("No se pudo obtener el token de acceso.")
+                    : OperationResult<string>.Ok(responseJson.AccessToken, "Token de PayPal obtenido");
             }
-
-            return responseJson.AccessToken;
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Fallo inesperado al obtener el token de PayPal");
+                return OperationResult<string>.Fail($"Error al obtener el token de PayPal: {ex.Message}");
+            }
         }
 
-        private (string clientId, string clientSecret) GetPaypalCredentials()
+        private OperationResult<(string ClientId, string ClientSecret)> ObtenerCredenciales()
         {
             var clientId = _environmentConfig.ClientId;
             var clientSecret = _environmentConfig.ClientSecret;
-            if (clientId == null || clientSecret == null)
-            {
-                throw new InvalidOperationException("No se puede obtener el cliente id o secreto de cliente");
-            }
 
-            return (clientId, clientSecret);
+            return string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret)
+                ? OperationResult<(string, string)>.Fail(
+                    "No se puede obtener el cliente id o secreto de cliente")
+                : OperationResult<(string, string)>.Ok((clientId, clientSecret));
         }
 
-        public async Task<T> ExecutePayPalRequestAsync<T>(
+        public async Task<OperationResult<T>> ExecutePayPalRequestAsync<T>(
             HttpMethod method,
             string endpoint,
             object? content = null,
             string? rawJsonBody = null,
-            Func<HttpResponseMessage, Task>? onError = null)
+            Func<int, string, string>? describeError = null)
         {
-            var (clientId, clientSecret) = GetPaypalCredentials();
-            var token = await GetAccessTokenAsync(clientId, clientSecret);
-
-            if (string.IsNullOrEmpty(token))
-                throw new InvalidOperationException("No se pudo obtener token de PayPal");
-
-            var request = new HttpRequestMessage(method, endpoint)
+            try
             {
-                Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token) }
-            };
+                var credenciales = ObtenerCredenciales();
+                if (!credenciales.Success)
+                    return OperationResult<T>.Fail(credenciales.Message);
 
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                var token = await GetAccessTokenAsync(credenciales.Data!.ClientId, credenciales.Data.ClientSecret);
+                if (!token.Success)
+                    return OperationResult<T>.Fail(token.Message);
 
-            if (rawJsonBody != null)
-            {
-                request.Content = new StringContent(rawJsonBody, Encoding.UTF8, "application/json");
+                var request = new HttpRequestMessage(method, endpoint)
+                {
+                    Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token.Data) }
+                };
+
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                if (rawJsonBody != null)
+                {
+                    request.Content = new StringContent(rawJsonBody, Encoding.UTF8, "application/json");
+                }
+                else if (content != null)
+                {
+                    var json = JsonConvert.SerializeObject(content);
+                    request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                }
+
+                var response = await _httpClient.SendAsync(request);
+                var body = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                    return OperationResult<T>.Fail(
+                        describeError?.Invoke((int)response.StatusCode, body)
+                            ?? $"PayPal error {(int)response.StatusCode}: {body}");
+
+                if (typeof(T) == typeof(string))
+                    return OperationResult<T>.Ok((T)(object)body);
+
+                var result = JsonConvert.DeserializeObject<T>(body);
+
+                return result is null
+                    ? OperationResult<T>.Fail("Respuesta deserializada es null")
+                    : OperationResult<T>.Ok(result);
             }
-            else if (content != null)
+            catch (Exception ex)
             {
-                var json = JsonConvert.SerializeObject(content);
-                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                _logger.LogError(ex, "Error en petición PayPal {Method} {Endpoint}", method, endpoint);
+                return OperationResult<T>.Fail($"Error inesperado: {ex.Message}");
             }
-
-            var response = await _httpClient.SendAsync(request);
-            var body = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-            {
-                if (onError != null) await onError(response);
-                throw new HttpRequestException($"PayPal error {response.StatusCode} → {body}");
-            }
-
-            if (typeof(T) == typeof(string))
-                return (T)(object)body;
-
-            var result = JsonConvert.DeserializeObject<T>(body);
-            return result ?? throw new InvalidOperationException("Respuesta deserializada es null");
         }
 
         // 1. Para POST/PATCH con objeto (el más común para creación/actualización)
-        public async Task<T> ExecutePayPalRequestAsync<T>(
+        public async Task<OperationResult<T>> ExecutePayPalRequestAsync<T>(
             HttpMethod method,
             string endpoint,
-            object content, // DTO o anónimo → se serializa
-            Func<HttpResponseMessage, Task>? onError = null)
-        {
-            return await ExecutePayPalRequestAsync<T>(method, endpoint, content, null, onError);
-        }
+            object content,
+            Func<int, string, string>? describeError = null) =>
+            await ExecutePayPalRequestAsync<T>(method, endpoint, content, null, describeError);
 
-        // 2. Para POST/PATCH con body JSON crudo (casos especiales que la api devuelve "{}" )
-        public async Task<T> ExecutePayPalRequestAsync<T>(
+        // 2. Para POST/PATCH con body JSON crudo
+        public async Task<OperationResult<T>> ExecutePayPalRequestAsync<T>(
             HttpMethod method,
             string endpoint,
             string rawJsonBody,
-            Func<HttpResponseMessage, Task>? onError = null)
-        {
-            return await ExecutePayPalRequestAsync<T>(method, endpoint, null, rawJsonBody, onError);
-        }
-
-        // 3. Para GET / DELETE / HEAD (sin body nunca)
-        public async Task<T> ExecutePayPalRequestAsync<T>(
-            HttpMethod method,
-            string endpoint,
-            Func<HttpResponseMessage, Task>? onError = null)
-        {
-            return await ExecutePayPalRequestAsync<T>(method, endpoint, null, null, onError);
-        }
+            Func<int, string, string>? describeError = null) =>
+            await ExecutePayPalRequestAsync<T>(method, endpoint, null, rawJsonBody, describeError);
     }
 }

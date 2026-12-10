@@ -34,18 +34,17 @@ namespace GestorInventario.Infrastructure.Paypal.Order
             {
                 var order = BuildOrder(pagar);
 
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     "v2/checkout/orders",
                     order,
-                    async resp =>
-                    {
-                        var body = await resp.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al crear orden: {resp.StatusCode} - {body}");
-                    });
+                    describeError: (status, body) => $"Error al crear orden: {status} - {body}");
 
-               
+                if (!respuesta.Success)
+                    return OperationResult<CreateOrderResultDto>.Fail(respuesta.Message);
+
+                var responseBody = respuesta.Unwrap();
+
                 var createdPayment = JsonConvert.DeserializeObject<PayPalOrderResponse>(responseBody);
                 if (createdPayment == null || string.IsNullOrEmpty(createdPayment.Id))
                     return OperationResult<CreateOrderResultDto>.Fail(
@@ -67,10 +66,6 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                 };
 
                 return OperationResult<CreateOrderResultDto>.Ok(dto, "URL a la que redirigir");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return OperationResult<CreateOrderResultDto>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -180,26 +175,25 @@ namespace GestorInventario.Infrastructure.Paypal.Order
         {
             try
             {
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v2/checkout/orders/{paymentId}/capture",
                     rawJsonBody: "{}",
-                    async resp =>
-                    {
-                        var body = await resp.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException($"Error al capturar: {resp.StatusCode} - {body}");
-                    });
-                var paypalResponse = JsonConvert.DeserializeObject<OrderDetailsResponse>(responseBody);
+                    describeError: (status, body) => $"Error al capturar: {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<PayPalOrderDetailsDto>.Fail(respuesta.Message);
+
+                var paypalResponse = JsonConvert.DeserializeObject<OrderDetailsResponse>(respuesta.Unwrap());
+                if (paypalResponse is null)
+                    return OperationResult<PayPalOrderDetailsDto>.Fail(
+                        "No se pudo deserializar la respuesta de PayPal");
 
                 var dto = PaypalMappingService.MapToOrderDetailsDto(paypalResponse);
                 return OperationResult<PayPalOrderDetailsDto>.Ok(dto);
             }
-            catch (InvalidOperationException ex)
-            {
-                return OperationResult<PayPalOrderDetailsDto>.Fail(ex.Message);
-            }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error inesperado al capturar el pago {PaymentId}", paymentId);
                 return OperationResult<PayPalOrderDetailsDto>.Fail($"Ocurrió un error inesperado: {ex.Message}");
             }
         }
@@ -212,29 +206,25 @@ namespace GestorInventario.Infrastructure.Paypal.Order
         {
             try
             {
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Get,
                     $"v2/checkout/orders/{id}",
-                    async resp =>
-                    {
-                        var errBody = await resp.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al obtener detalles de orden {id}: {resp.StatusCode} - {errBody}");
-                    });
+                    describeError: (status, body) =>
+                        $"Error al obtener detalles de orden {id}: {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<PayPalOrderDetailsDto>.Fail(respuesta.Message);
 
-                var paypalResponse = JsonConvert.DeserializeObject<OrderDetailsResponse>(responseBody)
-                                     ?? throw new InvalidOperationException(
-                                         "No se pudo deserializar la respuesta de PayPal");
+                var paypalResponse = JsonConvert.DeserializeObject<OrderDetailsResponse>(respuesta.Unwrap());
+                if (paypalResponse is null)
+                    return OperationResult<PayPalOrderDetailsDto>.Fail(
+                        "No se pudo deserializar la respuesta de PayPal");
 
                 var dto = PaypalMappingService.MapToOrderDetailsDto(paypalResponse);
                 return OperationResult<PayPalOrderDetailsDto>.Ok(dto);
             }
-            catch (InvalidOperationException ex)
-            {
-                return OperationResult<PayPalOrderDetailsDto>.Fail(ex.Message);
-            }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error inesperado al obtener los detalles del pago {OrderId}", id);
                 return OperationResult<PayPalOrderDetailsDto>.Fail($"Error inesperado: {ex.Message}");
             }
         }

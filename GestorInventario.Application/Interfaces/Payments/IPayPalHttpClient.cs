@@ -1,35 +1,31 @@
-﻿namespace GestorInventario.Application.Interfaces.Infrastructure.Paypal
+﻿using GestorInventario.Shared.Utilities;
+
+namespace GestorInventario.Application.Interfaces.Infrastructure.Paypal
 {
     public interface IPayPalHttpClient
     {
-        Task<string> GetAccessTokenAsync(string clientId, string clientSecret);
+        Task<OperationResult<string>> GetAccessTokenAsync(string clientId, string clientSecret);
+
         // Sobrecarga principal (la más completa)
-        Task<T> ExecutePayPalRequestAsync<T>(
+        Task<OperationResult<T>> ExecutePayPalRequestAsync<T>(
             HttpMethod method,
             string endpoint,
             object? content = null,
             string? rawJsonBody = null,
-            Func<HttpResponseMessage, Task>? onError = null);
+            Func<int, string, string>? describeError = null);
 
-        // Sobrecarga para content + onError (la que más vas a usar)
-        Task<T> ExecutePayPalRequestAsync<T>(
+        // Sobrecarga para content + mensaje de error personalizado
+        Task<OperationResult<T>> ExecutePayPalRequestAsync<T>(
             HttpMethod method,
             string endpoint,
             object content,
-            Func<HttpResponseMessage, Task>? onError = null);
+            Func<int, string, string>? describeError = null);
 
-        // Sobrecarga para rawJsonBody + onError
-        Task<T> ExecutePayPalRequestAsync<T>(
+        // Sobrecarga para rawJsonBody + mensaje de error personalizado
+        Task<OperationResult<T>> ExecutePayPalRequestAsync<T>(
             HttpMethod method,
             string endpoint,
             string rawJsonBody,
-            Func<HttpResponseMessage, Task>? onError = null);
-
-        // Sobrecarga para GET/DELETE sin body
-        Task<T> ExecutePayPalRequestAsync<T>(
-            HttpMethod method,
-            string endpoint,
-            Func<HttpResponseMessage, Task>? onError = null);
-
+            Func<int, string, string>? describeError = null);
     }
 }

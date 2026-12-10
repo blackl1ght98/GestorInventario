@@ -43,9 +43,12 @@ namespace GestorInventario.Infrastructure.Paypal.Refunds
 
             var request = BuildRefundRequest(amount, currency, nota ?? "Pedido rembolsado");
             var response = await ExecuteRefundAsync(captureId, request);
+            if (!response.Success)
+                return OperationResult<(string, decimal)>.Fail(response.Message);
 
+            var refund = response.Unwrap();
             var amountRefunded = decimal.TryParse(
-                response.Amount?.Value,
+                refund.Amount?.Value,
                 NumberStyles.Any,
                 CultureInfo.InvariantCulture,
                 out var parsed)
@@ -53,7 +56,7 @@ namespace GestorInventario.Infrastructure.Paypal.Refunds
                 : amount;
 
             return OperationResult<(string, decimal)>.Ok(
-                (response.Id!, amountRefunded), "Reembolso procesado correctamente");
+                (refund.Id!, amountRefunded), "Reembolso procesado correctamente");
         }
 
         private PaypalRefundRequest BuildRefundRequest(
@@ -72,22 +75,24 @@ namespace GestorInventario.Infrastructure.Paypal.Refunds
             };
         }
 
-        private async Task<PaypalRefundResponse> ExecuteRefundAsync(
+        private async Task<OperationResult<PaypalRefundResponse>> ExecuteRefundAsync(
             string captureId,
             PaypalRefundRequest request)
         {
-            var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+            var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                 HttpMethod.Post,
                 $"v2/payments/captures/{captureId}/refund",
                 request,
-                async resp =>
-                {
-                    var errBody = await resp.Content.ReadAsStringAsync();
-                    throw new InvalidOperationException($"Error PayPal: {resp.StatusCode} - {errBody}");
-                });
+                describeError: (status, body) => $"Error PayPal: {status} - {body}");
 
-            return JsonConvert.DeserializeObject<PaypalRefundResponse>(responseBody)
-                   ?? throw new InvalidOperationException("Respuesta de reembolso inválida");
+            if (!respuesta.Success)
+                return OperationResult<PaypalRefundResponse>.Fail(respuesta.Message);
+
+            var dto = JsonConvert.DeserializeObject<PaypalRefundResponse>(respuesta.Unwrap());
+
+            return dto is null
+                ? OperationResult<PaypalRefundResponse>.Fail("Respuesta de reembolso inválida")
+                : OperationResult<PaypalRefundResponse>.Ok(dto);
         }
 
 

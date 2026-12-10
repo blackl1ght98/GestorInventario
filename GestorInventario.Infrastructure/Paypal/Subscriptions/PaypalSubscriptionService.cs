@@ -32,25 +32,19 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             try
             {
                 var productRequest = BuildProductRequest(productName, productDescription, productType, productCategory);
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v1/catalogs/products/",
                     productRequest,
-                    async error =>
-                    {
-                        var errorBody = await error.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al crear el product {error.StatusCode} - {errorBody}");
-                    });
-                var productResponse = JsonConvert.DeserializeObject<CreateProductResponse>(responseBody);
+                    describeError: (status, body) => $"Error al crear el product {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<string>.Fail(respuesta.Message);
 
-                string productId = productResponse.Id;
-                return OperationResult<string>.Ok(productId, "Producto creado con exito");
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<string>.Fail(ex.Message);
+                var productResponse = JsonConvert.DeserializeObject<CreateProductResponse>(respuesta.Unwrap());
+                if (productResponse?.Id is null)
+                    return OperationResult<string>.Fail("No se pudo crear el producto en PayPal.");
+
+                return OperationResult<string>.Ok(productResponse.Id, "Producto creado con exito");
             }
             catch (Exception ex)
             {
@@ -82,26 +76,19 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 var planRequest = BuildPaypalPlanRequest(productId, planName, description, amount, currency, trialDays,
                     trialAmount, intervalUnit);
 
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     "v1/billing/plans",
                     planRequest,
-                    async err =>
-                    {
-                        var errorBody = await err.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al crear la suscripcion {err.StatusCode} - {errorBody}");
-                    });
+                    describeError: (status, body) => $"Error al crear la suscripcion {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<string>.Fail(respuesta.Message);
 
-                var responseObject = JsonConvert.DeserializeObject<PaypalPlanDetailsResponse>(responseBody);
+                var responseObject = JsonConvert.DeserializeObject<PaypalPlanDetailsResponse>(respuesta.Unwrap());
+                if (responseObject?.Id is null)
+                    return OperationResult<string>.Fail("No se pudo crear el plan de suscripción en PayPal.");
 
-                string createdPlanId = responseObject.Id;
-                return OperationResult<string>.Ok(createdPlanId, "Plano creado con exito");
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<string>.Fail(ex.Message);
+                return OperationResult<string>.Ok(responseObject.Id, "Plano creado con exito");
             }
             catch (Exception ex)
             {
@@ -201,25 +188,19 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
             try
             {
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Get,
                     $"v1/billing/plans/{id}",
-                    async error =>
-                    {
-                        var errBody = await error.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al obtener los detalles del plan: {error.StatusCode} - {errBody}");
-                    });
+                    describeError: (status, body) =>
+                        $"Error al obtener los detalles del plan: {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<PlanDetailsDto>.Fail(respuesta.Message);
 
-                var planDetails = JsonConvert.DeserializeObject<PaypalPlanDetailsResponse>(responseBody);
+                var planDetails = JsonConvert.DeserializeObject<PaypalPlanDetailsResponse>(respuesta.Unwrap());
                 if (planDetails == null)
                     return OperationResult<PlanDetailsDto>.Fail("No se pudieron obtener los detalles del plan.");
 
                 return OperationResult<PlanDetailsDto>.Ok(PlanDetailsMapper.ToDto(planDetails));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return OperationResult<PlanDetailsDto>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -236,17 +217,14 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
         {
             try
             {
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Get,
                     $"v1/catalogs/products?page_size={pageSize}&page={page}",
-                    async err =>
-                    {
-                        var errorBody = await err.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al obtener los productos {err.StatusCode} - {errorBody}");
-                    });
+                    describeError: (status, body) => $"Error al obtener los productos {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<ProductsPageDto>.Fail(respuesta.Message);
 
-                var jsonResponse = JsonConvert.DeserializeObject<PaypalProductCollectionResponse>(responseBody);
+                var jsonResponse = JsonConvert.DeserializeObject<PaypalProductCollectionResponse>(respuesta.Unwrap());
                 if (jsonResponse == null)
                     return OperationResult<ProductsPageDto>.Fail("Respuesta de productos vacía");
 
@@ -267,10 +245,6 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
                 return OperationResult<ProductsPageDto>.Ok(dto);
             }
-            catch (InvalidOperationException ex)
-            {
-                return OperationResult<ProductsPageDto>.Fail(ex.Message);
-            }
             catch (Exception ex)
             {
                 return OperationResult<ProductsPageDto>.Fail($"Ocurrió un error inesperado: {ex.Message}");
@@ -286,20 +260,17 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
         {
             try
             {
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Get,
                     $"v1/billing/plans?page_size={pageSize}&page={page}",
-                    async err =>
-                    {
-                        var errorBody = await err.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException($"Error al obtener los planes");
-                    });
+                    describeError: (_, _) => "Error al obtener los planes");
+                if (!respuesta.Success)
+                    return OperationResult<SubscriptionPlansPageDto>.Fail(respuesta.Message);
+
                 // Deserializamos usando el DTO tipado para la lista
-                var plansListResponse = JsonConvert.DeserializeObject<PaypalPlansCollectionResponse>(responseBody);
+                var plansListResponse = JsonConvert.DeserializeObject<PaypalPlansCollectionResponse>(respuesta.Unwrap());
                 if (plansListResponse == null)
-                {
-                    throw new InvalidOperationException("No se pudo obtener los planes");
-                }
+                    return OperationResult<SubscriptionPlansPageDto>.Fail("No se pudo obtener los planes");
 
                 bool hasNextPage = plansListResponse.Links.Any(link => link.Rel == "next");
 
@@ -310,15 +281,17 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     await semaforo.WaitAsync();
                     try
                     {
-                        var requestPlanDetails = await _paypal.ExecutePayPalRequestAsync<string>(
+                        var detalle = await _paypal.ExecutePayPalRequestAsync<string>(
                             HttpMethod.Get,
                             $"v1/billing/plans/{plan.Id}",
-                            async err =>
-                            {
-                                var errorBody = await err.Content.ReadAsStringAsync();
-                                throw new InvalidOperationException($"Error al obtener los detalles de los planes");
-                            });
-                        return JsonConvert.DeserializeObject<PaypalPlanResponse>(requestPlanDetails);
+                            describeError: (_, _) => "Error al obtener los detalles de los planes");
+                        if (!detalle.Success)
+                            return OperationResult<PaypalPlanResponse>.Fail(detalle.Message);
+
+                        var dto = JsonConvert.DeserializeObject<PaypalPlanResponse>(detalle.Unwrap());
+                        return dto is null
+                            ? OperationResult<PaypalPlanResponse>.Fail("No se pudieron obtener los detalles del plan")
+                            : OperationResult<PaypalPlanResponse>.Ok(dto);
                     }
                     finally
                     {
@@ -326,15 +299,14 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     }
                 });
 
-                var detalles = await Task.WhenAll(tareas);
-                var detailedPlans = detalles.Where(d => d != null).Select(d => d!).ToList();
+                var resultados = await Task.WhenAll(tareas);
+                var fallo = resultados.FirstOrDefault(r => !r.Success);
+                if (fallo is not null)
+                    return OperationResult<SubscriptionPlansPageDto>.Fail(fallo.Message);
+
+                var detailedPlans = resultados.Select(r => r.Unwrap()).ToList();
                 var result = PlanPageMapper.ToPageDto(detailedPlans, hasNextPage);
                 return OperationResult<SubscriptionPlansPageDto>.Ok(result);
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<SubscriptionPlansPageDto>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -351,28 +323,24 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
         {
             try
             {
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                var consulta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Get,
                     $"v1/catalogs/products/{id}",
-                    async err =>
-                    {
-                        var errorBody = await err.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al obtener la informacion para editar el product: {err.StatusCode} - {errorBody}");
-                    });
+                    describeError: (status, body) =>
+                        $"Error al obtener la informacion para editar el product: {status} - {body}");
+                if (!consulta.Success)
+                    return OperationResult<string>.Fail(consulta.Message);
 
                 // Crear la solicitud PATCH usando DTOs
                 var patchRequest = BuildEditProductRequest(name, description);
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                var actualizacion = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Patch,
                     $"v1/catalogs/products/{id}",
                     patchRequest,
-                    async err =>
-                    {
-                        var errorBody = await err.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al  editar el product: {err.StatusCode} - {errorBody}");
-                    });
+                    describeError: (status, body) => $"Error al  editar el product: {status} - {body}");
+                if (!actualizacion.Success)
+                    return OperationResult<string>.Fail(actualizacion.Message);
+
                 return OperationResult<string>.Ok("Producto actualizado con éxito");
             }
             catch (Exception ex)
@@ -431,27 +399,26 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 // Request solo de Infrastructure (PayPal)
                 var planRequest = new UpdatePricingPlanRequest { PricingSchemes = pricingUpdates };
 
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v1/billing/plans/{planId}/update-pricing-schemes",
                     planRequest,
-                    async err =>
+                    describeError: (status, body) =>
                     {
-                        var errorBody = await err.Content.ReadAsStringAsync();
-                        var errorResponse = JsonConvert.DeserializeObject<PaypalErrorResponse>(errorBody);
+                        var errorResponse = JsonConvert.DeserializeObject<PaypalErrorResponse>(body);
 
-                        if (errorResponse?.Name == "PRICING_SCHEME_INVALID_AMOUNT")
-                            throw new InvalidOperationException(
-                                "Uno o más precios son idénticos al valor actual. Debes proporcionar un precio diferente.");
-
-                        if (errorResponse?.Name == "PRICING_SCHEME_UPDATE_NOT_ALLOWED")
-                            throw new InvalidOperationException(
+                        return errorResponse?.Name switch
+                        {
+                            "PRICING_SCHEME_INVALID_AMOUNT" =>
+                                "Uno o más precios son idénticos al valor actual. Debes proporcionar un precio diferente.",
+                            "PRICING_SCHEME_UPDATE_NOT_ALLOWED" =>
                                 "No es posible actualizar el precio de un plan activo que ya tiene suscripciones asociadas. " +
-                                "Crea un nuevo plan o actualiza las suscripciones de forma individual.");
-
-                        throw new InvalidOperationException(
-                            $"Error al actualizar precios: {err.StatusCode} - {errorBody}");
+                                "Crea un nuevo plan o actualiza las suscripciones de forma individual.",
+                            _ => $"Error al actualizar precios: {status} - {body}"
+                        };
                     });
+                if (!respuesta.Success)
+                    return OperationResult<PlanPriceUpdateResultDto>.Fail(respuesta.Message);
 
                 // DTO limpio hacia Application
                 var resultDto = new PlanPriceUpdateResultDto
@@ -466,11 +433,6 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 };
 
                 return OperationResult<PlanPriceUpdateResultDto>.Ok(resultDto, "Precio actualizado en PayPal");
-            }
-            catch (InvalidOperationException ex)
-            {
-                _logger.LogError(ex, "Error al actualizar el precio del plan");
-                return OperationResult<PlanPriceUpdateResultDto>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -580,35 +542,24 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             {
                 CultureHelper.SetInvariantCulture();
                 var subscriptionRequest = BuildSubscriptionRequest(id, returnUrl, cancelUrl, planName);
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     "v1/billing/subscriptions",
                     subscriptionRequest,
-                    async err =>
-                    {
-                        var errBody = await err.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException($"Error al subscribirse: {err.StatusCode} - {errBody}");
-                    });
+                    describeError: (status, body) => $"Error al subscribirse: {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<string>.Fail(respuesta.Message);
 
-                var subscriptionJson = JsonConvert.DeserializeObject<SubcriptionCreateResponse>(responseBody);
+                var subscriptionJson = JsonConvert.DeserializeObject<SubcriptionCreateResponse>(respuesta.Unwrap());
                 if (subscriptionJson == null)
-                {
-                    throw new InvalidOperationException("No se pudo iniciar el proceso para suscribirse");
-                }
+                    return OperationResult<string>.Fail("No se pudo iniciar el proceso para suscribirse");
 
-                var approvalLink = subscriptionJson?.Links?.FirstOrDefault(link => link.Rel == "approve")?.Href;
+                var approvalLink = subscriptionJson.Links?.FirstOrDefault(link => link.Rel == "approve")?.Href;
                 if (string.IsNullOrEmpty(approvalLink))
-                {
-                    throw new InvalidOperationException(
+                    return OperationResult<string>.Fail(
                         "No se encontró el enlace de aprobación en la respuesta de PayPal.");
-                }
 
                 return OperationResult<string>.Ok(approvalLink, "Redirigiendo...");
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<string>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -648,23 +599,16 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
         {
             try
             {
-                var responseBody = await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Get,
                     $"v1/billing/subscriptions/{subscriptionId}",
-                    async err =>
-                    {
-                        var errBody = await err.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException($"Error al obtener los detalles de la subscripcion");
-                    });
+                    describeError: (_, _) => "Error al obtener los detalles de la subscripcion");
+                if (!respuesta.Success)
+                    return OperationResult<PaypalSubscriptionDto>.Fail(respuesta.Message);
 
-                var subscriptionDetails = JsonConvert.DeserializeObject<PaypalSubscriptionResponse>(responseBody);
+                var subscriptionDetails = JsonConvert.DeserializeObject<PaypalSubscriptionResponse>(respuesta.Unwrap());
                 var result = SubscriptionDetailsMapper.ToDto(subscriptionDetails);
                 return OperationResult<PaypalSubscriptionDto>.Ok(result);
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<PaypalSubscriptionDto>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -681,23 +625,16 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
         {
             try
             {
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v1/billing/plans/{planId}/deactivate",
-                    async error =>
-                    {
-                        var errBody = await error.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al desactivar el plan: {error.StatusCode}- {errBody}");
-                    });
+                    describeError: (status, body) => $"Error al desactivar el plan: {status}- {body}");
+                if (!respuesta.Success)
+                    return OperationResult<(string, string)>.Fail(respuesta.Message);
+
                 return await ObtenerDetallesPlan(planId)
                     .Bind(plan => OperationResult<(string, string)>.Ok(
                         (planId, plan.Status), "Plan desactivado con exito"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -714,23 +651,16 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
         {
             try
             {
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v1/billing/plans/{planId}/activate",
-                    async error =>
-                    {
-                        var errorBody = await error.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al activar el plan: {error.StatusCode} - {errorBody}");
-                    });
+                    describeError: (status, body) => $"Error al activar el plan: {status} - {body}");
+                if (!respuesta.Success)
+                    return OperationResult<(string, string)>.Fail(respuesta.Message);
+
                 return await ObtenerDetallesPlan(planId)
                     .Bind(detalles => OperationResult<(string, string)>.Ok(
                         (planId, detalles.Status), "Plan activado con éxito"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -752,23 +682,17 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 {
                     reason = reason,
                 };
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v1/billing/subscriptions/{subscriptionId}/cancel",
                     subscriptionRequest,
-                    async error =>
-                    {
-                        var errorBody = await error.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException($"Error al cancelar la subscripcion");
-                    });
+                    describeError: (_, _) => "Error al cancelar la subscripcion");
+                if (!respuesta.Success)
+                    return OperationResult<(string, string)>.Fail(respuesta.Message);
+
                 return await ObtenerDetallesSuscripcion(subscriptionId)
                     .Bind(detalles => OperationResult<(string, string)>.Ok(
                         (subscriptionId, detalles.Status), "Suscripción cancelada exitosamente"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -787,24 +711,17 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             try
             {
                 var razon = new { reason = reason };
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v1/billing/subscriptions/{subscriptionId}/suspend",
                     razon,
-                    async error =>
-                    {
-                        var errorBody = await error.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException($"Error al suspender la subscripcion");
-                    });
+                    describeError: (_, _) => "Error al suspender la subscripcion");
+                if (!respuesta.Success)
+                    return OperationResult<(string, string)>.Fail(respuesta.Message);
 
                 return await ObtenerDetallesSuscripcion(subscriptionId)
                     .Bind(details => OperationResult<(string, string)>.Ok(
                         (subscriptionId, details.Status), "Subscripcion suspendida con éxito"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
@@ -824,29 +741,21 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             {
                 var razon = new { reason = reason };
 
-                // 1. Ejecutar la petición de activación
-                await _paypal.ExecutePayPalRequestAsync<string>(
+                // 1. Ejecutar la petición de activación. El cuerpo puede contener datos
+                // del pagador: solo se usa el código HTTP para el mensaje de error.
+                var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                     HttpMethod.Post,
                     $"v1/billing/subscriptions/{subscriptionId}/activate",
                     razon,
-                    async error =>
-                    {
-                        // El cuerpo puede contener datos del pagador: se descarta.
-                        _ = await error.Content.ReadAsStringAsync();
-                        throw new InvalidOperationException(
-                            $"Error al activar la suscripción {subscriptionId}: {error.StatusCode}");
-                    });
+                    describeError: (status, _) => $"Error al activar la suscripción {subscriptionId}: {status}");
+                if (!respuesta.Success)
+                    return OperationResult<(string, string)>.Fail(respuesta.Message);
 
                 // 2. Obtener los detalles para confirmar el estado actual.
                 // Bind propaga el fallo con su mensaje, sin lanzar excepciones.
                 return await ObtenerDetallesSuscripcion(subscriptionId)
                     .Bind(details => OperationResult<(string, string)>.Ok(
                         (subscriptionId, details.Status), "Suscripción activada con éxito"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                // Capturamos los errores de PayPal
-                return OperationResult<(string, string)>.Fail(ex.Message);
             }
             catch (Exception ex)
             {

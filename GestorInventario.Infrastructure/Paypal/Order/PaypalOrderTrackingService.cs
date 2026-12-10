@@ -54,16 +54,14 @@ public class PaypalOrderTrackingService : IPaypalOrderTrackingService
                 }).ToList()
             };
 
-            await _paypal.ExecutePayPalRequestAsync<string>(
+            var respuesta = await _paypal.ExecutePayPalRequestAsync<string>(
                 HttpMethod.Post,
                 $"v2/checkout/orders/{paymentId}/track",
                 trackingInfo,
-                async resp =>
-                {
-                    var errBody = await resp.Content.ReadAsStringAsync();
-                    throw new InvalidOperationException(
-                        $"Error al establecer el seguimiento: {resp.StatusCode} - {errBody}");
-                });
+                describeError: (status, body) => $"Error al establecer el seguimiento: {status} - {body}");
+
+            if (!respuesta.Success)
+                return OperationResult<string>.Fail(respuesta.Message);
 
             return OperationResult<string>.Ok(trackingNumber, "Informacion de envio agregada con exito");
         }
