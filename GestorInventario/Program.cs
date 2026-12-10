@@ -10,6 +10,7 @@ using GestorInventario.Domain.enums.Usuario;
 using GestorInventario.Infrastructure.Configuration;
 using GestorInventario.Infrastructure.Data.Seeders;
 using GestorInventario.Infrastructure.Extensions;
+using StackExchange.Redis;
 using SameSiteMode = Microsoft.AspNetCore.Http.SameSiteMode;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -102,6 +103,9 @@ builder.Services.AddDataProtection()
 
 
 var app = builder.Build();
+
+if (envConfig.UseRedis && app.Services.GetService<IConnectionMultiplexer>() is null)
+    app.Logger.LogWarning("Redis no disponible; se usa la caché en memoria.");
 await DatabaseSeeder.SeedInitialRolesAsync(app);
 app.UseWebOptimizer();
 if (!app.Environment.IsDevelopment())

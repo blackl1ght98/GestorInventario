@@ -1,6 +1,7 @@
 ﻿using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Infrastructure.Configuration;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Infrastructure.Notifications.SendNotification.Telegram
 {
@@ -8,14 +9,16 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Telegra
     {
         private readonly HttpClient _httpClient;
         private readonly string _username;
-        private readonly EnvironmentConfig _environmentConfig;
+        private readonly ILogger<CallMeBotService> _logger;
 
-        public CallMeBotService(HttpClient httpClient, IConfiguration configuration)
+        public CallMeBotService(
+            HttpClient httpClient,
+            IConfiguration configuration,
+            ILogger<CallMeBotService> logger)
         {
             _httpClient = httpClient;
-           
-            _environmentConfig = new EnvironmentConfig(configuration);
-            _username = _environmentConfig.TelegramUser;
+            _logger = logger;
+            _username = new EnvironmentConfig(configuration).TelegramUser;
         }
 
         public async Task<bool> SendWhatsAppNotificationAsync(string message)
@@ -40,7 +43,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Telegra
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error enviando notificación: {ex.Message}");
+                _logger.LogError(ex, "Fallo enviando la notificación de Telegram");
                 return false;
             }
         }

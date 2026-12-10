@@ -303,18 +303,27 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
                 bool hasNextPage = plansListResponse.Links.Any(link => link.Rel == "next");
 
-                // Los detalles se piden en paralelo: antes era una llamada remota por plan en serie.
+                // En paralelo, pero con techo de concurrencia para no saturar PayPal.
+                using var semaforo = new SemaphoreSlim(5);
                 var tareas = plansListResponse.Plans.Select(async plan =>
                 {
-                    var requestPlanDetails = await _paypal.ExecutePayPalRequestAsync<string>(
-                        HttpMethod.Get,
-                        $"v1/billing/plans/{plan.Id}",
-                        async err =>
-                        {
-                            var errorBody = await err.Content.ReadAsStringAsync();
-                            throw new InvalidOperationException($"Error al obtener los detalles de los planes");
-                        });
-                    return JsonConvert.DeserializeObject<PaypalPlanResponse>(requestPlanDetails);
+                    await semaforo.WaitAsync();
+                    try
+                    {
+                        var requestPlanDetails = await _paypal.ExecutePayPalRequestAsync<string>(
+                            HttpMethod.Get,
+                            $"v1/billing/plans/{plan.Id}",
+                            async err =>
+                            {
+                                var errorBody = await err.Content.ReadAsStringAsync();
+                                throw new InvalidOperationException($"Error al obtener los detalles de los planes");
+                            });
+                        return JsonConvert.DeserializeObject<PaypalPlanResponse>(requestPlanDetails);
+                    }
+                    finally
+                    {
+                        semaforo.Release();
+                    }
                 });
 
                 var detalles = await Task.WhenAll(tareas);

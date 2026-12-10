@@ -86,7 +86,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IPaymentRepository, PaymentRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
-            services.AddScoped<IBaseEmail, BaseEmail>();
+            
             return services;
         }
 
@@ -165,8 +165,8 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddSingleton<IUrlService, UrlService>();
             services.AddSingleton<IBarCodeImageRenderer, BarCodeImageRenderer>();
             services.AddSingleton<IBarCodeImageStorage, BarCodeImageStorage>();
-
-
+            // Notificaciones
+            services.AddSingleton<IBaseEmail, BaseEmail>();
             //-- Tokens --
             services.AddSingleton<IJwtTokenSettings,JwtTokenSettings>();
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();

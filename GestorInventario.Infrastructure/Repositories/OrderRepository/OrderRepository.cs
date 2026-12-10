@@ -143,29 +143,25 @@ namespace GestorInventario.Infrastructure.Repositories.OrderRepository
         {
             var hoy = DateTime.Today;
             var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
-            var entregados = EstadoPedido.Entregado.ToString();
 
-            var resumen = await _context.Pedidos
-                .Where(p => !p.EsCarrito)
-                .GroupBy(p => 1)
-                .Select(g => new DashboardResumenDto
-                {
-                    PedidosPagados = g.Count(p => p.EstadoPedido == EstadoPedido.Pagado.ToString()),
-                    PedidosDevueltos = g.Count(p => p.EstadoPedido == EstadoPedido.Rembolsado.ToString()),
-                    PedidosEntregados = g.Count(p => p.EstadoPedido == entregados),
-                    PedidosCancelados = g.Count(p => p.EstadoPedido == EstadoPedido.Cancelado.ToString()),
-                    PedidosHoy = g.Count(p => p.FechaPedido >= hoy),
-                    PedidosEsteMes = g.Count(p => p.FechaPedido >= inicioMes),
-                    IngresosTotales = g.Where(p => p.EstadoPedido == entregados)
-                        .Sum(p => (decimal?)p.Total) ?? 0,
-                    IngresosMesActual = g.Where(p => p.EstadoPedido == entregados && p.FechaPedido >= inicioMes)
-                        .Sum(p => (decimal?)p.Total) ?? 0,
-                    TicketPromedio = g.Where(p => p.EstadoPedido == entregados)
-                        .Average(p => (decimal?)p.Total) ?? 0
-                })
-                .FirstOrDefaultAsync();
+            // Agregados simples: EF los traduce sin depender de proyecciones
+            // condicionales dentro de un GroupBy.
+            var pedidos = _context.Pedidos.Where(p => !p.EsCarrito);
+            var entregados = pedidos.Where(p => p.EstadoPedido == EstadoPedido.Entregado.ToString());
 
-            return resumen ?? new DashboardResumenDto();
+            return new DashboardResumenDto
+            {
+                PedidosPagados = await pedidos.CountAsync(p => p.EstadoPedido == EstadoPedido.Pagado.ToString()),
+                PedidosDevueltos = await pedidos.CountAsync(p => p.EstadoPedido == EstadoPedido.Rembolsado.ToString()),
+                PedidosEntregados = await entregados.CountAsync(),
+                PedidosCancelados = await pedidos.CountAsync(p => p.EstadoPedido == EstadoPedido.Cancelado.ToString()),
+                PedidosHoy = await pedidos.CountAsync(p => p.FechaPedido >= hoy),
+                PedidosEsteMes = await pedidos.CountAsync(p => p.FechaPedido >= inicioMes),
+                IngresosTotales = await entregados.SumAsync(p => (decimal?)p.Total) ?? 0,
+                IngresosMesActual = await entregados.Where(p => p.FechaPedido >= inicioMes)
+                    .SumAsync(p => (decimal?)p.Total) ?? 0,
+                TicketPromedio = await entregados.AverageAsync(p => (decimal?)p.Total) ?? 0
+            };
         }
         
         public async Task EliminarCarritoDevolviendoStockAsync(Pedidos pedido)

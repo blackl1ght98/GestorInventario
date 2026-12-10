@@ -1,3 +1,4 @@
+using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Data;
 using GestorInventario.Infrastructure.Repositories.OrderRepository;
@@ -113,5 +114,56 @@ public class OrderRepositoryTests
         var sut = new OrderRepository(context);
 
         Assert.Null(await sut.ObtenerPedidoPorIdAsync(999));
+    }
+
+    [Fact]
+    public async Task ObtenerResumenDashboardAsync_AgregaEstadosYMontantes()
+    {
+        await using var context = CrearContexto(Guid.NewGuid().ToString());
+        var hoy = DateTime.Today;
+        var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
+
+        context.Pedidos.AddRange(
+            new Pedidos
+            {
+                Id = 1, NumeroPedido = "P-1", EstadoPedido = EstadoPedido.Entregado.ToString(),
+                FechaPedido = hoy, Total = 100m, EsCarrito = false,
+                Currency = "EUR"
+            },
+            new Pedidos
+            {
+                Id = 2, NumeroPedido = "P-2", EstadoPedido = EstadoPedido.Entregado.ToString(),
+                FechaPedido = hoy.AddMonths(-2), Total = 50m, EsCarrito = false,
+                Currency = "EUR"
+            },
+            new Pedidos
+            {
+                Id = 3, NumeroPedido = "P-3", EstadoPedido = EstadoPedido.Pagado.ToString(),
+                FechaPedido = hoy, Total = 80m, EsCarrito = false,
+                Currency = "EUR"
+            },
+            new Pedidos
+            {
+                Id = 4, NumeroPedido = "P-4", EstadoPedido = EstadoPedido.Cancelado.ToString(),
+                FechaPedido = inicioMes.AddDays(-1), Total = 20m, EsCarrito = false,
+                Currency = "EUR"
+            },
+            new Pedidos
+            {
+                Id = 5, NumeroPedido = "P-5", EstadoPedido = EstadoPedido.Carrito.ToString(),
+                FechaPedido = hoy, Total = 999m, EsCarrito = true, Currency = "EUR"
+            });
+        await context.SaveChangesAsync();
+
+        var sut = new OrderRepository(context);
+        var resumen = await sut.ObtenerResumenDashboardAsync();
+
+        Assert.Equal(1, resumen.PedidosPagados);
+        Assert.Equal(2, resumen.PedidosEntregados);
+        Assert.Equal(1, resumen.PedidosCancelados);
+        Assert.Equal(2, resumen.PedidosHoy); // P-1 y P-3; excluye carrito y pedidos de otros meses
+        Assert.Equal(150m, resumen.IngresosTotales);
+        Assert.Equal(100m, resumen.IngresosMesActual);
+        Assert.Equal(75m, resumen.TicketPromedio);
     }
 }
