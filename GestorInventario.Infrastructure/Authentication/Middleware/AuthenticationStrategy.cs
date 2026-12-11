@@ -3,6 +3,7 @@ using System.Security.Claims;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.Infrastructure.Interfaces;
 using GestorInventario.Infrastructure.Interfaces.Middleware;
@@ -18,6 +19,7 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
     private readonly IUserRepository _userRepository;
     private readonly IJwtTokenGenerator _tokenGenerator;
     private readonly IJwtTokenSettings _jwtTokenSettings;
+    private readonly IRefreshTokenStore _refreshTokenStore;
     private readonly ILogger<AuthenticationStrategy> _logger;
 
     public AuthenticationStrategy(
@@ -25,12 +27,14 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
         IUserRepository userRepository,
         IJwtTokenGenerator tokenGenerator,
         IJwtTokenSettings jwtTokenSettings,
+        IRefreshTokenStore refreshTokenStore,
         ILogger<AuthenticationStrategy> logger)
     {
         _keyProvider = keyProvider;
         _userRepository = userRepository;
         _tokenGenerator = tokenGenerator;
         _jwtTokenSettings = jwtTokenSettings;
+        _refreshTokenStore = refreshTokenStore;
         _logger = logger;
     }
 //
@@ -41,6 +45,7 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
             var token = context.Request.Cookies["auth"];
             var refreshToken = context.Request.Cookies["refreshToken"];
 
+            var redirigido = false;
             if (!string.IsNullOrEmpty(token))
             {
                 var principal = await ValidateAsync(token, TokenPurpose.Access);
@@ -50,17 +55,24 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
                 }
                 else if (!string.IsNullOrEmpty(refreshToken))
                 {
-                    await HandleExpiredTokenAsync(context, refreshToken);
+                    redirigido = await HandleExpiredTokenAsync(context, refreshToken);
                 }
             }
             else if (!string.IsNullOrEmpty(refreshToken))
             {
-                await HandleExpiredTokenAsync(context, refreshToken);
+                redirigido = await HandleExpiredTokenAsync(context, refreshToken);
             }
+
+            // Si ya se emitió un redirect de autenticación, no ejecutar la acción:
+            // hacerlo anula el 302 en endpoints anónimos y duplica respuestas.
+            if (redirigido) return;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error en el middleware de autenticación para la ruta {Path}", context.Request.Path);
+            AuthCookieWriter.Borrar(context.Response);
+            context.Response.Redirect("/Auth/Login");
+            return;
         }
 
         await next();
@@ -72,12 +84,9 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
         {
             var handler = new JwtSecurityTokenHandler();
             var jwtToken = handler.ReadJwtToken(token);
-            if (jwtToken.ValidTo < DateTime.UtcNow)
-            {
-                _logger.LogWarning("Token expirado ({Purpose})", purpose);
-                return null;
-            }
 
+            // No comprobar ValidTo aquí: ValidateLifetime aplica el ClockSkew y
+            // un chequeo manual lo anularía (caducaría 5 min antes de lo previsto).
             var key = await _keyProvider.GetKeyAsync(jwtToken, purpose);
             if (key is null)
             {
@@ -85,19 +94,43 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
                 return null;
             }
 
+            // El algoritmo válido depende de la clave resuelta: en modo Symmetric
+            // se firma con HMAC y en los modos RSA con RsaSha256. Fijarlo evita
+            // confusiones de algoritmo (p. ej. aceptar 'none' o cambiar HS por RS).
+            var algoritmo = key is SymmetricSecurityKey
+                ? SecurityAlgorithms.HmacSha256
+                : SecurityAlgorithms.RsaSha256;
+
             var validationParameters = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = key,
+                ValidAlgorithms = new[] { algoritmo },
                 ValidateIssuer = true,
                 ValidIssuer = _jwtTokenSettings.ObtenerIssuer(),
                 ValidateAudience = true,
                 ValidAudience = _jwtTokenSettings.ObtenerAudience(),
                 ValidateLifetime = true,
-                ClockSkew = TimeSpan.FromMinutes(5)
+                ClockSkew = JwtTokenConstants.ClockSkew
             };
 
-            return handler.ValidateToken(token, validationParameters, out _);
+            var principal = handler.ValidateToken(token, validationParameters, out _);
+
+            // En Symmetric y AsymmetricFixed la clave es común: sin este claim un
+            // refresh (24 h) se aceptaría como access (10 min).
+            var esperado = purpose == TokenPurpose.Refresh
+                ? JwtTokenConstants.RefreshPurpose
+                : JwtTokenConstants.AccessPurpose;
+            if (!string.Equals(
+                    principal.FindFirst(JwtTokenConstants.PurposeClaim)?.Value,
+                    esperado,
+                    StringComparison.Ordinal))
+            {
+                _logger.LogWarning("Token con propósito incorrecto para {Purpose}", purpose);
+                return null;
+            }
+
+            return principal;
         }
         catch (Exception ex)
         {
@@ -106,14 +139,14 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
         }
     }
 
-    private async Task HandleExpiredTokenAsync(HttpContext context, string refreshToken)
+    private async Task<bool> HandleExpiredTokenAsync(HttpContext context, string refreshToken)
     {
         var principal = await ValidateAsync(refreshToken, TokenPurpose.Refresh);
         if (principal is null)
         {
-            _logger.LogError("Refresh token no válido o expirado");
+            _logger.LogWarning("Refresh token no válido o expirado");
             RedirectToLogin(context);
-            return;
+            return true;
         }
 
         var handler = new JwtSecurityTokenHandler();
@@ -122,17 +155,44 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
 
         if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
         {
-            _logger.LogError("No se encontró un userId válido en el refresh token");
+            _logger.LogWarning("No se encontró un userId válido en el refresh token");
             RedirectToLogin(context);
-            return;
+            return true;
         }
 
         var user = await _userRepository.ObtenerUsuarioPorId(userId);
-        if (user == null)
+        if (user is null || user.BajaUsuario || !user.ConfirmacionEmail)
         {
-            _logger.LogError("Usuario {UserId} no encontrado en base de datos", userId);
+            _logger.LogWarning("Renovación rechazada: usuario {UserId} inexistente, dado de baja o sin confirmar", userId);
+            await _refreshTokenStore.RevokeAllAsync(userId);
             RedirectToLogin(context);
-            return;
+            return true;
+        }
+
+        var jti = jwtToken.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Jti)?.Value;
+        if (!Guid.TryParseExact(jti, "N", out _))
+        {
+            _logger.LogWarning("Refresh token sin jti válido para el usuario {UserId}", userId);
+            await _refreshTokenStore.RevokeAllAsync(userId);
+            RedirectToLogin(context);
+            return true;
+        }
+
+        var consumo = await _refreshTokenStore.ConsumeAsync(userId, jti!);
+        if (consumo == RefreshTokenConsumption.ConcurrentRenewal)
+        {
+            // Otro request ya rotó el token; sus cookies ganaron. No revocar nada
+            // ni forzar login: este request simplemente continúa sin principal.
+            _logger.LogDebug("Renovación concurrente para el usuario {UserId}", userId);
+            return false;
+        }
+
+        if (consumo == RefreshTokenConsumption.ReusedOrExpired)
+        {
+            _logger.LogWarning("Reuso detectado de refresh token para el usuario {UserId}", userId);
+            await _refreshTokenStore.RevokeAllAsync(userId);
+            RedirectToLogin(context);
+            return true;
         }
 
         var dto = new TokenUserClaimsDto
@@ -147,38 +207,25 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
 
         var minutos = _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos();
         var horas = _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras();
-
-        context.Response.Cookies.Append("auth", newAccessToken, new CookieOptions
-        {
-            HttpOnly = true,
-            SameSite = SameSiteMode.Lax,
-            Secure = true,
-            Expires = DateTime.UtcNow.AddMinutes(minutos)
-        });
-
-        context.Response.Cookies.Append("refreshToken", newRefreshToken, new CookieOptions
-        {
-            HttpOnly = true,
-            SameSite = SameSiteMode.Lax,
-            Secure = true,
-            Expires = DateTime.UtcNow.AddHours(horas)
-        });
+        AuthCookieWriter.Escribir(context.Response, newAccessToken, newRefreshToken, minutos, horas);
 
         var newPrincipal = await ValidateAsync(newAccessToken, TokenPurpose.Access);
-        if (newPrincipal != null)
+        if (newPrincipal is null)
         {
-            context.User = newPrincipal;
+            _logger.LogWarning("No se pudo validar el access recién emitido para {UserId}", userId);
+            AuthCookieWriter.Borrar(context.Response);
+            RedirectToLogin(context);
+            return true;
         }
 
+        context.User = newPrincipal;
         _logger.LogInformation("Tokens regenerados con éxito para usuario {UserId}", userId);
+        return false;
     }
 
     private void RedirectToLogin(HttpContext context)
     {
-        foreach (var cookie in context.Request.Cookies)
-        {
-            context.Response.Cookies.Delete(cookie.Key);
-        }
+        AuthCookieWriter.Borrar(context.Response);
 
         if (!context.Request.Path.StartsWithSegments("/Auth/Login"))
         {

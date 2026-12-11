@@ -172,6 +172,10 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
             services.AddSingleton<ISigningCredentialsProvider, SigningCredentialsProvider>();
             services.AddSingleton<ITokenValidationKeyProvider, TokenValidationKeyProvider>();
+            services.AddSingleton<IRefreshTokenStore>(provider =>
+                new RefreshTokenStore(
+                    provider.GetRequiredService<IMemoryCache>(),
+                    provider.GetService<IConnectionMultiplexer>()));
             return services;
         }
 

@@ -1,6 +1,7 @@
 ﻿using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Resilience;
+using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Extensions;
@@ -23,6 +24,7 @@ namespace GestorInventario.Controllers.AuthenticationController
         private readonly IAuthService _authService;
         private readonly ILoginService _loginService;
         private readonly IJwtTokenSettings  _jwtTokenSettings;
+        private readonly IRefreshTokenStore _refreshTokenStore;
         public AuthController(
             ITokenService tokenService,
             ICurrentUserAccessor currentUser,
@@ -31,7 +33,8 @@ namespace GestorInventario.Controllers.AuthenticationController
             IShopCartService carritoService,
             IAuthService authService,
             ILoginService loginService,
-            IJwtTokenSettings  jwtTokenSettings
+            IJwtTokenSettings jwtTokenSettings,
+            IRefreshTokenStore refreshTokenStore
         )
         {
             _tokenService = tokenService;
@@ -42,6 +45,7 @@ namespace GestorInventario.Controllers.AuthenticationController
             _authService = authService;
             _loginService = loginService;
             _jwtTokenSettings = jwtTokenSettings;
+            _refreshTokenStore = refreshTokenStore;
         }
 
         [AllowAnonymous]
@@ -59,17 +63,13 @@ namespace GestorInventario.Controllers.AuthenticationController
 
         [AllowAnonymous]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid) return View(model);
 
             try
             {
-                foreach (var cookie in Request.Cookies)
-                {
-                    Response.Cookies.Delete(cookie.Key);
-                }
-
                 var dto = new LoginDto { Email = model.Email, Password = model.Password };
                 // 1. Obtenemos la estrategia según la configuración: MfaLoginStrategy o StandardLoginStrategy
                 var result = await _loginService.AuthenticateAsync(dto);
@@ -83,10 +83,13 @@ namespace GestorInventario.Controllers.AuthenticationController
                 // 2. Si la estrategia indica es la que  requiere MFA....
                 if (result.Data.RequiresMfa)
                 {
-                    Response.Cookies.Append("mfa_pending", result.Data.Id.ToString(), new CookieOptions
+                    Response.Cookies.Append(AuthCookieWriter.MfaCookie, result.Data.Id.ToString(), new CookieOptions
                     {
                         HttpOnly = true,
                         Secure = true,
+                        SameSite = SameSiteMode.None,
+                        IsEssential = true,
+                        Path = "/",
                         Expires = DateTime.UtcNow.AddMinutes(5)
                     });
                    
@@ -102,7 +105,10 @@ namespace GestorInventario.Controllers.AuthenticationController
                     return RedirectToAction("Error", "Home");
                 }
                 var token = tokenResponse.Unwrap();
-                SetAuthCookies(token.Token, token.RefreshToken);
+                AuthCookieWriter.Borrar(Response);
+                AuthCookieWriter.Escribir(Response, token.Token, token.RefreshToken,
+                    _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos(),
+                    _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
                 var userId = result.Data.Id;
                 var crearCarrito = await _carritoService.CrearCarritoUsuario(userId);
                 if (!crearCarrito.Success)
@@ -128,7 +134,9 @@ namespace GestorInventario.Controllers.AuthenticationController
             return View();
         }
 
+        [AllowAnonymous]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> VerifyMfa(string codigo)
         {
             var pendingUserId = Request.Cookies["mfa_pending"];
@@ -157,53 +165,38 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return RedirectToAction("Error", "Home");
             }
             var token = tokenResponse.Unwrap();
-          
-            SetAuthCookies(token.Token, token.RefreshToken);
-            Response.Cookies.Delete("mfa_pending");
+
+            AuthCookieWriter.Borrar(Response);
+            AuthCookieWriter.Escribir(Response, token.Token, token.RefreshToken,
+                _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos(),
+                _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
+            AuthCookieWriter.BorrarMfa(Response);
 
             await _carritoService.CrearCarritoUsuario(result.Data);
 
             return RedirectToAction("Index", "Home");
         }
 
-        private void SetAuthCookies(string token, string refreshToken)
-        { 
-            var accessTokenMinutos = _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos();
-            var refreshTokenHoras = _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras();
-            Response.Cookies.Append("auth", token, new CookieOptions
-            {
-                HttpOnly = true,
-                SameSite = SameSiteMode.None,
-                Secure = true,
-                Expires = DateTime.UtcNow.AddMinutes(accessTokenMinutos)
-            });
-            Response.Cookies.Append("refreshToken", refreshToken, new CookieOptions
-            {
-                HttpOnly = true,
-                SameSite = SameSiteMode.None,
-                Secure = true,
-                Expires = DateTime.UtcNow.AddHours(refreshTokenHoras)
-            });
-            
-        }
-
         [AllowAnonymous]
         [HttpGet]
-        public async Task<IActionResult> Logout()
+        public IActionResult Logout() => View();
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LogoutConfirm()
         {
             try
             {
-                // Obtiene las cookies del navegador.
-                var cookieCollection = Request.Cookies;
-                // Recorre todas las cookies y las elimina.
-                foreach (var cookie in cookieCollection)
-                {
-                    Response.Cookies.Delete(cookie.Key);
-                }
+                // Revocar en servidor antes de borrar las cookies: una copia del
+                // refresh token no debe poder renovar sesión tras el logout.
+                if (_current.IsAuthenticated())
+                    await _refreshTokenStore.RevokeAllAsync(_current.GetCurrentUserId());
+
+                AuthCookieWriter.Borrar(Response);
+                AuthCookieWriter.BorrarMfa(Response);
 
                 await _carritoService.EliminarCarritoActivoAsync();
-
-                await HttpContext.SignOutAsync();
 
                 return RedirectToAction("Index", "Home");
             }

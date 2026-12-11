@@ -22,9 +22,11 @@ namespace GestorInventario.Application.Services.Authentication
         private readonly ILogger<AuthService> _logger;
         private readonly IEmailService _emailService;
         private readonly IHybridCacheService _cache;
+        private readonly IRefreshTokenStore _refreshTokenStore;
 
         public AuthService(IHashService hashService, IUserRepository userRepository, ICurrentUserAccessor currentUser,
-            ILogger<AuthService> logger, IEmailService emailService, IHybridCacheService cache)
+            ILogger<AuthService> logger, IEmailService emailService, IHybridCacheService cache,
+            IRefreshTokenStore refreshTokenStore)
         {
             _hashService = hashService;
             _userRepository = userRepository;
@@ -32,6 +34,7 @@ namespace GestorInventario.Application.Services.Authentication
             _logger = logger;
             _emailService = emailService;
             _cache = cache;
+            _refreshTokenStore = refreshTokenStore;
         }
 
         public async Task<OperationResult<(int usuarioId, string email)>> Login(string email, LoginDto model)
@@ -56,7 +59,9 @@ namespace GestorInventario.Application.Services.Authentication
             }
 
             var resultadoHash = _hashService.Hash(model.Password, login.Salt);
-            if (login.Password != resultadoHash.Hash)
+            if (!CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(login.Password ?? string.Empty),
+                    Encoding.UTF8.GetBytes(resultadoHash.Hash ?? string.Empty)))
             {
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "El email y/o la contraseña son incorrectos.");
@@ -92,6 +97,7 @@ namespace GestorInventario.Application.Services.Authentication
             usuarioDB.ResetTokenUsed = true;
 
             await _userRepository.ActualizarUsuarioAsync(usuarioDB);
+            await _refreshTokenStore.RevokeAllAsync(usuarioDB.Id);
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
 
@@ -138,7 +144,9 @@ namespace GestorInventario.Application.Services.Authentication
             }
 
             var anteriorpass = _hashService.Hash(passwordAnterior, usuarioDB.Salt);
-            if (usuarioDB.Password != anteriorpass.Hash)
+            if (!CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(usuarioDB.Password ?? string.Empty),
+                    Encoding.UTF8.GetBytes(anteriorpass.Hash ?? string.Empty)))
             {
                 return OperationResult<string>.Fail("Contraseña anterior incorrecta");
             }
@@ -147,6 +155,7 @@ namespace GestorInventario.Application.Services.Authentication
             usuarioDB.Password = actualPassword.Hash;
             usuarioDB.Salt = actualPassword.Salt;
             await _userRepository.ActualizarUsuarioAsync(usuarioDB);
+            await _refreshTokenStore.RevokeAllAsync(usuarioDB.Id);
 
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
@@ -199,18 +208,26 @@ namespace GestorInventario.Application.Services.Authentication
 
         public async Task<OperationResult<int>> CompletarMfaAsync(string userId, string codigo)
         {
-            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(codigo))
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(codigo) ||
+                !int.TryParse(userId, out var id))
                 return OperationResult<int>.Fail("Datos de verificación inválidos.");
 
             const int MaxAttempts = 3;
 
-            string attemptsKey = $"MFA_Attempts_{userId}";
-            string codeKey = $"MFA_{userId}";
+            var attemptsKey = $"MFA_Attempts_{id}";
+            var codeKey = $"MFA_{id}";
+
+            // Validar al usuario antes de consumir el código: un userId forjado
+            // no debe poder borrar el código de otro usuario.
+            var user = await _userRepository.ObtenerUsuarioPorId(id);
+            if (user is null)
+                return OperationResult<int>.Fail("Usuario de verificación inválido.");
 
             var attemptsStr = await _cache.GetStringAsync(attemptsKey);
-            int attempts = string.IsNullOrEmpty(attemptsStr) ? 0 : int.Parse(attemptsStr);
+            var attempts = !string.IsNullOrEmpty(attemptsStr) && int.TryParse(attemptsStr, out var parsed)
+                ? parsed
+                : 0;
 
-            // Ya estaba bloqueado de antes
             if (attempts >= MaxAttempts)
             {
                 await _cache.RemoveAsync(codeKey);
@@ -220,8 +237,12 @@ namespace GestorInventario.Application.Services.Authentication
             }
 
             var cachedCode = await _cache.GetStringAsync(codeKey);
+            var codigoCorrecto = cachedCode is not null &&
+                CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(cachedCode),
+                    Encoding.UTF8.GetBytes(codigo));
 
-            if (cachedCode != codigo)
+            if (!codigoCorrecto)
             {
                 attempts++;
                 await _cache.SetStringAsync(attemptsKey, attempts.ToString(), TimeSpan.FromMinutes(5));
@@ -234,21 +255,13 @@ namespace GestorInventario.Application.Services.Authentication
                         "Número de intentos superado. Haga login de nuevo.");
                 }
 
-                int restantes = MaxAttempts - attempts;
+                var restantes = MaxAttempts - attempts;
                 return OperationResult<int>.Fail(
                     $"Código incorrecto. Le quedan {restantes} intento(s).");
             }
 
-            // --- Éxito ---
             await _cache.RemoveAsync(attemptsKey);
             await _cache.RemoveAsync(codeKey);
-
-            if (!int.TryParse(userId, out int id))
-                return OperationResult<int>.Fail("Usuario de verificación inválido.");
-
-            var user = await _userRepository.ObtenerUsuarioPorId(id);
-            if (user == null)
-                return OperationResult<int>.Fail();
 
             return OperationResult<int>.Ok(user.Id, "MFA verificado correctamente.");
         }

@@ -66,6 +66,14 @@ public class TokenValidationKeyProvider : ITokenValidationKeyProvider
             return null;
         }
 
+        // El kid lo controla el cliente: solo aceptamos el formato que nosotros
+        // emitimos (Guid sin guiones). Así un kid arbitrario nunca llega a la caché.
+        if (!Guid.TryParseExact(kid, "N", out _))
+        {
+            _logger.LogWarning("Kid con formato inválido para {Purpose}: {Kid}", purpose, kid);
+            return null;
+        }
+
         var publicKeyJson = await _cache.GetStringAsync(JwtCacheKeys.Build(kid, purpose));
         if (string.IsNullOrEmpty(publicKeyJson))
         {

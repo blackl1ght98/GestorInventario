@@ -90,7 +90,7 @@ public class SigningCredentialsProviderTests
     }
 
     [Fact]
-    public async Task GetCredentialsAsync_AsymmetricFixedConClave_DevuelveRsaConKid()
+    public async Task GetCredentialsAsync_AsymmetricFixedConClave_DevuelveRsaSinKid()
     {
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricFixed"));
         using var rsa = RSA.Create(2048);
@@ -101,38 +101,42 @@ public class SigningCredentialsProviderTests
 
         Assert.Equal(SecurityAlgorithms.RsaSha256, credenciales.Algorithm);
         var key = Assert.IsType<RsaSecurityKey>(credenciales.Key);
-        Assert.Equal("42", key.KeyId);
+        Assert.Null(key.KeyId);
         Assert.NotNull(key.Parameters.Modulus);
     }
 
     [Fact]
-    public async Task GetCredentialsAsync_AsymmetricDynamicAccess_CacheaClaveSinTtl()
+    public async Task GetCredentialsAsync_AsymmetricDynamicAccess_CacheaClaveConTtlDelTokenMasMargen()
     {
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
+        _settingsMock.Setup(s => s.ObtenerDuracionAccessTokenMinutos()).Returns(10);
 
         var credenciales = await CrearSut("AsymmetricDynamic")
             .GetCredentialsAsync(Usuario(), TokenPurpose.Access);
 
         var key = Assert.IsType<RsaSecurityKey>(credenciales.Key);
-        Assert.Equal("42", key.KeyId);
+        Assert.True(Guid.TryParseExact(key.KeyId, "N", out _));
         _cacheMock.Verify(c => c.SetStringAsync(
-            "42PublicKey",
+            $"jwt:{key.KeyId}PublicKey",
             It.Is<string>(json => json.Contains("Modulus")),
-            It.Is<TimeSpan?>(ttl => ttl == null)), Times.Once);
+            TimeSpan.FromMinutes(15)), Times.Once);
     }
 
     [Fact]
-    public async Task GetCredentialsAsync_AsymmetricDynamicRefresh_CacheaClaveConTtlDe30Dias()
+    public async Task GetCredentialsAsync_AsymmetricDynamicRefresh_CacheaClaveConTtlDelTokenMasMargen()
     {
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
+        _settingsMock.Setup(s => s.ObtenerDuracionRefreshTokenHoras()).Returns(24);
 
-        await CrearSut("AsymmetricDynamic")
+        var credenciales = await CrearSut("AsymmetricDynamic")
             .GetCredentialsAsync(Usuario(), TokenPurpose.Refresh);
 
+        var key = Assert.IsType<RsaSecurityKey>(credenciales.Key);
+        Assert.True(Guid.TryParseExact(key.KeyId, "N", out _));
         _cacheMock.Verify(c => c.SetStringAsync(
-            "42PublicKeyRefresco",
+            $"jwt:{key.KeyId}PublicKeyRefresco",
             It.IsAny<string>(),
-            TimeSpan.FromDays(30)), Times.Once);
+            TimeSpan.FromHours(30)), Times.Once);
     }
 
     [Fact]

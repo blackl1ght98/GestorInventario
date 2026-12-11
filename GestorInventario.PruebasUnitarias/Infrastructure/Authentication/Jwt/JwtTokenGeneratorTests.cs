@@ -15,6 +15,7 @@ public class JwtTokenGeneratorTests
 {
     private readonly Mock<IJwtTokenSettings> _settingsMock = new();
     private readonly Mock<ISigningCredentialsProvider> _providerMock = new();
+    private readonly Mock<IRefreshTokenStore> _refreshStoreMock = new();
     private readonly JwtTokenGenerator _sut;
 
     private static readonly SymmetricSecurityKey Key =
@@ -38,7 +39,8 @@ public class JwtTokenGeneratorTests
                 It.IsAny<TokenUserClaimsDto>(), It.IsAny<TokenPurpose>()))
             .ReturnsAsync(new SigningCredentials(Key, SecurityAlgorithms.HmacSha256));
 
-        _sut = new JwtTokenGenerator(_settingsMock.Object, _providerMock.Object);
+        _sut = new JwtTokenGenerator(_settingsMock.Object, _providerMock.Object,
+            _refreshStoreMock.Object);
     }
 
     private static TokenUserClaimsDto Usuario() => new()
@@ -63,6 +65,7 @@ public class JwtTokenGeneratorTests
             token.Claims.First(c => c.Type == ClaimTypes.Email).Value);
         Assert.Equal("42",
             token.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value);
+        Assert.Equal("access", token.Claims.First(c => c.Type == JwtTokenConstants.PurposeClaim).Value);
         Assert.InRange(token.ValidTo, antes.AddMinutes(14), DateTime.UtcNow.AddMinutes(16));
         _providerMock.Verify(p => p.GetCredentialsAsync(
             It.IsAny<TokenUserClaimsDto>(), TokenPurpose.Access), Times.Once);
@@ -78,6 +81,23 @@ public class JwtTokenGeneratorTests
         Assert.InRange(token.ValidTo, antes.AddHours(23), DateTime.UtcNow.AddHours(25));
         _providerMock.Verify(p => p.GetCredentialsAsync(
             It.IsAny<TokenUserClaimsDto>(), TokenPurpose.Refresh), Times.Once);
+
+        var jti = token.Claims.First(c => c.Type == JwtRegisteredClaimNames.Jti).Value;
+        Assert.Equal("refresh", token.Claims.First(c => c.Type == JwtTokenConstants.PurposeClaim).Value);
+        Assert.True(Guid.TryParseExact(jti, "N", out _));
+        _refreshStoreMock.Verify(
+            s => s.RegisterAsync(42, jti, TimeSpan.FromHours(24) + TimeSpan.FromMinutes(5)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerateAccessTokenAsync_NoRegistraRefreshToken()
+    {
+        await _sut.GenerateAccessTokenAsync(Usuario());
+
+        _refreshStoreMock.Verify(
+            s => s.RegisterAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<TimeSpan>()),
+            Times.Never);
     }
 
     [Fact]

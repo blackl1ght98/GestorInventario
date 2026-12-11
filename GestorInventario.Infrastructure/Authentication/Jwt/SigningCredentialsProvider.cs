@@ -36,8 +36,8 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
             return _environmentConfig.AuthMode switch
             {
                 "Symmetric" => Task.FromResult(GetSymmetricCredentials()),
-                "AsymmetricFixed" => Task.FromResult(GetAsymmetricFixedCredentials(usuario)),
-                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(usuario, purpose),
+                "AsymmetricFixed" => Task.FromResult(GetAsymmetricFixedCredentials()),
+                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(purpose),
                 _ => throw new InvalidOperationException($"Modo de autenticación no soportado: {_environmentConfig.AuthMode}.")
             };
         }
@@ -63,7 +63,7 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
                 SecurityAlgorithms.HmacSha256);
         }
 
-        private SigningCredentials GetAsymmetricFixedCredentials(TokenUserClaimsDto usuario)
+        private SigningCredentials GetAsymmetricFixedCredentials()
         {
             var privateKeyXml = _jwtTokenSettings.ObtenerClavePrivada();
 
@@ -73,33 +73,36 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
             using var rsa = RSA.Create();
             rsa.FromXmlString(privateKeyXml);
 
+            // En modo fijo todos comparten la misma clave: un kid por usuario no
+            // aporta nada y la pública (GetFixedKey) tampoco lo lleva. Sin kid en
+            // ningún lado no hay desajuste entre firma y validación.
             return new SigningCredentials(
-                new RsaSecurityKey(rsa.ExportParameters(true))
-                {
-                    KeyId = usuario.usuarioId.ToString()
-                },
+                new RsaSecurityKey(rsa.ExportParameters(true)),
                 SecurityAlgorithms.RsaSha256);
         }
 
-        private async Task<SigningCredentials> GetAsymmetricDynamicCredentialsAsync(
-            TokenUserClaimsDto usuario,
-            TokenPurpose purpose)
+        private async Task<SigningCredentials> GetAsymmetricDynamicCredentialsAsync(TokenPurpose purpose)
         {
             using var rsa = RSA.Create(2048);
             var privateKey = rsa.ExportParameters(true);
             var publicKey = rsa.ExportParameters(false);
 
-            var cacheKey = JwtCacheKeys.Build(usuario.usuarioId, purpose);
+            // kid impredecible por par de claves: un atacante no puede elegir el
+            // kid de otro usuario, y cada emisión conserva su propia clave pública
+            // en caché en lugar de sobrescribir la anterior del mismo usuario.
+            var kid = Guid.NewGuid().ToString("N");
+            var cacheKey = JwtCacheKeys.Build(kid, purpose);
             var serializedPublicKey = JsonConvert.SerializeObject(publicKey);
 
-            var cacheTtl = JwtCacheKeys.TtlFor(purpose);
-            if (cacheTtl.HasValue)
-                await _cache.SetStringAsync(cacheKey, serializedPublicKey, cacheTtl.Value);
-            else
-                await _cache.SetStringAsync(cacheKey, serializedPublicKey);
+            var cacheTtl = JwtCacheKeys.TtlFor(
+                purpose,
+                _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos(),
+                _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
+
+            await _cache.SetStringAsync(cacheKey, serializedPublicKey, cacheTtl);
 
             return new SigningCredentials(
-                new RsaSecurityKey(privateKey) { KeyId = usuario.usuarioId.ToString() },
+                new RsaSecurityKey(privateKey) { KeyId = kid },
                 SecurityAlgorithms.RsaSha256);
         }
     }

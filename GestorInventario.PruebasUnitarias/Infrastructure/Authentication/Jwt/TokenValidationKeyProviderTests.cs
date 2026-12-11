@@ -17,6 +17,8 @@ namespace GestorInventario.PruebasUnitarias.Infrastructure.Authentication.Jwt;
 [Collection(EnvironmentVariablesCollection.Name)]
 public class TokenValidationKeyProviderTests
 {
+    private const string Kid = "0123456789abcdef0123456789abcdef";
+
     private readonly Mock<IJwtTokenSettings> _settingsMock = new();
     private readonly Mock<IHybridCacheService> _cacheMock = new();
     private readonly Mock<ILogger<TokenValidationKeyProvider>> _loggerMock = new();
@@ -47,7 +49,7 @@ public class TokenValidationKeyProviderTests
         _settingsMock.Setup(s => s.ObtenerClaveJWT()).Returns(clave);
 
         var key = await CrearSut("Symmetric")
-            .GetKeyAsync(TokenConKid("42"), TokenPurpose.Access);
+            .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access);
 
         var symmetric = Assert.IsType<SymmetricSecurityKey>(key);
         Assert.Equal(Encoding.UTF8.GetBytes(clave), symmetric.Key);
@@ -61,7 +63,7 @@ public class TokenValidationKeyProviderTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => CrearSut("Symmetric")
-                .GetKeyAsync(TokenConKid("42"), TokenPurpose.Access));
+                .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access));
 
         Assert.Equal("La clave JWT es requerida.", ex.Message);
     }
@@ -74,9 +76,10 @@ public class TokenValidationKeyProviderTests
         _settingsMock.Setup(s => s.ObtenerPublicKeyFixed()).Returns(rsa);
 
         var key = await CrearSut("AsymmetricFixed")
-            .GetKeyAsync(TokenConKid("42"), TokenPurpose.Access);
+            .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access);
 
         var rsaKey = Assert.IsType<RsaSecurityKey>(key);
+        Assert.Null(rsaKey.KeyId);
         Assert.Equal(rsa.ExportParameters(false).Modulus, rsaKey.Parameters.Modulus);
     }
 
@@ -86,15 +89,15 @@ public class TokenValidationKeyProviderTests
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
         using var rsa = RSA.Create(2048);
         var publicKey = JsonConvert.SerializeObject(rsa.ExportParameters(false));
-        _cacheMock.Setup(c => c.GetStringAsync("42PublicKey")).ReturnsAsync(publicKey);
+        _cacheMock.Setup(c => c.GetStringAsync($"jwt:{Kid}PublicKey")).ReturnsAsync(publicKey);
 
         var key = await CrearSut("AsymmetricDynamic")
-            .GetKeyAsync(TokenConKid("42"), TokenPurpose.Access);
+            .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access);
 
         var rsaKey = Assert.IsType<RsaSecurityKey>(key);
-        Assert.Equal("42", rsaKey.KeyId);
+        Assert.Equal(Kid, rsaKey.KeyId);
         Assert.Equal(rsa.ExportParameters(false).Modulus, rsaKey.Parameters.Modulus);
-        _cacheMock.Verify(c => c.GetStringAsync("42PublicKey"), Times.Once);
+        _cacheMock.Verify(c => c.GetStringAsync($"jwt:{Kid}PublicKey"), Times.Once);
     }
 
     [Fact]
@@ -102,14 +105,14 @@ public class TokenValidationKeyProviderTests
     {
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
         using var rsa = RSA.Create(2048);
-        _cacheMock.Setup(c => c.GetStringAsync("42PublicKeyRefresco"))
+        _cacheMock.Setup(c => c.GetStringAsync($"jwt:{Kid}PublicKeyRefresco"))
             .ReturnsAsync(JsonConvert.SerializeObject(rsa.ExportParameters(false)));
 
         var key = await CrearSut("AsymmetricDynamic")
-            .GetKeyAsync(TokenConKid("42"), TokenPurpose.Refresh);
+            .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Refresh);
 
         Assert.NotNull(key);
-        _cacheMock.Verify(c => c.GetStringAsync("42PublicKeyRefresco"), Times.Once);
+        _cacheMock.Verify(c => c.GetStringAsync($"jwt:{Kid}PublicKeyRefresco"), Times.Once);
     }
 
     [Fact]
@@ -124,6 +127,21 @@ public class TokenValidationKeyProviderTests
         _cacheMock.Verify(c => c.GetStringAsync(It.IsAny<string>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData("42")]
+    [InlineData("kid-1")]
+    [InlineData("0123456789abcdef0123456789abcdeg")]
+    public async Task GetKeyAsync_AsymmetricDynamicKidConFormatoInvalido_NoConsultaCache(string kid)
+    {
+        using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
+
+        var key = await CrearSut("AsymmetricDynamic")
+            .GetKeyAsync(TokenConKid(kid), TokenPurpose.Access);
+
+        Assert.Null(key);
+        _cacheMock.Verify(c => c.GetStringAsync(It.IsAny<string>()), Times.Never);
+    }
+
     [Fact]
     public async Task GetKeyAsync_AsymmetricDynamicSinClaveEnCache_DevuelveNull()
     {
@@ -132,7 +150,7 @@ public class TokenValidationKeyProviderTests
             .ReturnsAsync((string?)null);
 
         var key = await CrearSut("AsymmetricDynamic")
-            .GetKeyAsync(TokenConKid("42"), TokenPurpose.Access);
+            .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access);
 
         Assert.Null(key);
     }
@@ -144,7 +162,7 @@ public class TokenValidationKeyProviderTests
         _cacheMock.Setup(c => c.GetStringAsync(It.IsAny<string>())).ReturnsAsync("no-es-json");
 
         var key = await CrearSut("AsymmetricDynamic")
-            .GetKeyAsync(TokenConKid("42"), TokenPurpose.Access);
+            .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access);
 
         Assert.Null(key);
     }
@@ -156,7 +174,7 @@ public class TokenValidationKeyProviderTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => CrearSut("ModoRaro")
-                .GetKeyAsync(TokenConKid("42"), TokenPurpose.Access));
+                .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access));
 
         Assert.Contains("Modo de autenticación no soportado", ex.Message);
     }

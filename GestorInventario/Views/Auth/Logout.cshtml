@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Cerrar sesión";
+}
+
+<h2>Cerrar sesión</h2>
+<p>¿Seguro que quieres cerrar tu sesión?</p>
+
+<form asp-controller="Auth" asp-action="LogoutConfirm" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-danger">Cerrar sesión</button>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

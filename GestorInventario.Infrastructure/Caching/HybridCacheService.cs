@@ -25,7 +25,10 @@ namespace GestorInventario.Infrastructure.Caching
             if (UseRedis())
                 await _distributedCache.SetStringAsync(key, value, new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = expiry ?? TimeSpan.FromDays(30) });
             else
-                _memoryCache.Set(key, value);
+                _memoryCache.Set(key, value, new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = expiry ?? TimeSpan.FromDays(30)
+                });
         }
 
         public async Task<string?> GetStringAsync(string key)
