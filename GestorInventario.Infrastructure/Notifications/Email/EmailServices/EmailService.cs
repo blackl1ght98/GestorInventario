@@ -61,7 +61,8 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             }
             catch (Exception ex)
             {
-                return OperationResult<string>.Fail($"Ocurrio un error al enviar el email: {ex.Message}");
+                _logger.LogError(ex, "Error enviando email de confirmación de registro a {ToEmail}", userDataRegister.ToEmail);
+                return OperationResult<string>.Fail("Error al enviar el email");
             }
         }
 
@@ -94,7 +95,8 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             }
             catch (Exception ex)
             {
-                return OperationResult<string>.Fail($"Ocurrio un error al enviar el email: {ex.Message}");
+                _logger.LogError(ex, "Error enviando email de confirmación a {ToEmail}", userDataRegister.ToEmail);
+                return OperationResult<string>.Fail("Error al enviar el email");
             }
         }
 
@@ -142,8 +144,8 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al enviar correo de restablecimiento de contraseña");
-                return OperationResult<string>.Fail($"Ocurrió un error al enviar el email: {ex.Message}");
+                _logger.LogError(ex, "Error enviando email de restablecimiento a {ToEmail}", userDataResetPassword.ToEmail);
+                return OperationResult<string>.Fail("Error al enviar el email");
             }
         }
 
@@ -312,6 +314,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 return OperationResult<string>.Fail();
 
             usuario.EmailVerificationToken = token;
+            usuario.EmailVerificationTokenExpiry = DateTime.UtcNow.AddHours(24);
             await _userRepository.ActualizarUsuarioAsync(usuario);
             return OperationResult<string>.Ok("Token actualizado correctamente");
         }

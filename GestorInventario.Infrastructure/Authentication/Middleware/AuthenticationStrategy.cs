@@ -67,12 +67,23 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
             // hacerlo anula el 302 en endpoints anónimos y duplica respuestas.
             if (redirigido) return;
         }
-        catch (Exception ex)
+        catch (SecurityTokenException ex)
         {
-            _logger.LogError(ex, "Error en el middleware de autenticación para la ruta {Path}", context.Request.Path);
+            // Solo errores de validación de token (firmado, expirado, inválido) se tratan como sesión expirada.
+            _logger.LogWarning(ex, "Error de token en el middleware de autenticación para la ruta {Path}", context.Request.Path);
             AuthCookieWriter.Borrar(context.Response);
+            AuthCookieWriter.BorrarMfa(context.Response);
             context.Response.Redirect("/Auth/Login");
             return;
+        }
+        catch (Exception ex)
+        {
+            // Errores de infraestructura (BD caída, configuración, etc.): no se tratan como sesión expirada.
+            // Se limpian las cookies de auth pero no se redirige, permitiendo que el middleware de excepciones
+            // o el endpoint manejen el error adecuadamente.
+            _logger.LogError(ex, "Error inesperado en el middleware de autenticación para la ruta {Path}", context.Request.Path);
+            AuthCookieWriter.Borrar(context.Response);
+            AuthCookieWriter.BorrarMfa(context.Response);
         }
 
         await next();

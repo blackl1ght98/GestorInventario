@@ -115,9 +115,9 @@ public class SigningCredentialsProviderTests
             .GetCredentialsAsync(Usuario(), TokenPurpose.Access);
 
         var key = Assert.IsType<RsaSecurityKey>(credenciales.Key);
-        Assert.True(Guid.TryParseExact(key.KeyId, "N", out _));
+        Assert.Equal("42", key.KeyId);
         _cacheMock.Verify(c => c.SetStringAsync(
-            $"jwt:{key.KeyId}PublicKey",
+            $"jwt:42PublicKey",
             It.Is<string>(json => json.Contains("Modulus")),
             TimeSpan.FromMinutes(15)), Times.Once);
     }
@@ -132,9 +132,9 @@ public class SigningCredentialsProviderTests
             .GetCredentialsAsync(Usuario(), TokenPurpose.Refresh);
 
         var key = Assert.IsType<RsaSecurityKey>(credenciales.Key);
-        Assert.True(Guid.TryParseExact(key.KeyId, "N", out _));
+        Assert.Equal("42", key.KeyId);
         _cacheMock.Verify(c => c.SetStringAsync(
-            $"jwt:{key.KeyId}PublicKeyRefresco",
+            $"jwt:42PublicKeyRefresco",
             It.IsAny<string>(),
             TimeSpan.FromHours(30)), Times.Once);
     }

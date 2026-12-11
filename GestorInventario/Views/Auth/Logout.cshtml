@@ -2,11 +2,60 @@
     ViewData["Title"] = "Cerrar sesión";
 }
 
-<h2>Cerrar sesión</h2>
-<p>¿Seguro que quieres cerrar tu sesión?</p>
+<div class="container d-flex align-items-center justify-content-center" style="min-height: 60vh;">
+    <div class="card shadow rounded-4 border-0" style="max-width: 420px; width: 100%;">
+        <div class="card-header bg-danger text-white border-0 rounded-top-4 py-4 text-center">
+            <i class="bi bi-box-arrow-right fs-1"></i>
+            <h3 class="mb-0 mt-2">Cerrar sesión</h3>
+        </div>
+        <div class="card-body p-4 text-center">
+            <p class="text-muted mb-4">¿Estás seguro de que deseas cerrar tu sesión actual?</p>
 
-<form asp-controller="Auth" asp-action="LogoutConfirm" method="post">
-    @Html.AntiForgeryToken()
-    <button type="submit" class="btn btn-danger">Cerrar sesión</button>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Cancelar</a>
-</form>
+            <form asp-controller="Auth" asp-action="LogoutConfirm" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger btn-lg px-5 py-2 w-auto mb-3">
+                    <i class="bi bi-door-fill me-2"></i>Sí, cerrar sesión
+                </button>
+            </form>
+
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-lg px-5 py-2 w-auto">
+                <i class="bi bi-x-circle me-2"></i>Cancelar, quedarme en sesión
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-header {
+        border-radius: 0.75rem 0.75rem 0 0 !important;
+    }
+
+    .card-body {
+        border-bottom-left-radius: 0.75rem;
+        border-bottom-right-radius: 0.75rem;
+    }
+
+    .btn-danger {
+        background-color: #dc3545;
+        border-color: #dc3545;
+        font-weight: 500;
+    }
+
+    .btn-danger:hover {
+        background-color: #bb2d3b;
+        border-color: #b52b39;
+        color: #fff;
+    }
+
+    .btn-outline-secondary {
+        font-weight: 500;
+    }
+
+    .btn-lg {
+        font-size: 1rem;
+    }
+
+    .bi {
+        vertical-align: middle;
+    }
+</style>

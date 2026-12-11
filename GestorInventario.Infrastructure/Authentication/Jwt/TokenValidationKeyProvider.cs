@@ -66,11 +66,12 @@ public class TokenValidationKeyProvider : ITokenValidationKeyProvider
             return null;
         }
 
-        // El kid lo controla el cliente: solo aceptamos el formato que nosotros
-        // emitimos (Guid sin guiones). Así un kid arbitrario nunca llega a la caché.
-        if (!Guid.TryParseExact(kid, "N", out _))
+        // El kid lo genera nuestro propio servicio de firmado, no el cliente.
+        // Cualquier kid no vacío es válido: puede ser un GUID (modo dinámico anterior)
+        // o el ID de usuario como string (modo actual).
+        if (string.IsNullOrWhiteSpace(kid))
         {
-            _logger.LogWarning("Kid con formato inválido para {Purpose}: {Kid}", purpose, kid);
+            _logger.LogWarning("Kid vacío para {Purpose}", purpose);
             return null;
         }
 

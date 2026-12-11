@@ -37,7 +37,7 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
             {
                 "Symmetric" => Task.FromResult(GetSymmetricCredentials()),
                 "AsymmetricFixed" => Task.FromResult(GetAsymmetricFixedCredentials()),
-                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(purpose),
+                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(usuario, purpose),
                 _ => throw new InvalidOperationException($"Modo de autenticación no soportado: {_environmentConfig.AuthMode}.")
             };
         }
@@ -81,16 +81,16 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
                 SecurityAlgorithms.RsaSha256);
         }
 
-        private async Task<SigningCredentials> GetAsymmetricDynamicCredentialsAsync(TokenPurpose purpose)
+        private async Task<SigningCredentials> GetAsymmetricDynamicCredentialsAsync(TokenUserClaimsDto usuario, TokenPurpose purpose)
         {
             using var rsa = RSA.Create(2048);
             var privateKey = rsa.ExportParameters(true);
             var publicKey = rsa.ExportParameters(false);
 
-            // kid impredecible por par de claves: un atacante no puede elegir el
-            // kid de otro usuario, y cada emisión conserva su propia clave pública
-            // en caché en lugar de sobrescribir la anterior del mismo usuario.
-            var kid = Guid.NewGuid().ToString("N");
+            // kid determinístico basado en el usuario: la clave pública siempre
+            // está en caché bajo jwt:{usuarioId}PublicKeyRefreshco, así los refresh
+            // tokens válidos siempre pueden validarse.
+            var kid = usuario.usuarioId.ToString();
             var cacheKey = JwtCacheKeys.Build(kid, purpose);
             var serializedPublicKey = JsonConvert.SerializeObject(publicKey);
 

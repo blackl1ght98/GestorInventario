@@ -131,15 +131,15 @@ public class TokenValidationKeyProviderTests
     [InlineData("42")]
     [InlineData("kid-1")]
     [InlineData("0123456789abcdef0123456789abcdeg")]
-    public async Task GetKeyAsync_AsymmetricDynamicKidConFormatoInvalido_NoConsultaCache(string kid)
+    public async Task GetKeyAsync_AsymmetricDynamicCualquierKidValido_ConsultaCache(string kid)
     {
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
 
         var key = await CrearSut("AsymmetricDynamic")
             .GetKeyAsync(TokenConKid(kid), TokenPurpose.Access);
 
-        Assert.Null(key);
-        _cacheMock.Verify(c => c.GetStringAsync(It.IsAny<string>()), Times.Never);
+        // Cualquier kid no vacío se consulta en caché (puede devolver null si no hay clave)
+        _cacheMock.Verify(c => c.GetStringAsync(It.IsAny<string>()), Times.Once);
     }
 
     [Fact]

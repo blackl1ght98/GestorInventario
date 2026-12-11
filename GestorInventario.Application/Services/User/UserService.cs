@@ -19,19 +19,22 @@ namespace GestorInventario.Application.Services.User
         private readonly IEmailService _emailService;
         private readonly ILogger<UserService> _logger;
         private readonly IUserRepository _userRepository;
+        private readonly IRefreshTokenStore _refreshTokenStore;
 
         public UserService(
             IRoleRepository roleRepository,
             IHashService hashService,
             IEmailService emailService,
             IUserRepository user,
-            ILogger<UserService> logger)
+            ILogger<UserService> logger,
+            IRefreshTokenStore refreshTokenStore)
         {
             _roleRepository = roleRepository;
             _hashService = hashService;
             _emailService = emailService;
             _logger = logger;
             _userRepository = user;
+            _refreshTokenStore = refreshTokenStore;
         }
 
         public async Task<OperationResult<string>> CrearUsuarioAsync(RegisterUserDto model,
@@ -115,6 +118,9 @@ namespace GestorInventario.Application.Services.User
                             _logger.LogWarning("Error al enviar correo de confirmación: {Error}", correo.Message);
                         else
                             _logger.LogInformation("Correo de confirmación enviado al usuario {UserId}", resultado.Id);
+
+                        // Revocar todas las sesiones activas tras cambiar el email
+                        await _refreshTokenStore.RevokeAllAsync(resultado.Id);
                     }
 
                     return OperationResult<string>.Ok(mensajeRespuesta);
@@ -140,6 +146,9 @@ namespace GestorInventario.Application.Services.User
                 return OperationResult<string>.Fail(eliminar.Message);
             }
 
+            // Revocar todas las sesiones activas tras eliminar el usuario
+            await _refreshTokenStore.RevokeAllAsync(id);
+
             return OperationResult<string>.Ok("Usuario eliminado correctamente");
         }
 
@@ -163,6 +172,15 @@ namespace GestorInventario.Application.Services.User
             {
                 _logger.LogWarning("Token de confirmación inválido para el usuario {UserId}", usuarioDb.Id);
                 return OperationResult<string>.Fail("Ocurrio un error al confirmar el usuario");
+            }
+
+            if (!usuarioDb.EmailVerificationTokenExpiry.HasValue || usuarioDb.EmailVerificationTokenExpiry.Value < DateTime.UtcNow)
+            {
+                _logger.LogWarning("Token de confirmación expirado para el usuario {UserId}", usuarioDb.Id);
+                usuarioDb.EmailVerificationToken = null;
+                usuarioDb.EmailVerificationTokenExpiry = null;
+                await _userRepository.ActualizarUsuarioAsync(usuarioDb);
+                return OperationResult<string>.Fail("El token de confirmación ha expirado. Solicite uno nuevo.");
             }
 
             usuarioDb.ConfirmacionEmail = true;
@@ -192,6 +210,15 @@ namespace GestorInventario.Application.Services.User
             {
                 _logger.LogWarning("Token de cambio de email inválido para el usuario {UserId}", usuarioDb.Id);
                 return OperationResult<string>.Fail("Ocurrio un error al confirmar el usuario");
+            }
+
+            if (!usuarioDb.EmailVerificationTokenExpiry.HasValue || usuarioDb.EmailVerificationTokenExpiry.Value < DateTime.UtcNow)
+            {
+                _logger.LogWarning("Token de cambio de email expirado para el usuario {UserId}", usuarioDb.Id);
+                usuarioDb.EmailVerificationToken = null;
+                usuarioDb.EmailVerificationTokenExpiry = null;
+                await _userRepository.ActualizarUsuarioAsync(usuarioDb);
+                return OperationResult<string>.Fail("El token de cambio de email ha expirado. Solicite uno nuevo.");
             }
 
             // Si hay un correo pendiente de cambio, lo aplicamos oficialmente ahora

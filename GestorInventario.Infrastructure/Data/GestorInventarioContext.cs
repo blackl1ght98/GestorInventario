@@ -641,6 +641,7 @@ public partial class GestorInventarioContext : DbContext
                 .HasMaxLength(500)
                 .IsUnicode(false);
             entity.Property(e => e.EmailVerificationToken).HasMaxLength(50);
+            entity.Property(e => e.EmailVerificationTokenExpiry).HasColumnType("datetime");
             entity.Property(e => e.FechaExpiracionContrasenaTemporal).HasColumnType("datetime");
             entity.Property(e => e.FechaNacimiento).HasColumnType("datetime");
             entity.Property(e => e.FechaRegistro).HasColumnType("datetime");

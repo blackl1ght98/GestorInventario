@@ -39,6 +39,8 @@ public partial class Usuarios
 
     public string? EmailVerificationToken { get; set; }
 
+    public DateTime? EmailVerificationTokenExpiry { get; set; }
+
     public byte[]? ResetTokenSalt { get; set; }
 
     public bool? ResetTokenUsed { get; set; }
