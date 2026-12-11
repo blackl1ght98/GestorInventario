@@ -168,6 +168,10 @@ namespace GestorInventario.Application.Services.Authentication
 
         public async Task<OperationResult<string>> ChangePassword(string passwordAnterior, string passwordActual)
         {
+            var errorContraseña = ValidarFortalezaContrasena(passwordActual);
+            if (errorContraseña is not null)
+                return OperationResult<string>.Fail(errorContraseña);
+
             var usuarioId = _currentUserAccesor.GetCurrentUserId();
             var usuarioDB = await _userRepository.ObtenerUsuarioPorId(usuarioId);
             if (usuarioDB == null)
@@ -190,6 +194,29 @@ namespace GestorInventario.Application.Services.Authentication
             await _refreshTokenStore.RevokeAllAsync(usuarioDB.Id);
 
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
+        }
+
+        private static string? ValidarFortalezaContrasena(string? password)
+        {
+            if (string.IsNullOrWhiteSpace(password))
+                return "La contraseña es requerida.";
+
+            if (password.Length < 8)
+                return "La contraseña debe tener al menos 8 caracteres.";
+
+            if (!password.Any(char.IsUpper))
+                return "La contraseña debe contener al menos una letra mayúscula.";
+
+            if (!password.Any(char.IsLower))
+                return "La contraseña debe contener al menos una letra minúscula.";
+
+            if (!password.Any(char.IsDigit))
+                return "La contraseña debe contener al menos un número.";
+
+            if (!password.Any(c => !char.IsLetterOrDigit(c)))
+                return "La contraseña debe contener al menos un carácter especial (!@#$%^&* etc.).";
+
+            return null;
         }
 
         public async Task<OperationResult<RestoresPasswordDto>> PrepareRestorePassModel(int userId, string token)

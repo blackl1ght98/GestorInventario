@@ -2,6 +2,7 @@
 using GestorInventario.Application.DTOS.Email;
 using GestorInventario.Application.DTOS.User;
 using GestorInventario.Application.Interfaces.Authentication;
+using GestorInventario.Application.Interfaces.Caching;
 using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
@@ -20,6 +21,7 @@ namespace GestorInventario.Application.Services.User
         private readonly ILogger<UserService> _logger;
         private readonly IUserRepository _userRepository;
         private readonly IRefreshTokenStore _refreshTokenStore;
+        private readonly IHybridCacheService _cache;
 
         public UserService(
             IRoleRepository roleRepository,
@@ -27,7 +29,8 @@ namespace GestorInventario.Application.Services.User
             IEmailService emailService,
             IUserRepository user,
             ILogger<UserService> logger,
-            IRefreshTokenStore refreshTokenStore)
+            IRefreshTokenStore refreshTokenStore,
+            IHybridCacheService cache)
         {
             _roleRepository = roleRepository;
             _hashService = hashService;
@@ -35,6 +38,7 @@ namespace GestorInventario.Application.Services.User
             _logger = logger;
             _userRepository = user;
             _refreshTokenStore = refreshTokenStore;
+            _cache = cache;
         }
 
         public async Task<OperationResult<string>> CrearUsuarioAsync(RegisterUserDto model,
@@ -42,6 +46,20 @@ namespace GestorInventario.Application.Services.User
         {
             if (await _userRepository.ExisteEmailAsync(model.Email))
                 return OperationResult<string>.Fail("Ya existe un usuario con este correo electrónico.");
+
+            var errorContraseña = ValidarFortalezaContrasena(model.Password);
+            if (errorContraseña is not null)
+                return OperationResult<string>.Fail(errorContraseña);
+
+            // Rate limiting: máximo 3 registros por email en 10 minutos
+            var registroKey = $"RegistroIntentos_{model.Email}";
+            var registrosStr = await _cache.GetStringAsync(registroKey);
+            var registros = !string.IsNullOrEmpty(registrosStr) && int.TryParse(registrosStr, out var parsed)
+                ? parsed
+                : 0;
+
+            if (registros >= 3)
+                return OperationResult<string>.Fail("Demasiados registros desde este correo. Inténtelo más tarde.");
 
             var esPrimerUsuario = !await _userRepository.AnyAsync();
 
@@ -76,6 +94,12 @@ namespace GestorInventario.Application.Services.User
                         if (!correo.IsSuccess)
                             _logger.LogWarning("No se pudo enviar el email de confirmación");
                     }
+
+                    var registrosStr = await _cache.GetStringAsync(registroKey);
+                    var registros = !string.IsNullOrEmpty(registrosStr) && int.TryParse(registrosStr, out var parsed)
+                        ? parsed
+                        : 0;
+                    await _cache.SetStringAsync(registroKey, (registros + 1).ToString(), TimeSpan.FromMinutes(10));
 
                     return OperationResult<string>.Ok("Usuario creado correctamente");
                 });
@@ -248,6 +272,29 @@ namespace GestorInventario.Application.Services.User
             usuario.BajaUsuario = !activar;
 
             return await _userRepository.ActualizarUsuarioAsync(usuario);
+        }
+
+        private static string? ValidarFortalezaContrasena(string? password)
+        {
+            if (string.IsNullOrWhiteSpace(password))
+                return "La contraseña es requerida.";
+
+            if (password.Length < 8)
+                return "La contraseña debe tener al menos 8 caracteres.";
+
+            if (!password.Any(char.IsUpper))
+                return "La contraseña debe contener al menos una letra mayúscula.";
+
+            if (!password.Any(char.IsLower))
+                return "La contraseña debe contener al menos una letra minúscula.";
+
+            if (!password.Any(char.IsDigit))
+                return "La contraseña debe contener al menos un número.";
+
+            if (!password.Any(c => !char.IsLetterOrDigit(c)))
+                return "La contraseña debe contener al menos un carácter especial (!@#$%^&* etc.).";
+
+            return null;
         }
     }
 }
