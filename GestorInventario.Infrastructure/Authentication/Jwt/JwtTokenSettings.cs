@@ -1,9 +1,7 @@
-using GestorInventario.Domain.Models;
 using Microsoft.Extensions.Configuration;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using GestorInventario.Application.DTOS.Auth;
-using GestorInventario.Application.DTOS.User;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Infrastructure.Configuration;
 

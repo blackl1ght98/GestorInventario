@@ -3,6 +3,8 @@ using System.Security.Claims;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Domain.enums;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.Infrastructure.Interfaces;

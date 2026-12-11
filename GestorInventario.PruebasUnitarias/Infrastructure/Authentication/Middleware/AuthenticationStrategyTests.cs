@@ -4,6 +4,7 @@ using System.Text;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.Infrastructure.Authentication.Middleware;

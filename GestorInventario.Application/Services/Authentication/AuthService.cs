@@ -38,7 +38,7 @@ namespace GestorInventario.Application.Services.Authentication
         }
 
         private const int MaxLoginAttempts = 5;
-        private const int LoginLockoutMinutes = 15;
+        private const int LoginLockoutMinutes = 1;
 
         public async Task<OperationResult<(int usuarioId, string email)>> Login(string email, LoginDto model)
         {
@@ -51,7 +51,8 @@ namespace GestorInventario.Application.Services.Authentication
 
             if (attempts >= MaxLoginAttempts)
             {
-                return OperationResult<(int usuarioId, string email)>.Fail();
+                // Ya está bloqueado: no renovar el TTL para que expire y se pueda reintentar.
+                return OperationResult<(int usuarioId, string email)>.Fail("Numero de Intentos superado intentalo de nuevo dentro de 15 minutos.");
             }
 
             var login = await _userRepository.ObtenerEmail(email);

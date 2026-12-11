@@ -3,6 +3,7 @@ using System.Text;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Caching;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.PruebasUnitarias.Helpers;
 using Microsoft.Extensions.Configuration;

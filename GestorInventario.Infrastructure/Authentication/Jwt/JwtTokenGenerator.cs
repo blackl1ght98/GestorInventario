@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Interfaces;
 using Microsoft.IdentityModel.Tokens;
 

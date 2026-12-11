@@ -1,3 +1,4 @@
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using Xunit;
 

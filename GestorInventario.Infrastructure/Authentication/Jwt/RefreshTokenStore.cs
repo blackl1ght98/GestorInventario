@@ -1,4 +1,6 @@
 using GestorInventario.Application.Interfaces.Authentication;
+using GestorInventario.Domain.enums;
+using GestorInventario.Domain.enums.Auth;
 using Microsoft.Extensions.Caching.Memory;
 using StackExchange.Redis;
 

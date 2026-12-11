@@ -3,6 +3,7 @@ using System.Text;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Caching;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Configuration;
 using GestorInventario.Infrastructure.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -73,9 +74,7 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
             using var rsa = RSA.Create();
             rsa.FromXmlString(privateKeyXml);
 
-            // En modo fijo todos comparten la misma clave: un kid por usuario no
-            // aporta nada y la pública (GetFixedKey) tampoco lo lleva. Sin kid en
-            // ningún lado no hay desajuste entre firma y validación.
+          
             return new SigningCredentials(
                 new RsaSecurityKey(rsa.ExportParameters(true)),
                 SecurityAlgorithms.RsaSha256);
@@ -87,9 +86,7 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
             var privateKey = rsa.ExportParameters(true);
             var publicKey = rsa.ExportParameters(false);
 
-            // kid determinístico basado en el usuario: la clave pública siempre
-            // está en caché bajo jwt:{usuarioId}PublicKeyRefreshco, así los refresh
-            // tokens válidos siempre pueden validarse.
+       
             var kid = usuario.usuarioId.ToString();
             var cacheKey = JwtCacheKeys.Build(kid, purpose);
             var serializedPublicKey = JsonConvert.SerializeObject(publicKey);

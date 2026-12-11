@@ -1,4 +1,5 @@
 using GestorInventario.Application.Interfaces.Authentication;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using Microsoft.Extensions.Caching.Memory;
 using Moq;

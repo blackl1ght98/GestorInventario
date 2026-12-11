@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using Microsoft.IdentityModel.Tokens;
 

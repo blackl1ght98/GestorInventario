@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Caching;
+using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Configuration;
 using GestorInventario.Infrastructure.Interfaces;
 using Microsoft.Extensions.Configuration;

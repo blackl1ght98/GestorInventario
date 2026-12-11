@@ -1,3 +1,5 @@
+using GestorInventario.Domain.enums.Auth;
+
 namespace GestorInventario.Infrastructure.Authentication.Jwt;
 
 public static class JwtCacheKeys
