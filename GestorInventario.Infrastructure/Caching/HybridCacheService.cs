@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.Interfaces.Caching;
+using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using StackExchange.Redis;
@@ -10,6 +11,7 @@ namespace GestorInventario.Infrastructure.Caching
         private readonly IDistributedCache _distributedCache;
         private readonly IMemoryCache _memoryCache;
         private readonly IConnectionMultiplexer? _redis;
+        private readonly object _sync = new();
 
         public HybridCacheService(IDistributedCache distributedCache, IMemoryCache memoryCache, IConnectionMultiplexer? redis)
         {
@@ -47,11 +49,39 @@ namespace GestorInventario.Infrastructure.Caching
             }
             else
             {
-                _memoryCache.Remove(key);
-              
+                lock (_sync)
+                {
+                    _memoryCache.Remove(key);
+                }
                 await Task.CompletedTask;
             }
         }
+
+        public async Task<OperationResult<string>> TryConsumeAsync(string key)
+        {
+            if (UseRedis())
+            {
+                var db = _redis!.GetDatabase();
+                var value = await db.StringGetAsync(key);
+                if (value.HasValue)
+                {
+                    await db.KeyDeleteAsync(key);
+                    return OperationResult<string>.Ok(value.ToString());
+                }
+                return OperationResult<string>.Fail();
+            }
+
+            lock (_sync)
+            {
+                if (_memoryCache.TryGetValue(key, out string? val) && val is not null)
+                {
+                    _memoryCache.Remove(key);
+                    return OperationResult<string>.Ok(val);
+                }
+                return OperationResult<string>.Fail();
+            }
+        }
+
         // Métodos para cuando sea necesario usar la memoria local
         public void SetLocal(string key, string value) => _memoryCache.Set(key, value);
         public string? GetLocal(string key) { _memoryCache.TryGetValue(key, out string? value); return value; }

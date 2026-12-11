@@ -37,23 +37,42 @@ namespace GestorInventario.Application.Services.Authentication
             _refreshTokenStore = refreshTokenStore;
         }
 
+        private const int MaxLoginAttempts = 5;
+        private const int LoginLockoutMinutes = 15;
+
         public async Task<OperationResult<(int usuarioId, string email)>> Login(string email, LoginDto model)
         {
+            // Bloqueo por intentos fallidos: fuerza bruta contra cuentas de email.
+            var attemptsKey = $"LoginAttempts_{email}";
+            var attemptsStr = await _cache.GetStringAsync(attemptsKey);
+            var attempts = !string.IsNullOrEmpty(attemptsStr) && int.TryParse(attemptsStr, out var parsed)
+                ? parsed
+                : 0;
+
+            if (attempts >= MaxLoginAttempts)
+            {
+                return OperationResult<(int usuarioId, string email)>.Fail();
+            }
+
             var login = await _userRepository.ObtenerEmail(email);
             if (login == null)
             {
+                // Cuenta inexistente: contamos el intento de igual forma para no revelar si el email existe.
+                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "El email y/o la contraseña son incorrectos. ");
             }
 
             if (!login.ConfirmacionEmail)
             {
+                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "Por favor, confirma tu correo electrónico antes de iniciar sesión.");
             }
 
             if (login.BajaUsuario)
             {
+                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "Su usuario ha sido dado de baja, contacte con el administrador.");
             }
@@ -63,11 +82,24 @@ namespace GestorInventario.Application.Services.Authentication
                     Encoding.UTF8.GetBytes(login.Password ?? string.Empty),
                     Encoding.UTF8.GetBytes(resultadoHash.Hash ?? string.Empty)))
             {
+                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "El email y/o la contraseña son incorrectos.");
             }
 
+            // Éxito: resetear contador de intentos fallidos.
+            await _cache.RemoveAsync(attemptsKey);
+
             return OperationResult<(int usuarioId, string email)>.Ok((login.Id, login.Email));
+        }
+
+        private async Task RegistrarIntentoFallidoLogin(string attemptsKey, int attemptsPrevios)
+        {
+            var nuevosIntentos = attemptsPrevios + 1;
+            await _cache.SetStringAsync(
+                attemptsKey,
+                nuevosIntentos.ToString(),
+                TimeSpan.FromMinutes(LoginLockoutMinutes));
         }
 
         public async Task<OperationResult<string>> SetNewPasswordAsync(SetNewPasswordDto cambio)
@@ -214,7 +246,8 @@ namespace GestorInventario.Application.Services.Authentication
 
             const int MaxAttempts = 3;
 
-            var attemptsKey = $"MFA_Attempts_{id}";
+            var clientIp = _currentUserAccesor.GetClientIpAddress();
+            var attemptsKey = $"MFA_Attempts_{clientIp}_{id}";
             var codeKey = $"MFA_{id}";
 
             // Validar al usuario antes de consumir el código: un userId forjado

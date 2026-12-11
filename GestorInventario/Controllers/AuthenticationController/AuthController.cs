@@ -209,7 +209,8 @@ namespace GestorInventario.Controllers.AuthenticationController
 
 
         [Authorize(Policy = "EsAdministrador")]
-        [HttpGet("reset-password/{email}")]
+        [HttpPost("reset-password/{email}")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPassword(string email)
         {
             try

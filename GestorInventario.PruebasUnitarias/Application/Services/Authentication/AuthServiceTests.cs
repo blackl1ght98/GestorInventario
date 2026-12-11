@@ -6,6 +6,7 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Services.Authentication;
 using GestorInventario.Domain.Models;
+using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
@@ -33,14 +34,17 @@ public class AuthServiceTests
     [Fact]
     public async Task CompletarMfaAsync_CodigoCorrecto_DevuelveOk()
     {
-        _cache.Setup(c => c.GetStringAsync("MFA_Attempts_7")).ReturnsAsync((string?)null);
+        _currentUser.Setup(c => c.GetClientIpAddress()).Returns("127.0.0.1");
+        _cache.Setup(c => c.GetStringAsync("MFA_Attempts_127.0.0.1_7")).ReturnsAsync((string?)null);
         _cache.Setup(c => c.GetStringAsync("MFA_7")).ReturnsAsync("123456");
         _users.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(new Usuarios { Id = 7 });
 
         var resultado = await _sut.CompletarMfaAsync("7", "123456");
 
         Assert.True(resultado.Success);
+        _cache.Verify(c => c.GetStringAsync("MFA_7"), Times.Once);
         _cache.Verify(c => c.RemoveAsync("MFA_7"), Times.Once);
+        _cache.Verify(c => c.RemoveAsync("MFA_Attempts_127.0.0.1_7"), Times.Once);
     }
 
     [Fact]
