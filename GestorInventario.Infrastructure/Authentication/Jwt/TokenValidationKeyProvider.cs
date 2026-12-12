@@ -61,18 +61,9 @@ public class TokenValidationKeyProvider : ITokenValidationKeyProvider
     private async Task<SecurityKey?> GetDynamicKeyAsync(JwtSecurityToken token, TokenPurpose purpose)
     {
         var kid = token.Header.Kid;
-        if (string.IsNullOrEmpty(kid))
-        {
-            _logger.LogWarning("Token sin 'kid' para validar {Purpose}", purpose);
-            return null;
-        }
-
-        // El kid lo genera nuestro propio servicio de firmado, no el cliente:
-        // en modo dinámico es un GUID por emisión. No se interpreta su contenido,
-        // cualquier kid no vacío identifica una clave pública en caché.
         if (string.IsNullOrWhiteSpace(kid))
         {
-            _logger.LogWarning("Kid vacío para {Purpose}", purpose);
+            _logger.LogWarning("Token sin 'kid' para validar {Purpose}", purpose);
             return null;
         }
 

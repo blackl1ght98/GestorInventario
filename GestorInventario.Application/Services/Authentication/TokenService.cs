@@ -1,6 +1,7 @@
 ﻿using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Mappers;
 using GestorInventario.Shared.Utilities;
 
 
@@ -25,12 +26,7 @@ namespace GestorInventario.Application.Services.Authentication
             if (usuarioDB is null)
                 return OperationResult<LoginResponseDto>.Fail();
 
-            var dto = new TokenUserClaimsDto
-            {
-                usuarioId = usuarioDB.Id,
-                nombreRol = usuarioDB.IdRolNavigation.Nombre,
-                userEmail = usuarioDB.Email
-            };
+            var dto = UserMapper.MapToTokenClaims(usuarioDB);
 
             var accessToken = await _tokenGenerator.GenerateAccessTokenAsync(dto);
             var refreshToken = await _tokenGenerator.GenerateRefreshTokenAsync(dto);

@@ -199,12 +199,12 @@ namespace GestorInventario.Application.Services.Authentication
         public async Task<OperationResult<string>> EnviarCorreoResetAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email))
-                return OperationResult<string>.Fail();
+                return OperationResult<string>.Fail("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
 
             var user = await _userRepository.ObtenerEmail(email);
 
             if (user == null)
-                return OperationResult<string>.Fail();
+                return OperationResult<string>.Fail("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
 
             var userEmail = await _emailService.SendEmailAsyncResetPassword(new EmailDto
             {
@@ -229,6 +229,7 @@ namespace GestorInventario.Application.Services.Authentication
             const int MaxAttempts = 3;
 
             var clientIp = _currentUserAccesor.GetClientIpAddress();
+            
             var attemptsKey = $"MFA_Attempts_{clientIp}_{id}";
             var codeKey = $"MFA_{id}";
 
@@ -248,7 +249,8 @@ namespace GestorInventario.Application.Services.Authentication
                 await _cache.RemoveAsync(codeKey);
                 await _cache.RemoveAsync(attemptsKey);
                 return OperationResult<int>.Fail(
-                    "Número de intentos superado. Haga login de nuevo.");
+                    "Número de intentos superado. Haga login de nuevo.")
+                with { ErrorCode = "auth_too_many_attempts" };
             }
 
             var cachedCode = await _cache.GetStringAsync(codeKey);
@@ -267,7 +269,8 @@ namespace GestorInventario.Application.Services.Authentication
                     await _cache.RemoveAsync(codeKey);
                     await _cache.RemoveAsync(attemptsKey);
                     return OperationResult<int>.Fail(
-                        "Número de intentos superado. Haga login de nuevo.");
+                        "Número de intentos superado. Haga login de nuevo.")
+                    with { ErrorCode = "auth_too_many_attempts" };
                 }
 
                 var restantes = MaxAttempts - attempts;

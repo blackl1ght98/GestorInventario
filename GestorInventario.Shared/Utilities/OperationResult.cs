@@ -18,8 +18,9 @@
     public record OperationResult<T>(bool Success, string Message, T? Data = default)
     {
         /// <summary>
-        /// Constructor vacío requerido para instanciación dinámica mediante reflexión (Activator).
-        /// Inicializa el resultado como fallido por defecto.
+        /// Código de error opcional para distinguir fallos sin depender del texto del mensaje.
+        /// </summary>
+        public string? ErrorCode { get; init; }
         /// </summary>
         public OperationResult() : this(false, string.Empty, default) { }
 

@@ -3,6 +3,7 @@ using System.Security.Claims;
 using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Mappers;
 using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication.Cookies;
 using GestorInventario.Infrastructure.Authentication.Jwt;
@@ -211,12 +212,7 @@ public class AuthenticationProcessor : IAuthenticationProcessor
             return true;
         }
 
-        var dto = new TokenUserClaimsDto
-        {
-            usuarioId = user.Id,
-            nombreRol = user.IdRolNavigation.Nombre,
-            userEmail = user.Email
-        };
+        var dto = UserMapper.MapToTokenClaims(user);
 
         var newAccessToken = await _tokenGenerator.GenerateAccessTokenAsync(dto);
         var newRefreshToken = await _tokenGenerator.GenerateRefreshTokenAsync(dto);

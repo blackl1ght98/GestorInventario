@@ -149,7 +149,7 @@ namespace GestorInventario.Controllers.AuthenticationController
             if (!result.Success)
             {
                 // Bloqueo por intentos → limpiar cookie y volver a login
-                if (result.Message.Contains("intentos superado", StringComparison.OrdinalIgnoreCase))
+                if (result.ErrorCode == "auth_too_many_attempts")
                 {
                     Response.Cookies.Delete("mfa_pending");
                     return RedirectToAction(nameof(Login));
@@ -224,7 +224,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                     return RedirectToAction("Index", "Admin");
                 }
 
-                return View("ResetPassword", userEmail.Data);
+                return View( userEmail.Data);
             }
             catch (Exception ex)
             {

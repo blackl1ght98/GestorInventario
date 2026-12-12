@@ -1,4 +1,5 @@
-﻿using GestorInventario.Application.DTOS.User;
+﻿using GestorInventario.Application.DTOS.Auth;
+using GestorInventario.Application.DTOS.User;
 using GestorInventario.Domain.Models;
 
 namespace GestorInventario.Application.Mappers;
@@ -25,6 +26,13 @@ public static class UserMapper
             FechaExpiracionContrasenaTemporal = null,
         };
     }
+
+    public static TokenUserClaimsDto MapToTokenClaims(Usuarios usuario) => new()
+    {
+        usuarioId = usuario.Id,
+        nombreRol = usuario.IdRolNavigation?.Nombre ?? string.Empty,
+        userEmail = usuario.Email
+    };
 
     public static EditUserDto MapToDto(Usuarios dto)
     {

@@ -1,4 +1,5 @@
-﻿using System.Net.Sockets;
+﻿using System.Net;
+using System.Net.Sockets;
 using System.Security.Claims;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Domain.enums.Usuario;
@@ -91,10 +92,18 @@ namespace GestorInventario.Infrastructure.Services
                 return string.Empty;
             }
 
-            // Convierte IPv6 a IPv4 si es mapeado (ej: "::ffff:192.168.1.1")
-            return ip.AddressFamily == AddressFamily.InterNetworkV6
-                ? ip.MapToIPv4().ToString()
-                : ip.ToString();
+            // ::1 es el loopback IPv6 (lo que usa localhost). Las claves de
+            // rate limiting se manejan en IPv4, así que lo normalizamos a 127.0.0.1.
+            if (ip.Equals(IPAddress.IPv6Loopback))
+                return IPAddress.Loopback.ToString();
+
+            // MapToIPv4() solo es válido para IPv4 embebido en IPv6
+            // (::ffff:192.168.1.10). Aplicarlo a un IPv6 real fabrica una IPv4
+            // coleando los últimos 32 bits (de ahí salía el 0.0.0.1).
+            if (ip.AddressFamily == AddressFamily.InterNetworkV6 && ip.IsIPv4MappedToIPv6)
+                return ip.MapToIPv4().ToString();
+
+            return ip.ToString();
         }
         public string GetRequestMethod()
         {
