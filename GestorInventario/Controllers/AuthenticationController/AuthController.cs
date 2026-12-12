@@ -329,5 +329,32 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return View(nameof(ChangePassword));
             }
         }
+
+        /// <summary>
+        /// Reenvía el enlace de confirmación de registro a un correo sin confirmar.
+        /// Endpoint anónimo con antiforgery y rate limit por IP+email en el servicio.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("reenviar-confirmacion")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReenviarConfirmacion(ResendConfirmationDto modelo)
+        {
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = "Datos inválidos.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            var resultado = await _authService.ReenviarConfirmacionAsync(modelo.Email);
+
+            if (!resultado.Success)
+            {
+                TempData["ErrorMessage"] = resultado.Message;
+                return RedirectToAction(nameof(Login));
+            }
+
+            TempData["SuccessMessage"] = resultado.Message;
+            return RedirectToAction(nameof(Login));
+        }
     }
 }

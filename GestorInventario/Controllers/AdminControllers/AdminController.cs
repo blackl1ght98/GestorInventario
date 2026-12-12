@@ -134,16 +134,20 @@ namespace GestorInventario.Controllers.AdminControllers
                     return View(model);
                 }
 
-                if (User.IsAdministrador())
-                    return RedirectToAction(nameof(Index));
+            
 
-                return RedirectToAction("Login", "Auth");
+                return RedirectToAction(nameof(RegistroExitoso));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al realizar el registro del usuario");
                 return RedirectToAction("Error", "Home");
             }
+        }
+
+        public  IActionResult RegistroExitoso()
+        {
+            return View();
         }
         [AllowAnonymous]
         [HttpGet("user/confirm-registration/{UserId}/{Token}")]

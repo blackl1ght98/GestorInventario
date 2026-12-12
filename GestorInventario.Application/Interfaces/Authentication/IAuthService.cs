@@ -12,5 +12,6 @@ namespace GestorInventario.Application.Interfaces.Authentication
         Task<OperationResult<RestoresPasswordDto>> PrepareRestorePassModel(int userId, string token);
         Task<OperationResult<string>> EnviarCorreoResetAsync(string email);
         Task<OperationResult<int>> CompletarMfaAsync(string userId, string codigo);
+        Task<OperationResult<string>> ReenviarConfirmacionAsync(string email);
     }
 }

@@ -1,0 +1,58 @@
+﻿@{
+    ViewData["Title"] = "Registro exitoso - GestorInventario";
+}
+
+<section class="py-5" style="background-color: var(--background);">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <div class="card border-0 shadow-sm" style="border-radius: 1rem;">
+                    <div class="card-header text-center py-4" style="background: linear-gradient(90deg, var(--primary), #3B82F6); color: white;">
+                        <h3 class="mb-0 fw-bold">Registro exitoso</h3>
+                    </div>
+                    <div class="card-body p-4 p-md-5 text-center">
+                        <i class="bi bi-check-circle-fill" style="font-size: 3rem; color: #198754;"></i>
+
+                        <h4 class="mt-4 fw-bold">Cuenta creada correctamente</h4>
+
+                        <div class="alert alert-info mt-4">
+                            <i class="bi bi-envelope me-2"></i>
+                            Te hemos enviado un enlace de confirmación a tu correo electrónico.
+                        </div>
+
+                        <div class="mt-4 text-start">
+                            <h6 class="fw-bold">¿Qué debes hacer?</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="bi bi-arrow-right me-2 text-primary"></i>
+                                    Revisa tu bandeja de entrada (y también carpeta de spam) y haz clic en el enlace de confirmación.
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-arrow-right me-2 text-primary"></i>
+                                    El enlace tiene una <strong>vigencia de 24 horas</strong>. Úsalo antes de que expire para activar tu cuenta.
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-arrow-right me-2 text-primary"></i>
+                                    Si no confirmas en las próximas 24 horas, el enlace dejará de ser válido y tendrás que solicitar uno nuevo.
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-arrow-right me-2 text-primary"></i>
+                                    Si no confirmas en 24 horas, el sistema te enviará <strong>automáticamente</strong> un nuevo enlace (máximo 5 reenvíos en total).
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-5">
+                            <a asp-action="Login" asp-controller="Auth" class="btn btn-primary btn-lg">
+                                <i class="bi bi-box-arrow-in-right"></i> Ir al inicio de sesión
+                            </a>
+                            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                                <i class="bi bi-house"></i> Volver al inicio
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

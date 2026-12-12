@@ -46,21 +46,12 @@
                 <partial name="_PlanesPartial" model="plan"/>
             }
         </div>
-
-        <!-- Paginación -->
-        <nav aria-label="Page navigation" class="mt-5">
-            <ul class="pagination justify-content-center">
-                @foreach (var pagina in Model.Paginas)
-                {
-                    <li class="page-item @(pagina.Habilitada ? "" : "disabled") @(pagina.Activa ? "active" : "")">
-                        <a class="page-link px-4 py-2 mx-1 rounded-pill"
-                           href="@Url.Action("MostrarPlanes", new { pagina = pagina.Pagina, cantidadAMostrar = Model.CantidadAMostrar })">
-                            @pagina.Texto
-                        </a>
-                    </li>
-                }
-            </ul>
-        </nav>
+        @await Component.InvokeAsync("Pagination", new {
+            paginas = Model.Paginas,
+            action = "MostrarPlanes"
+        })
+   
+       
     }
 </div>
 

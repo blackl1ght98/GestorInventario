@@ -186,6 +186,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddHostedService<NotificacionCleanupService>();
             services.AddHostedService<CartCleanupBackgroundService>();
             services.AddHostedService<LimpiezaPedidosExpiradosService>();
+            services.AddHostedService<ResendConfirmationBackgroundService>();
             return services;
         }
         //5. SERVICIOS QUE REQUIEREN CONFIGURACION MANUAL

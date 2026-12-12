@@ -58,6 +58,78 @@
                                 </div>
                             </div>
 
+                            <!-- Nombre completo -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
+                                        <i class="bi bi-person" style="color: var(--secondary);"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="NombreCompleto" asp-for="NombreCompleto"
+                                           placeholder="Nombre completo" required />
+                                </div>
+                                <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Fecha de nacimiento -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
+                                        <i class="bi bi-calendar" style="color: var(--secondary);"></i>
+                                    </span>
+                                    <input type="date" class="form-control form-control-lg" id="FechaNacimiento" asp-for="FechaNacimiento"
+                                           required />
+                                </div>
+                                <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Teléfono -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
+                                        <i class="bi bi-telephone" style="color: var(--secondary);"></i>
+                                    </span>
+                                    <input type="tel" class="form-control form-control-lg" id="Telefono" asp-for="Telefono"
+                                           placeholder="Teléfono" required />
+                                </div>
+                                <span asp-validation-for="Telefono" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Dirección -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
+                                        <i class="bi bi-house-door" style="color: var(--secondary);"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="Direccion" asp-for="Direccion"
+                                           placeholder="Dirección" required />
+                                </div>
+                                <span asp-validation-for="Direccion" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Ciudad -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
+                                        <i class="bi bi-geo-alt" style="color: var(--secondary);"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="Ciudad" asp-for="Ciudad"
+                                           placeholder="Ciudad" required />
+                                </div>
+                                <span asp-validation-for="Ciudad" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Código postal -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
+                                        <i class="bi bi-envelope" style="color: var(--secondary);"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="CodigoPostal" asp-for="CodigoPostal"
+                                           placeholder="Código postal" required />
+                                </div>
+                                <span asp-validation-for="CodigoPostal" class="text-danger small"></span>
+                            </div>
+
                             <!-- Rol (solo para administrador) -->
                             @if (User.IsInRole("Administrador"))
                             {

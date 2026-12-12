@@ -61,36 +61,12 @@
             }
         </div>
     }
-
-    <!-- Paginación -->
-    @if (Model.Paginas != null && Model.Paginas.Any())
-    {
-        <nav aria-label="Navegación de páginas" class="mt-5">
-            <ul class="pagination justify-content-center pagination-lg">
-                @foreach (var pagina in Model.Paginas)
-                {
-                    <li class="page-item @(pagina.Habilitada ? "" : "disabled") @(pagina.Activa ? "active" : "")">
-                        <a class="page-link"
-                           href="@Url.Action("Index", new { pagina = pagina.Pagina, buscar = Model.Buscar })">
-                            @if (pagina.Texto == "Anterior")
-                            {
-                                <span>« Anterior</span>
-                            }
-                            else if (pagina.Texto == "Siguiente")
-                            {
-
-                                <span>Siguiente »</span>
-                            }
-                            else
-                            {
-
-                                @pagina.Texto
-                            }
-                        </a>
-                    </li>
-                }
-            </ul>
-        </nav>
+    @await Component.InvokeAsync("Pagination", new {
+        paginas = Model.Paginas,
+        buscar = Model.Buscar,
+        action = "Index"
+    })
+   
     }
 </div>
 
