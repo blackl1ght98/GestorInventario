@@ -40,9 +40,7 @@ namespace GestorInventario.Application.Services.Authentication
 
         public async Task<OperationResult<(int usuarioId, string email)>> Login(string email, LoginDto model)
         {
-            // Sin bloqueo por cuenta: cualquiera que conozca un email podría dejar
-            // la cuenta de ese usuario inutilizada con solo fallar N veces.
-            // Se acota únicamente la longitud para no hashear entradas arbitrariamente grandes.
+          
             if (string.IsNullOrEmpty(model.Password) || model.Password.Length > PasswordPolicy.MaxLength)
             {
                 return OperationResult<(int usuarioId, string email)>.Fail(
@@ -132,7 +130,8 @@ namespace GestorInventario.Application.Services.Authentication
                 return OperationResult<Usuarios>.Fail("El token no es valido");
             }
 
-            if (usuario.FechaExpiracionContrasenaTemporal < DateTime.UtcNow)
+            if (!usuario.FechaExpiracionContrasenaTemporal.HasValue ||
+                usuario.FechaExpiracionContrasenaTemporal.Value < DateTime.UtcNow)
             {
                 usuario.FechaExpiracionContrasenaTemporal = null;
                 usuario.TemporaryPassword = null;

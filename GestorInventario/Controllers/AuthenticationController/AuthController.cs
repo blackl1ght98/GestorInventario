@@ -5,6 +5,7 @@ using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Extensions;
+using GestorInventario.Infrastructure.Authentication.Cookies;
 using GestorInventario.ViewModels.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;

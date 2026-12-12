@@ -1,3 +1,4 @@
+using GestorInventario.Infrastructure.Caching;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Domain.enums;
 using GestorInventario.Domain.enums.Auth;
@@ -9,7 +10,9 @@ namespace GestorInventario.Infrastructure.Authentication.Jwt;
 /// <summary>
 /// Guarda un jti por refresh token con TTL igual al del token. El consumo usa
 /// KeyDelete (atómico en Redis) para que dos peticiones concurrentes no puedan
-/// usar el mismo refresh. Sin Redis se usa el MemoryCache con un lock.
+/// usar el mismo refresh. Si Redis no está configurado se usa MemoryCache; si
+/// está configurado pero caído se falla cerrado para no perder coherencia entre
+/// instancias (cada nodo tendría su propio jti).
 /// </summary>
 public sealed class RefreshTokenStore : IRefreshTokenStore
 {
@@ -28,7 +31,16 @@ public sealed class RefreshTokenStore : IRefreshTokenStore
         _redis = redis;
     }
 
-    private bool UseRedis => _redis is { IsConnected: true };
+    private bool DebeUsarRedis()
+    {
+        if (_redis is null)
+            return false;
+
+        if (_redis.IsConnected)
+            return true;
+
+        throw new RedisRequeridoException();
+    }
 
     private static string ClaveToken(int usuarioId, string jti) => $"{PrefijoTokens}{usuarioId}:{jti}";
     private static string ClaveIndice(int usuarioId) => $"{PrefijoIndice}{usuarioId}";
@@ -36,7 +48,7 @@ public sealed class RefreshTokenStore : IRefreshTokenStore
 
     public async Task RegisterAsync(int usuarioId, string jti, TimeSpan ttl)
     {
-        if (UseRedis)
+        if (DebeUsarRedis())
         {
             var db = _redis!.GetDatabase();
             await db.StringSetAsync(ClaveToken(usuarioId, jti), "1", ttl);
@@ -56,7 +68,7 @@ public sealed class RefreshTokenStore : IRefreshTokenStore
 
     public async Task<RefreshTokenConsumption> ConsumeAsync(int usuarioId, string jti)
     {
-        if (UseRedis)
+        if (DebeUsarRedis())
         {
             var db = _redis!.GetDatabase();
             if (!await db.KeyDeleteAsync(ClaveToken(usuarioId, jti)))
@@ -84,7 +96,7 @@ public sealed class RefreshTokenStore : IRefreshTokenStore
 
     public async Task RevokeAllAsync(int usuarioId)
     {
-        if (UseRedis)
+        if (DebeUsarRedis())
         {
             var db = _redis!.GetDatabase();
             var indice = ClaveIndice(usuarioId);

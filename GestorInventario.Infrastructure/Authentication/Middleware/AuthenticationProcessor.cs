@@ -6,6 +6,7 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Domain.enums;
 using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication;
+using GestorInventario.Infrastructure.Authentication.Cookies;
 using GestorInventario.Infrastructure.Authentication.Jwt;
 using GestorInventario.Infrastructure.Interfaces;
 using GestorInventario.Infrastructure.Interfaces.Middleware;
@@ -15,22 +16,26 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace GestorInventario.Infrastructure.Authentication.Middleware;
 
-public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
+/// <summary>
+/// Valida el access token de cada petición y, si no es válido, renueva la
+/// sesión con el refresh token (con consumo de un solo uso y detección de reuso).
+/// </summary>
+public class AuthenticationProcessor : IAuthenticationProcessor
 {
     private readonly ITokenValidationKeyProvider _keyProvider;
     private readonly IUserRepository _userRepository;
     private readonly IJwtTokenGenerator _tokenGenerator;
     private readonly IJwtTokenSettings _jwtTokenSettings;
     private readonly IRefreshTokenStore _refreshTokenStore;
-    private readonly ILogger<AuthenticationStrategy> _logger;
+    private readonly ILogger<AuthenticationProcessor> _logger;
 
-    public AuthenticationStrategy(
+    public AuthenticationProcessor(
         ITokenValidationKeyProvider keyProvider,
         IUserRepository userRepository,
         IJwtTokenGenerator tokenGenerator,
         IJwtTokenSettings jwtTokenSettings,
         IRefreshTokenStore refreshTokenStore,
-        ILogger<AuthenticationStrategy> logger)
+        ILogger<AuthenticationProcessor> logger)
     {
         _keyProvider = keyProvider;
         _userRepository = userRepository;
@@ -39,8 +44,8 @@ public class AuthenticationStrategy : IAuthenticationMiddlewareStrategy
         _refreshTokenStore = refreshTokenStore;
         _logger = logger;
     }
-//
-    public async Task ProcessAuthentication(HttpContext context, Func<Task> next)
+
+    public async Task ProcessAsync(HttpContext context, Func<Task> next)
     {
         try
         {

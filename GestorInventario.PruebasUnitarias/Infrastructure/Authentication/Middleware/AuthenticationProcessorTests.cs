@@ -17,7 +17,7 @@ using Xunit;
 
 namespace GestorInventario.PruebasUnitarias.Infrastructure.Authentication.Middleware;
 
-public class AuthenticationStrategyTests
+public class AuthenticationProcessorTests
 {
     private const string Jti = "0123456789abcdef0123456789abcdef";
 
@@ -29,10 +29,10 @@ public class AuthenticationStrategyTests
     private readonly Mock<IJwtTokenGenerator> _generatorMock = new();
     private readonly Mock<IJwtTokenSettings> _settingsMock = new();
     private readonly Mock<IRefreshTokenStore> _refreshStoreMock = new();
-    private readonly Mock<ILogger<AuthenticationStrategy>> _loggerMock = new();
-    private readonly AuthenticationStrategy _sut;
+    private readonly Mock<ILogger<AuthenticationProcessor>> _loggerMock = new();
+    private readonly AuthenticationProcessor _sut;
 
-    public AuthenticationStrategyTests()
+    public AuthenticationProcessorTests()
     {
         _settingsMock.Setup(s => s.ObtenerIssuer()).Returns("mi-issuer");
         _settingsMock.Setup(s => s.ObtenerAudience()).Returns("mi-audience");
@@ -46,7 +46,7 @@ public class AuthenticationStrategyTests
         _refreshStoreMock.Setup(s => s.ConsumeAsync(It.IsAny<int>(), It.IsAny<string>()))
             .ReturnsAsync(RefreshTokenConsumption.Consumed);
 
-        _sut = new AuthenticationStrategy(
+        _sut = new AuthenticationProcessor(
             _keyProviderMock.Object,
             _userRepositoryMock.Object,
             _generatorMock.Object,
@@ -93,10 +93,10 @@ public class AuthenticationStrategyTests
         return context;
     }
 
-    private static async Task<bool> Ejecutar(AuthenticationStrategy sut, HttpContext context)
+    private static async Task<bool> Ejecutar(AuthenticationProcessor sut, HttpContext context)
     {
         var nextLlamado = false;
-        await sut.ProcessAuthentication(context, () =>
+        await sut.ProcessAsync(context, () =>
         {
             nextLlamado = true;
             return Task.CompletedTask;
@@ -105,7 +105,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_SinCookies_LlamaNextYNoValidaNada()
+    public async Task ProcessAsync_SinCookies_LlamaNextYNoValidaNada()
     {
         var context = ContextoConCookies();
 
@@ -118,7 +118,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_AccessValido_AsignaPrincipal()
+    public async Task ProcessAsync_AccessValido_AsignaPrincipal()
     {
         var token = CrearToken("7", DateTime.UtcNow.AddMinutes(10));
         var context = ContextoConCookies(("auth", token));
@@ -133,7 +133,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_TokenCaducadoDentroDelClockSkew_SigueSiendoValido()
+    public async Task ProcessAsync_TokenCaducadoDentroDelClockSkew_SigueSiendoValido()
     {
         var token = CrearToken("7", DateTime.UtcNow.AddMinutes(-3));
         var context = ContextoConCookies(("auth", token));
@@ -146,7 +146,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_TokenConAlgoritmoNoPermitido_NoAsignaPrincipal()
+    public async Task ProcessAsync_TokenConAlgoritmoNoPermitido_NoAsignaPrincipal()
     {
         // Firmado con HMAC-SHA512 y la misma clave simétrica: sin ValidAlgorithms
         // pasaría, porque la clave es del tipo correcto.
@@ -167,7 +167,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_AccessExpiradoConRefreshValido_RenuevaTokensYCookies()
+    public async Task ProcessAsync_AccessExpiradoConRefreshValido_RenuevaTokensYCookies()
     {
         var accessExpirado = CrearToken("7", DateTime.UtcNow.AddMinutes(-10));
         var refreshValido = CrearToken("7", DateTime.UtcNow.AddHours(1),
@@ -206,7 +206,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_RefreshYaConsumido_RevocaTodoYNoRenueva()
+    public async Task ProcessAsync_RefreshYaConsumido_RevocaTodoYNoRenueva()
     {
         var accessExpirado = CrearToken("7", DateTime.UtcNow.AddMinutes(-10));
         var refresh = CrearToken("7", DateTime.UtcNow.AddHours(1),
@@ -231,7 +231,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_RefreshSinJtiValido_RevocaTodoYNoRenueva()
+    public async Task ProcessAsync_RefreshSinJtiValido_RevocaTodoYNoRenueva()
     {
         var accessExpirado = CrearToken("7", DateTime.UtcNow.AddMinutes(-10));
         var refreshSinJti = CrearToken("7", DateTime.UtcNow.AddHours(1), jti: "42",
@@ -253,7 +253,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_RefreshInvalido_BorraCookiesYRedirige()
+    public async Task ProcessAsync_RefreshInvalido_BorraCookiesYRedirige()
     {
         var context = ContextoConCookies(
             ("auth", "token-no-valido"), ("refreshToken", "token-no-valido"));
@@ -269,7 +269,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_RefreshValidoPeroUsuarioNoExiste_Redirige()
+    public async Task ProcessAsync_RefreshValidoPeroUsuarioNoExiste_Redirige()
     {
         var refreshValido = CrearToken("99", DateTime.UtcNow.AddHours(1),
             proposito: JwtTokenConstants.RefreshPurpose);
@@ -284,7 +284,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_RefreshPresentadoComoAccess_NoAutentica()
+    public async Task ProcessAsync_RefreshPresentadoComoAccess_NoAutentica()
     {
         var refresh = CrearToken("7", DateTime.UtcNow.AddHours(1),
             proposito: JwtTokenConstants.RefreshPurpose);
@@ -296,7 +296,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_RenovacionConcurrente_NoRevocaNiRedirige()
+    public async Task ProcessAsync_RenovacionConcurrente_NoRevocaNiRedirige()
     {
         var accessExpirado = CrearToken("7", DateTime.UtcNow.AddMinutes(-10));
         var refresh = CrearToken("7", DateTime.UtcNow.AddHours(1),
@@ -320,7 +320,7 @@ public class AuthenticationStrategyTests
     }
 
     [Fact]
-    public async Task ProcessAuthentication_ProveedorDeClaveFalla_LlamaNextSinRomper()
+    public async Task ProcessAsync_ProveedorDeClaveFalla_LlamaNextSinRomper()
     {
         var token = CrearToken("7", DateTime.UtcNow.AddMinutes(10));
         _keyProviderMock.Setup(p => p.GetKeyAsync(

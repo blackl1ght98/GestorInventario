@@ -1,6 +1,7 @@
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Domain.enums.Auth;
 using GestorInventario.Infrastructure.Authentication.Jwt;
+using GestorInventario.Infrastructure.Caching;
 using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using StackExchange.Redis;
@@ -99,6 +100,30 @@ public class RefreshTokenStoreTests
             .ReturnsAsync(false);
 
         Assert.Equal(RefreshTokenConsumption.ReusedOrExpired, await sut.ConsumeAsync(7, Jti));
+    }
+
+    [Fact]
+    public async Task Consumir_DespuesDelTtl_NoPuedeUsarElJti()
+    {
+        var sut = new RefreshTokenStore(new MemoryCache(new MemoryCacheOptions()), redis: null);
+
+        await sut.RegisterAsync(7, Jti, TimeSpan.FromMilliseconds(1));
+        await Task.Delay(100);
+
+        // El token ha caducado: aunque siga en la ventana de rotación, no se consume.
+        Assert.NotEqual(RefreshTokenConsumption.Consumed, await sut.ConsumeAsync(7, Jti));
+    }
+
+    [Fact]
+    public async Task RedisConfiguradoPeroCaido_FallaCerradoEnVezDeUsarMemoriaLocal()
+    {
+        var redis = new Mock<IConnectionMultiplexer>();
+        redis.Setup(r => r.IsConnected).Returns(false);
+        var sut = new RefreshTokenStore(new MemoryCache(new MemoryCacheOptions()), redis.Object);
+
+        await Assert.ThrowsAsync<RedisRequeridoException>(() => sut.RegisterAsync(7, Jti, Ttl));
+        await Assert.ThrowsAsync<RedisRequeridoException>(() => sut.ConsumeAsync(7, Jti));
+        await Assert.ThrowsAsync<RedisRequeridoException>(() => sut.RevokeAllAsync(7));
     }
 
     private static (RefreshTokenStore Store, Mock<IDatabase> Database) CrearSutConRedis()

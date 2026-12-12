@@ -102,7 +102,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<ILoginService, LoginService>();
             
             services.AddScoped<ILoginStrategyResolver, LoginStrategyResolver>();
-            services.AddScoped<IAuthenticationMiddlewareStrategy, AuthenticationStrategy>();
+            services.AddScoped<IAuthenticationProcessor, AuthenticationProcessor>();
            
             
             // Servicios de Notificaciones y Documentos

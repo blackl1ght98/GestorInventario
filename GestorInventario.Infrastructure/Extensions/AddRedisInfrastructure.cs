@@ -10,6 +10,9 @@ namespace GestorInventario.Infrastructure.Extensions
             this IServiceCollection services,
             string connectionString)
         {
+            // Redis está activo por configuración: si no conecta, fallamos en el arranque.
+            // Caer silenciosamente a memoria deja cada instancia con su propio estado
+            // (jti, códigos MFA) y rompe la coherencia en multi-instancia.
             try
             {
                 var multiplexer = ConnectionMultiplexer.Connect(connectionString);
@@ -20,16 +23,15 @@ namespace GestorInventario.Infrastructure.Extensions
                     options.InstanceName = "GestorInventario";
                 });
 
-            
-
                 services.AddSingleton<IConnectionMultiplexer>(multiplexer);
                 return services;
             }
-            catch
+            catch (Exception ex)
             {
-                // Si Redis está activo pero no responde, la aplicación debe arrancar.
-                services.AddDistributedMemoryCache();
-                return services;
+                throw new InvalidOperationException(
+                    "Redis está configurado (USE_REDIS=true) pero no se pudo conectar. " +
+                    "Configure Redis o desactive USE_REDIS para usar la caché en memoria.",
+                    ex);
             }
         }
 

@@ -104,8 +104,6 @@ builder.Services.AddDataProtection()
 
 var app = builder.Build();
 
-if (envConfig.UseRedis && app.Services.GetService<IConnectionMultiplexer>() is null)
-    app.Logger.LogWarning("Redis no disponible; se usa la caché en memoria.");
 await DatabaseSeeder.SeedInitialRolesAsync(app);
 app.UseWebOptimizer();
 if (!app.Environment.IsDevelopment())
@@ -169,7 +167,7 @@ app.UseCors();
 app.UseRouting();
 app.UseAuthentication(); // Identifica al usuario
 app.UseSession();
-app.UseJwtAuthStrategy(); // pone en uso el middleware de autenticacion
+app.UseJwtAuthentication(); // pone en uso el middleware de autenticacion
 app.UseAuthorization(); // Evalúa políticas y roles
 
 app.MapControllerRoute(

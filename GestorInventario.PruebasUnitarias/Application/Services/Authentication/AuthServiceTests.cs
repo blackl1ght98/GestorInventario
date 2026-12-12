@@ -69,4 +69,70 @@ public class AuthServiceTests
         _users.Verify(r => r.ObtenerUsuarioPorId(7), Times.Once);
         _hash.Verify(h => h.Hash(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetNewPasswordAsync_TokenExpiradoOSinFecha_RechazaYLimpiaElToken(bool conFechaExpirada)
+    {
+        var usuario = new Usuarios
+        {
+            Id = 7,
+            EmailVerificationToken = "token-correcto",
+            FechaExpiracionContrasenaTemporal = conFechaExpirada
+                ? DateTime.UtcNow.AddMinutes(-1)
+                : null,
+            TemporaryPassword = "hash-temp"
+        };
+        _users.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(usuario);
+
+        var resultado = await _sut.SetNewPasswordAsync(new SetNewPasswordDto
+        {
+            UserId = 7,
+            Token = "token-correcto",
+            TemporaryPassword = "temp",
+            Password = "Nueva123!"
+        });
+
+        Assert.False(resultado.Success);
+        Assert.Contains("expirado", resultado.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(usuario.EmailVerificationToken);
+        Assert.Null(usuario.TemporaryPassword);
+        Assert.Null(usuario.FechaExpiracionContrasenaTemporal);
+        _users.Verify(r => r.ActualizarUsuarioAsync(usuario), Times.Once);
+        _hash.Verify(h => h.Hash(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
+        _hash.Verify(h => h.Hash(It.IsAny<string>()), Times.Never);
+        _refreshStore.Verify(r => r.RevokeAllAsync(It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SetNewPasswordAsync_TokenVigente_CambiaPasswordYRevocaRefresh()
+    {
+        var salt = new byte[] { 1, 2, 3 };
+        var usuario = new Usuarios
+        {
+            Id = 7,
+            EmailVerificationToken = "token-correcto",
+            FechaExpiracionContrasenaTemporal = DateTime.UtcNow.AddMinutes(5),
+            TemporaryPassword = "hash-temp",
+            ResetTokenSalt = salt
+        };
+        _users.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(usuario);
+        _hash.Setup(h => h.Hash("temp", salt)).Returns(new HashResult { Hash = "hash-temp", Salt = salt });
+        _hash.Setup(h => h.Hash("Nueva123!")).Returns(new HashResult { Hash = "hash-nueva", Salt = salt });
+
+        var resultado = await _sut.SetNewPasswordAsync(new SetNewPasswordDto
+        {
+            UserId = 7,
+            Token = "token-correcto",
+            TemporaryPassword = "temp",
+            Password = "Nueva123!"
+        });
+
+        Assert.True(resultado.Success);
+        Assert.Equal("hash-nueva", usuario.Password);
+        Assert.True(usuario.ResetTokenUsed);
+        Assert.Null(usuario.EmailVerificationToken);
+        _refreshStore.Verify(r => r.RevokeAllAsync(7), Times.Once);
+    }
 }

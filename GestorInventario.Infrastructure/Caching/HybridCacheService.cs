@@ -20,7 +20,19 @@ namespace GestorInventario.Infrastructure.Caching
             _redis = redis;
         }
 
-        private bool UseRedis() => _redis != null && _redis.IsConnected;
+        // Sin Redis configurado se usa memoria (desarrollo / una sola instancia).
+        // Con Redis configurado pero caído, fallamos cerrado: un fallback distinto
+        // por nodo rompería la coherencia entre instancias.
+        private bool UseRedis()
+        {
+            if (_redis is null)
+                return false;
+
+            if (_redis.IsConnected)
+                return true;
+
+            throw new RedisRequeridoException();
+        }
 
         public async Task SetStringAsync(string key, string value, TimeSpan? expiry = null)
         {

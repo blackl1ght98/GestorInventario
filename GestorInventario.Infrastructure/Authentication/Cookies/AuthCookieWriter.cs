@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 
-namespace GestorInventario.Infrastructure.Authentication;
+namespace GestorInventario.Infrastructure.Authentication.Cookies;
 
 /// <summary>
 /// Único lugar que escribe y borra las cookies de autenticación, para que el
