@@ -26,14 +26,14 @@ public class JwtTokenGenerator:IJwtTokenGenerator
 
     public async Task<string> GenerateAccessTokenAsync(TokenUserClaimsDto usuario)
     {
-        var credentials = await _credentialsProvider.GetCredentialsAsync(usuario, TokenPurpose.Access);
+        var credentials = await _credentialsProvider.GetCredentialsAsync(TokenPurpose.Access);
         var minutos = _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos();
         return WriteToken(usuario, credentials, DateTime.UtcNow.AddMinutes(minutos), TokenPurpose.Access);
     }
 
     public async Task<string> GenerateRefreshTokenAsync(TokenUserClaimsDto usuario)
     {
-        var credentials = await _credentialsProvider.GetCredentialsAsync(usuario, TokenPurpose.Refresh);
+        var credentials = await _credentialsProvider.GetCredentialsAsync(TokenPurpose.Refresh);
 
         var horas = _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras();
         var jti = Guid.NewGuid().ToString("N");

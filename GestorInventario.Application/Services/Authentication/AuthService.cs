@@ -199,12 +199,12 @@ namespace GestorInventario.Application.Services.Authentication
         public async Task<OperationResult<string>> EnviarCorreoResetAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email))
-                return OperationResult<string>.Fail("El correo proporcionado no es valido");
+                return OperationResult<string>.Fail();
 
             var user = await _userRepository.ObtenerEmail(email);
 
             if (user == null)
-                return OperationResult<string>.Fail("No existe ningún usuario con ese correo");
+                return OperationResult<string>.Fail();
 
             var userEmail = await _emailService.SendEmailAsyncResetPassword(new EmailDto
             {
@@ -236,7 +236,7 @@ namespace GestorInventario.Application.Services.Authentication
             // no debe poder borrar el código de otro usuario.
             var user = await _userRepository.ObtenerUsuarioPorId(id);
             if (user is null)
-                return OperationResult<int>.Fail("Usuario de verificación inválido.");
+                return OperationResult<int>.Fail();
 
             var attemptsStr = await _cache.GetStringAsync(attemptsKey);
             var attempts = !string.IsNullOrEmpty(attemptsStr) && int.TryParse(attemptsStr, out var parsed)

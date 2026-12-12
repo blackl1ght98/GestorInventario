@@ -1,6 +1,5 @@
 using GestorInventario.Infrastructure.Caching;
 using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Domain.enums;
 using GestorInventario.Domain.enums.Auth;
 using Microsoft.Extensions.Caching.Memory;
 using StackExchange.Redis;
@@ -16,11 +15,6 @@ namespace GestorInventario.Infrastructure.Authentication.Jwt;
 /// </summary>
 public sealed class RefreshTokenStore : IRefreshTokenStore
 {
-    private const string PrefijoTokens = "jwt:refresh:";
-    private const string PrefijoIndice = "jwt:refresh:index:";
-    private const string PrefijoRotacion = "jwt:refresh:rotated:";
-    private static readonly TimeSpan VentanaRotacion = TimeSpan.FromSeconds(60);
-
     private readonly IMemoryCache _memoria;
     private readonly IConnectionMultiplexer? _redis;
     private readonly object _sync = new();
@@ -42,9 +36,12 @@ public sealed class RefreshTokenStore : IRefreshTokenStore
         throw new RedisRequeridoException();
     }
 
-    private static string ClaveToken(int usuarioId, string jti) => $"{PrefijoTokens}{usuarioId}:{jti}";
-    private static string ClaveIndice(int usuarioId) => $"{PrefijoIndice}{usuarioId}";
-    private static string ClaveRotacion(int usuarioId) => $"{PrefijoRotacion}{usuarioId}";
+    private static string ClaveToken(int usuarioId, string jti) =>
+        $"{JwtTokenConstants.RefreshTokenKeyPrefix}{usuarioId}:{jti}";
+    private static string ClaveIndice(int usuarioId) =>
+        $"{JwtTokenConstants.RefreshIndexKeyPrefix}{usuarioId}";
+    private static string ClaveRotacion(int usuarioId) =>
+        $"{JwtTokenConstants.RefreshRotationKeyPrefix}{usuarioId}";
 
     public async Task RegisterAsync(int usuarioId, string jti, TimeSpan ttl)
     {
@@ -54,7 +51,7 @@ public sealed class RefreshTokenStore : IRefreshTokenStore
             await db.StringSetAsync(ClaveToken(usuarioId, jti), "1", ttl);
             await db.SetAddAsync(ClaveIndice(usuarioId), jti);
             await db.KeyExpireAsync(ClaveIndice(usuarioId), ttl);
-            await db.StringSetAsync(ClaveRotacion(usuarioId), "1", VentanaRotacion);
+            await db.StringSetAsync(ClaveRotacion(usuarioId), "1", JwtTokenConstants.RefreshRotationWindow);
             return;
         }
 
@@ -62,7 +59,7 @@ public sealed class RefreshTokenStore : IRefreshTokenStore
         {
             _memoria.Set(ClaveToken(usuarioId, jti), true, ttl);
             ObtenerIndiceMemoria(usuarioId, ttl).Add(jti);
-            _memoria.Set(ClaveRotacion(usuarioId), true, VentanaRotacion);
+            _memoria.Set(ClaveRotacion(usuarioId), true, JwtTokenConstants.RefreshRotationWindow);
         }
     }
 

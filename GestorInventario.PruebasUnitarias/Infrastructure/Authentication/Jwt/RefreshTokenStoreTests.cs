@@ -66,13 +66,13 @@ public class RefreshTokenStoreTests
 
         var escritura = Assert.Single(db.Invocations.Where(i =>
             i.Method.Name == "StringSetAsync" &&
-            i.Arguments[0].ToString() == $"jwt:refresh:7:{Jti}"));
-        Assert.Equal($"jwt:refresh:7:{Jti}", escritura.Arguments[0].ToString());
+            i.Arguments[0].ToString() == $"{JwtTokenConstants.RefreshTokenKeyPrefix}7:{Jti}"));
+        Assert.Equal($"{JwtTokenConstants.RefreshTokenKeyPrefix}7:{Jti}", escritura.Arguments[0].ToString());
         Assert.Equal("1", escritura.Arguments[1].ToString());
         Assert.Contains("86400", escritura.Arguments[2].ToString()!); // 24 h en segundos
 
         var indice = Assert.Single(db.Invocations.Where(i => i.Method.Name == "SetAddAsync"));
-        Assert.Equal("jwt:refresh:index:7", indice.Arguments[0].ToString());
+        Assert.Equal($"{JwtTokenConstants.RefreshIndexKeyPrefix}7", indice.Arguments[0].ToString());
         Assert.Equal(Jti, indice.Arguments[1].ToString());
     }
 
@@ -88,7 +88,7 @@ public class RefreshTokenStoreTests
 
         Assert.Equal(RefreshTokenConsumption.Consumed, resultado);
         db.Verify(d => d.KeyDeleteAsync(
-            $"jwt:refresh:7:{Jti}", It.IsAny<CommandFlags>()), Times.Once);
+            $"{JwtTokenConstants.RefreshTokenKeyPrefix}7:{Jti}", It.IsAny<CommandFlags>()), Times.Once);
     }
 
     [Fact]

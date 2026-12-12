@@ -1,6 +1,5 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
-using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Caching;
 using GestorInventario.Domain.enums.Auth;
@@ -32,13 +31,13 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
             _logger = logger;
         }
 
-        public Task<SigningCredentials> GetCredentialsAsync(TokenUserClaimsDto usuario, TokenPurpose purpose)
+        public Task<SigningCredentials> GetCredentialsAsync(TokenPurpose purpose)
         {
             return _environmentConfig.AuthMode switch
             {
                 "Symmetric" => Task.FromResult(GetSymmetricCredentials()),
                 "AsymmetricFixed" => Task.FromResult(GetAsymmetricFixedCredentials()),
-                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(usuario, purpose),
+                "AsymmetricDynamic" => GetAsymmetricDynamicCredentialsAsync(purpose),
                 _ => throw new InvalidOperationException($"Modo de autenticación no soportado: {_environmentConfig.AuthMode}.")
             };
         }
@@ -80,14 +79,18 @@ public class SigningCredentialsProvider : ISigningCredentialsProvider
                 SecurityAlgorithms.RsaSha256);
         }
 
-        private async Task<SigningCredentials> GetAsymmetricDynamicCredentialsAsync(TokenUserClaimsDto usuario, TokenPurpose purpose)
+        private async Task<SigningCredentials> GetAsymmetricDynamicCredentialsAsync( TokenPurpose purpose)
         {
             using var rsa = RSA.Create(2048);
             var privateKey = rsa.ExportParameters(true);
             var publicKey = rsa.ExportParameters(false);
 
        
-            var kid = usuario.usuarioId.ToString();
+            // Un kid por emisión: cada par RSA es nuevo, así que reutilizar el ID
+            // de usuario sobrescribiría la clave pública de los tokens aún vivos
+            // de ese mismo usuario. El GUID mantiene cada token verificable hasta
+            // que expira (la entrada de caché ya tiene TTL = duración + margen).
+            var kid = Guid.NewGuid().ToString("N");
             var cacheKey = JwtCacheKeys.Build(kid, purpose);
             var serializedPublicKey = JsonConvert.SerializeObject(publicKey);
 

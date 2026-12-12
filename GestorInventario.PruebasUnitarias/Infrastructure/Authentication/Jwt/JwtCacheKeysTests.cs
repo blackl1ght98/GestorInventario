@@ -11,8 +11,12 @@ public class JwtCacheKeysTests
     [Fact]
     public void Build_Kid_DevuelveClavesConPrefijo()
     {
-        Assert.Equal($"jwt:{Kid}PublicKey", JwtCacheKeys.Build(Kid, TokenPurpose.Access));
-        Assert.Equal($"jwt:{Kid}PublicKeyRefresco", JwtCacheKeys.Build(Kid, TokenPurpose.Refresh));
+        Assert.Equal(
+            $"{JwtTokenConstants.CacheKeyPrefix}{Kid}{JwtTokenConstants.AccessPublicKeySuffix}",
+            JwtCacheKeys.Build(Kid, TokenPurpose.Access));
+        Assert.Equal(
+            $"{JwtTokenConstants.CacheKeyPrefix}{Kid}{JwtTokenConstants.RefreshPublicKeySuffix}",
+            JwtCacheKeys.Build(Kid, TokenPurpose.Refresh));
     }
 
     [Fact]

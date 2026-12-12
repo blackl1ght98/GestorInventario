@@ -90,7 +90,7 @@ public class TokenValidationKeyProviderTests
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
         using var rsa = RSA.Create(2048);
         var publicKey = JsonConvert.SerializeObject(rsa.ExportParameters(false));
-        _cacheMock.Setup(c => c.GetStringAsync($"jwt:{Kid}PublicKey")).ReturnsAsync(publicKey);
+        _cacheMock.Setup(c => c.GetStringAsync($"{JwtTokenConstants.CacheKeyPrefix}{Kid}{JwtTokenConstants.AccessPublicKeySuffix}")).ReturnsAsync(publicKey);
 
         var key = await CrearSut("AsymmetricDynamic")
             .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Access);
@@ -98,7 +98,7 @@ public class TokenValidationKeyProviderTests
         var rsaKey = Assert.IsType<RsaSecurityKey>(key);
         Assert.Equal(Kid, rsaKey.KeyId);
         Assert.Equal(rsa.ExportParameters(false).Modulus, rsaKey.Parameters.Modulus);
-        _cacheMock.Verify(c => c.GetStringAsync($"jwt:{Kid}PublicKey"), Times.Once);
+        _cacheMock.Verify(c => c.GetStringAsync($"{JwtTokenConstants.CacheKeyPrefix}{Kid}{JwtTokenConstants.AccessPublicKeySuffix}"), Times.Once);
     }
 
     [Fact]
@@ -106,14 +106,14 @@ public class TokenValidationKeyProviderTests
     {
         using var env = new EnvironmentVariableScope(("AUTH_MODE", "AsymmetricDynamic"));
         using var rsa = RSA.Create(2048);
-        _cacheMock.Setup(c => c.GetStringAsync($"jwt:{Kid}PublicKeyRefresco"))
+        _cacheMock.Setup(c => c.GetStringAsync($"{JwtTokenConstants.CacheKeyPrefix}{Kid}{JwtTokenConstants.RefreshPublicKeySuffix}"))
             .ReturnsAsync(JsonConvert.SerializeObject(rsa.ExportParameters(false)));
 
         var key = await CrearSut("AsymmetricDynamic")
             .GetKeyAsync(TokenConKid(Kid), TokenPurpose.Refresh);
 
         Assert.NotNull(key);
-        _cacheMock.Verify(c => c.GetStringAsync($"jwt:{Kid}PublicKeyRefresco"), Times.Once);
+        _cacheMock.Verify(c => c.GetStringAsync($"{JwtTokenConstants.CacheKeyPrefix}{Kid}{JwtTokenConstants.RefreshPublicKeySuffix}"), Times.Once);
     }
 
     [Fact]

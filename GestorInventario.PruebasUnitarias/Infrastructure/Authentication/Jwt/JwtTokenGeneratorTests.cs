@@ -36,8 +36,7 @@ public class JwtTokenGeneratorTests
         _settingsMock.Setup(s => s.ObtenerDuracionAccessTokenMinutos()).Returns(15);
         _settingsMock.Setup(s => s.ObtenerDuracionRefreshTokenHoras()).Returns(24);
 
-        _providerMock.Setup(p => p.GetCredentialsAsync(
-                It.IsAny<TokenUserClaimsDto>(), It.IsAny<TokenPurpose>()))
+        _providerMock.Setup(p => p.GetCredentialsAsync(It.IsAny<TokenPurpose>()))
             .ReturnsAsync(new SigningCredentials(Key, SecurityAlgorithms.HmacSha256));
 
         _sut = new JwtTokenGenerator(_settingsMock.Object, _providerMock.Object,
@@ -68,8 +67,7 @@ public class JwtTokenGeneratorTests
             token.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value);
         Assert.Equal("access", token.Claims.First(c => c.Type == JwtTokenConstants.PurposeClaim).Value);
         Assert.InRange(token.ValidTo, antes.AddMinutes(14), DateTime.UtcNow.AddMinutes(16));
-        _providerMock.Verify(p => p.GetCredentialsAsync(
-            It.IsAny<TokenUserClaimsDto>(), TokenPurpose.Access), Times.Once);
+        _providerMock.Verify(p => p.GetCredentialsAsync(TokenPurpose.Access), Times.Once);
     }
 
     [Fact]
@@ -80,8 +78,7 @@ public class JwtTokenGeneratorTests
         var token = Leer(await _sut.GenerateRefreshTokenAsync(Usuario()));
 
         Assert.InRange(token.ValidTo, antes.AddHours(23), DateTime.UtcNow.AddHours(25));
-        _providerMock.Verify(p => p.GetCredentialsAsync(
-            It.IsAny<TokenUserClaimsDto>(), TokenPurpose.Refresh), Times.Once);
+        _providerMock.Verify(p => p.GetCredentialsAsync(TokenPurpose.Refresh), Times.Once);
 
         var jti = token.Claims.First(c => c.Type == JwtRegisteredClaimNames.Jti).Value;
         Assert.Equal("refresh", token.Claims.First(c => c.Type == JwtTokenConstants.PurposeClaim).Value);
@@ -105,7 +102,7 @@ public class JwtTokenGeneratorTests
     public async Task GenerateAccessTokenAsync_ProveedorFalla_PropagaExcepcion()
     {
         var usuario = Usuario();
-        _providerMock.Setup(p => p.GetCredentialsAsync(usuario, TokenPurpose.Access))
+        _providerMock.Setup(p => p.GetCredentialsAsync(TokenPurpose.Access))
             .ThrowsAsync(new InvalidOperationException("sin credenciales"));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
