@@ -7,6 +7,7 @@ using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Mappers;
+using GestorInventario.Shared.Security;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -47,7 +48,7 @@ namespace GestorInventario.Application.Services.User
             if (await _userRepository.ExisteEmailAsync(model.Email))
                 return OperationResult<string>.Fail("Ya existe un usuario con este correo electrónico.");
 
-            var errorContraseña = ValidarFortalezaContrasena(model.Password);
+            var errorContraseña = PasswordPolicy.Validate(model.Password);
             if (errorContraseña is not null)
                 return OperationResult<string>.Fail(errorContraseña);
 
@@ -274,27 +275,5 @@ namespace GestorInventario.Application.Services.User
             return await _userRepository.ActualizarUsuarioAsync(usuario);
         }
 
-        private static string? ValidarFortalezaContrasena(string? password)
-        {
-            if (string.IsNullOrWhiteSpace(password))
-                return "La contraseña es requerida.";
-
-            if (password.Length < 8)
-                return "La contraseña debe tener al menos 8 caracteres.";
-
-            if (!password.Any(char.IsUpper))
-                return "La contraseña debe contener al menos una letra mayúscula.";
-
-            if (!password.Any(char.IsLower))
-                return "La contraseña debe contener al menos una letra minúscula.";
-
-            if (!password.Any(char.IsDigit))
-                return "La contraseña debe contener al menos un número.";
-
-            if (!password.Any(c => !char.IsLetterOrDigit(c)))
-                return "La contraseña debe contener al menos un carácter especial (!@#$%^&* etc.).";
-
-            return null;
-        }
     }
 }

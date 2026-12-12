@@ -9,6 +9,7 @@ using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Domain.Models;
+using GestorInventario.Shared.Security;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -37,43 +38,32 @@ namespace GestorInventario.Application.Services.Authentication
             _refreshTokenStore = refreshTokenStore;
         }
 
-        private const int MaxLoginAttempts = 5;
-        private const int LoginLockoutMinutes = 1;
-
         public async Task<OperationResult<(int usuarioId, string email)>> Login(string email, LoginDto model)
         {
-            // Bloqueo por intentos fallidos: fuerza bruta contra cuentas de email.
-            var attemptsKey = $"LoginAttempts_{email}";
-            var attemptsStr = await _cache.GetStringAsync(attemptsKey);
-            var attempts = !string.IsNullOrEmpty(attemptsStr) && int.TryParse(attemptsStr, out var parsed)
-                ? parsed
-                : 0;
-
-            if (attempts >= MaxLoginAttempts)
+            // Sin bloqueo por cuenta: cualquiera que conozca un email podría dejar
+            // la cuenta de ese usuario inutilizada con solo fallar N veces.
+            // Se acota únicamente la longitud para no hashear entradas arbitrariamente grandes.
+            if (string.IsNullOrEmpty(model.Password) || model.Password.Length > PasswordPolicy.MaxLength)
             {
-                // Ya está bloqueado: no renovar el TTL para que expire y se pueda reintentar.
-                return OperationResult<(int usuarioId, string email)>.Fail("Numero de Intentos superado intentalo de nuevo dentro de 15 minutos.");
+                return OperationResult<(int usuarioId, string email)>.Fail(
+                    "El email y/o la contraseña son incorrectos.");
             }
 
             var login = await _userRepository.ObtenerEmail(email);
             if (login == null)
             {
-                // Cuenta inexistente: contamos el intento de igual forma para no revelar si el email existe.
-                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
-                    "El email y/o la contraseña son incorrectos. ");
+                    "El email y/o la contraseña son incorrectos.");
             }
 
             if (!login.ConfirmacionEmail)
             {
-                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "Por favor, confirma tu correo electrónico antes de iniciar sesión.");
             }
 
             if (login.BajaUsuario)
             {
-                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "Su usuario ha sido dado de baja, contacte con el administrador.");
             }
@@ -83,24 +73,11 @@ namespace GestorInventario.Application.Services.Authentication
                     Encoding.UTF8.GetBytes(login.Password ?? string.Empty),
                     Encoding.UTF8.GetBytes(resultadoHash.Hash ?? string.Empty)))
             {
-                await RegistrarIntentoFallidoLogin(attemptsKey, attempts);
                 return OperationResult<(int usuarioId, string email)>.Fail(
                     "El email y/o la contraseña son incorrectos.");
             }
 
-            // Éxito: resetear contador de intentos fallidos.
-            await _cache.RemoveAsync(attemptsKey);
-
             return OperationResult<(int usuarioId, string email)>.Ok((login.Id, login.Email));
-        }
-
-        private async Task RegistrarIntentoFallidoLogin(string attemptsKey, int attemptsPrevios)
-        {
-            var nuevosIntentos = attemptsPrevios + 1;
-            await _cache.SetStringAsync(
-                attemptsKey,
-                nuevosIntentos.ToString(),
-                TimeSpan.FromMinutes(LoginLockoutMinutes));
         }
 
         public async Task<OperationResult<string>> SetNewPasswordAsync(SetNewPasswordDto cambio)
@@ -109,8 +86,9 @@ namespace GestorInventario.Application.Services.Authentication
             if (!resultadoValidacion.Success)
                 return OperationResult<string>.Fail(resultadoValidacion.Message);
 
-            if (string.IsNullOrEmpty(cambio.Password))
-                return OperationResult<string>.Fail("La contraseña no puede estar vacía");
+            var errorContraseña = PasswordPolicy.Validate(cambio.Password);
+            if (errorContraseña is not null)
+                return OperationResult<string>.Fail(errorContraseña);
 
             var usuarioDB = resultadoValidacion.Data!;
 
@@ -169,7 +147,7 @@ namespace GestorInventario.Application.Services.Authentication
 
         public async Task<OperationResult<string>> ChangePassword(string passwordAnterior, string passwordActual)
         {
-            var errorContraseña = ValidarFortalezaContrasena(passwordActual);
+            var errorContraseña = PasswordPolicy.Validate(passwordActual);
             if (errorContraseña is not null)
                 return OperationResult<string>.Fail(errorContraseña);
 
@@ -195,29 +173,6 @@ namespace GestorInventario.Application.Services.Authentication
             await _refreshTokenStore.RevokeAllAsync(usuarioDB.Id);
 
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
-        }
-
-        private static string? ValidarFortalezaContrasena(string? password)
-        {
-            if (string.IsNullOrWhiteSpace(password))
-                return "La contraseña es requerida.";
-
-            if (password.Length < 8)
-                return "La contraseña debe tener al menos 8 caracteres.";
-
-            if (!password.Any(char.IsUpper))
-                return "La contraseña debe contener al menos una letra mayúscula.";
-
-            if (!password.Any(char.IsLower))
-                return "La contraseña debe contener al menos una letra minúscula.";
-
-            if (!password.Any(char.IsDigit))
-                return "La contraseña debe contener al menos un número.";
-
-            if (!password.Any(c => !char.IsLetterOrDigit(c)))
-                return "La contraseña debe contener al menos un carácter especial (!@#$%^&* etc.).";
-
-            return null;
         }
 
         public async Task<OperationResult<RestoresPasswordDto>> PrepareRestorePassModel(int userId, string token)

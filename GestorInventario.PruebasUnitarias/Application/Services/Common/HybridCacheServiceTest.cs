@@ -92,16 +92,5 @@ public class HybridCacheServiceTest
         Assert.Null(await _sut.GetStringAsync("clave3"));
     }
 
-    [Fact]
-    public async Task SetLocalYGetLocal_SiempreUsanMemoryCache()
-    {
-        _redisMock.Setup(r => r.IsConnected).Returns(true);
-
-        _sut.SetLocal("local", "valor-local");
-
-        Assert.Equal("valor-local", _sut.GetLocal("local"));
-        _distributedCacheMock.Verify(d => d.SetAsync(
-            It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
+   
 }

@@ -128,6 +128,9 @@ namespace GestorInventario.Controllers.AdminControllers
                 if (!result.Success)
                 {
                     CargarRolesEnViewData();
+                    // La política de contraseñas vive en el servicio: mostramos su mensaje
+                    // junto al campo en lugar de descartarlo.
+                    ModelState.AddModelError(nameof(model.Password), result.Message);
                     return View(model);
                 }
 

@@ -36,7 +36,7 @@
                                         <i class="bi bi-lock" style="color: var(--secondary);"></i>
                                     </span>
                                     <input type="password" class="form-control form-control-lg" id="Password" asp-for="Password"
-                                           placeholder="Contraseña"  />
+                                           data-password-policy-input placeholder="Contraseña"  />
                                     <button type="button" class="btn btn-outline-secondary" id="togglePassword" aria-label="Mostrar u ocultar contraseña">
                                         <i class="bi bi-eye"></i>
                                     </button>
@@ -53,31 +53,8 @@
                                         <div id="password-strength-bar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
                                     </div>
 
-                                    <!-- Lista de requisitos -->
-                                    <text>
-                                    <div class="mt-2">
-                                        <div class="d-flex align-items-center mb-1" id="req-length">
-                                            <i class="bi bi-circle-fill" style="font-size: 0.5rem; color: #6c757d;"></i>
-                                            <small class="text-muted ms-2">Al menos 8 caracteres</small>
-                                        </div>
-                                        <div class="d-flex align-items-center mb-1" id="req-uppercase">
-                                            <i class="bi bi-circle-fill" style="font-size: 0.5rem; color: #6c757d;"></i>
-                                            <small class="text-muted ms-2">Al menos una may&uacute;scula (A-Z)</small>
-                                        </div>
-                                        <div class="d-flex align-items-center mb-1" id="req-lowercase">
-                                            <i class="bi bi-circle-fill" style="font-size: 0.5rem; color: #6c757d;"></i>
-                                            <small class="text-muted ms-2">Al menos una min&uacute;scula (a-z)</small>
-                                        </div>
-                                        <div class="d-flex align-items-center mb-1" id="req-number">
-                                            <i class="bi bi-circle-fill" style="font-size: 0.5rem; color: #6c757d;"></i>
-                                            <small class="text-muted ms-2">Al menos un n&uacute;mero (0-9)</small>
-                                        </div>
-                                        <div class="d-flex align-items-center" id="req-special">
-                                            <i class="bi bi-circle-fill" style="font-size: 0.5rem; color: #6c757d;"></i>
-                                            <small class="text-muted ms-2">Al menos un car&aacute;cter especial (@@#$%^&*)</small>
-                                        </div>
-                                    </div>
-                                    </text>
+                                <!-- Lista de requisitos: se genera desde PasswordPolicy (fuente única) -->
+                                @await Html.PartialAsync("_PasswordPolicy")
                                 </div>
                             </div>
 
