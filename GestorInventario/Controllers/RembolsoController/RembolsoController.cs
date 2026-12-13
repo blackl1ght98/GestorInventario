@@ -8,6 +8,7 @@ using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.Common;
 using GestorInventario.Extensions;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Paypal;
 using GestorInventario.ViewModels.Refunds;
 using Microsoft.AspNetCore.Authorization;

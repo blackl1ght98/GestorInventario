@@ -2,6 +2,7 @@
 
 
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GestorInventario.ViewModels.Products

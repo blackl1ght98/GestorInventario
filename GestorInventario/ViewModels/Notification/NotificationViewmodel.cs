@@ -2,6 +2,7 @@
 using GestorInventario.Domain.enums.Notification;
 
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.ViewModels.Notification
 {

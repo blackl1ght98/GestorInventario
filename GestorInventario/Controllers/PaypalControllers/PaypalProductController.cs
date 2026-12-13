@@ -4,6 +4,7 @@ using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Projections;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Paypal;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

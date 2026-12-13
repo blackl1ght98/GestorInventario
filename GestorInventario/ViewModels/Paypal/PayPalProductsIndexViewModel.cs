@@ -1,5 +1,6 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.ViewModels.Paypal
 {

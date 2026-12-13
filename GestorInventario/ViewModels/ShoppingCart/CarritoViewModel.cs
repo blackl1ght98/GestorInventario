@@ -1,6 +1,7 @@
 ﻿using GestorInventario.Application.DTOS.Carrito;
 using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GestorInventario.ViewModels.ShoppingCart

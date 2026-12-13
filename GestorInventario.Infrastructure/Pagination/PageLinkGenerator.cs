@@ -1,7 +1,8 @@
 ﻿using GestorInventario.Application.Interfaces.MetodosPaginacion;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 
-namespace GestorInventario.Application.PaginationMethods
+namespace GestorInventario.Infrastructure.Pagination
 {
     public class PageLinkGenerator: IPageLinkGenerator
     {

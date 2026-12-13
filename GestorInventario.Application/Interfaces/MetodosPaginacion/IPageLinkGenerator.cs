@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.Application.Interfaces.MetodosPaginacion
 {

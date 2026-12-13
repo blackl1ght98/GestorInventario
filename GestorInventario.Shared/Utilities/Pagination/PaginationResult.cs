@@ -1,4 +1,4 @@
-﻿namespace GestorInventario.Shared.Utilities
+﻿namespace GestorInventario.Shared.Utilities.Pagination
 {
     public record PaginationResult<T>
     {

@@ -1,6 +1,7 @@
 ﻿using GestorInventario.Application.DTOS.Role;
 using GestorInventario.Application.DTOS.User;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.ViewModels.Users
 {

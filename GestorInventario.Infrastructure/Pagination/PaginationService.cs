@@ -1,9 +1,10 @@
 ﻿using GestorInventario.Application.Interfaces.MetodosPaginacion;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 using Microsoft.EntityFrameworkCore;
 
-namespace GestorInventario.Infrastructure.Services
+namespace GestorInventario.Infrastructure.Pagination
 {
     public class PaginationService: IPaginationService
     {
@@ -16,12 +17,6 @@ namespace GestorInventario.Infrastructure.Services
 
         public async Task<PaginationResult<T>> PaginarAsync<T>(IQueryable<T> query, Paginacion paginacion)
         {
-            
-            if (!query.Expression.ToString().Contains("OrderBy"))
-            {
-                query = query.OrderBy(e => EF.Property<object>(e, "Id"));   
-            }
-
             var totalItems = await query.CountAsync();
 
             var totalPaginas = (int)Math.Ceiling((double)totalItems / paginacion.CantidadAMostrar);

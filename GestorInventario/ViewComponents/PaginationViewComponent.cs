@@ -1,4 +1,5 @@
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GestorInventario.ViewComponents;

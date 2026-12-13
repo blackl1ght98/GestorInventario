@@ -10,6 +10,7 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.Controllers.ProductosController
 {

@@ -9,6 +9,7 @@ using GestorInventario.Domain.Models;
 using GestorInventario.Extensions;
 using GestorInventario.Mappers;
 using GestorInventario.Shared.Utilities;
+using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
