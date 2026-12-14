@@ -80,8 +80,6 @@ namespace GestorInventario.Controllers.AdminControllers
                 {
                     Roles = selectRolesDto
                 };
-                   
-              
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     usuariosQueryable,
                     paginacion,
@@ -92,8 +90,9 @@ namespace GestorInventario.Controllers.AdminControllers
                         NombreCompleto = r.NombreCompleto,
                         UsuarioId = r.Id
                     },
-                    paginado => new UserByRolViewModel(paginado)
+                     new UserByRolViewModel
                     {
+                        
                         RolId = id,
                         TodosLosRoles = listRolDto
                     });

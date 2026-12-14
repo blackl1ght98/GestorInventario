@@ -3,14 +3,14 @@ using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.Application.DTOS;
 
-public class PagedViewModel<T>
+public class PagedResult<T>
 
 {
-    public PagedViewModel() { }
+    public PagedResult() { }
 
     /// <summary>Copia los datos de paginación de otro resultado paginado.</summary>
     [SetsRequiredMembers]
-    protected PagedViewModel(PagedViewModel<T> origen)
+    protected PagedResult(PagedResult<T> origen)
     {
         Items = origen.Items;
         Paginas = origen.Paginas;
@@ -26,13 +26,15 @@ public class PagedViewModel<T>
     public required string Buscar { get; set; }
     
 }
-public class PagedViewModel<T, TExtra> : PagedViewModel<T>
+/// <summary>Resultado paginado junto con el contexto en el que se muestra.</summary>
+public class PagedResult<T, TContexto> : PagedResult<T>
 {
     [SetsRequiredMembers]
-    public PagedViewModel(PagedViewModel<T> origen, TExtra extra) : base(origen)
+    public PagedResult(PagedResult<T> origen, TContexto contexto) : base(origen)
     {
-        Extra = extra;
+        Contexto = contexto;
     }
 
-    public TExtra Extra { get; }
+    /// <summary>Datos propios de la vista que acompañan a la lista.</summary>
+    public TContexto Contexto { get; }
 }

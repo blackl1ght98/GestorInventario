@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestorInventario.Infrastructure.Pagination
 {
-    public class PaginationService: IPaginationService
+    public class PaginationService : IPaginationService
     {
         private readonly IPageLinkGenerator _pageLinkGenerator;
 
@@ -39,7 +39,7 @@ namespace GestorInventario.Infrastructure.Pagination
             return new PaginationResult<T>(items, totalItems, totalPaginas, paginacion.Pagina, paginas);
         }
 
-        public PaginationResult<T> PaginarSinTotal<T>(List<T> items,int paginaActual,bool hasNextPage,int cantidadAMostrar,int radio = 3)
+        public PaginationResult<T> PaginarSinTotal<T>(List<T> items, int paginaActual, bool hasNextPage, int cantidadAMostrar, int radio = 3)
         {
             // Estimamos el total de páginas
             // Si hay página siguiente → asumimos al menos una más
@@ -59,41 +59,40 @@ namespace GestorInventario.Infrastructure.Pagination
 
             return new PaginationResult<T>(
                 items: items,
-                totalItems: null,                    
+                totalItems: null,
                 totalPaginas: totalPaginasEstimado,
                 paginaActual: paginaActual,
                 paginas: paginas
             );
         }
 
-        public async Task<PagedViewModel<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(IQueryable<TOrigen> query,
-            Paginacion paginacion, Expression<Func<TOrigen, TDestino>> mapper)
+        public async Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(
+            IQueryable<TOrigen> query,
+            Paginacion paginacion,
+            Expression<Func<TOrigen, TDestino>> mapper)
         {
             var resultado = await PaginarAsync(query, paginacion);
             var items = resultado.Items.Select(mapper.Compile()).ToList();
-            return new PagedViewModel<TDestino>
+            return new PagedResult<TDestino>
             {
                 Items = items,
                 Paginas = resultado.Paginas.ToList(),
                 PaginaActual = resultado.PaginaActual,
                 TotalPaginas = resultado.TotalPaginas,
                 Buscar = paginacion.Buscar
-
             };
         }
-        /// <summary>Pagina, mapea y convierte el resultado en un viewmodel propio.</summary>
-        public async Task<TViewModel> PaginarYMapearAsync<TOrigen, TDestino, TViewModel>(
+
+     
+        /// <summary>Pagina, mapea y adjunta datos extra para la vista.</summary>
+        public async Task<PagedResult<TDestino, TExtra>> PaginarYMapearAsync<TOrigen, TDestino, TExtra>(
             IQueryable<TOrigen> query,
             Paginacion paginacion,
             Expression<Func<TOrigen, TDestino>> mapper,
-            Func<PagedViewModel<TDestino>, TViewModel> construir)
+            TExtra extra)
         {
             var paginado = await PaginarYMapearAsync(query, paginacion, mapper);
-            return construir(paginado);
+            return new PagedResult<TDestino, TExtra>(paginado, extra);
         }
     }
-
-   
-
 }
-
