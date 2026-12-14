@@ -1,7 +1,7 @@
-﻿
-@using GestorInventario.ViewModels.Users
+﻿@using GestorInventario.Application.DTOS
+@using GestorInventario.Application.DTOS.User
+@model PagedViewModel<UserDtoViewmodel> 
 
-@model UserIndexViewModel
 @{
     ViewData["Title"] = "Gestión de Usuarios";
 }
@@ -42,7 +42,7 @@
     </div>
 
     <!-- Lista de Usuarios -->
-    @if (!Model.Usuarios.Any())
+    @if (!Model.Items.Any())
     {
         <div class="text-center py-5">
             <i class="bi bi-person-x display-1 text-muted mb-3"></i>
@@ -55,7 +55,7 @@
     else
     {
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var user in Model.Usuarios)
+            @foreach (var user in Model.Items)
             {
                <partial name="_AdminCardPartial" model="user"/>
             }

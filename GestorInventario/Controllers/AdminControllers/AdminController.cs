@@ -1,4 +1,5 @@
-﻿using GestorInventario.Application.DTOS.User;
+﻿using GestorInventario.Application.DTOS;
+using GestorInventario.Application.DTOS.User;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
@@ -51,26 +52,18 @@ namespace GestorInventario.Controllers.AdminControllers
                 {
                     queryable = queryable.Where(s => s.NombreCompleto.Contains(buscar));
                 }
-
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationService.PaginarAsync(queryable, paginacion));
-                var dto = paginationResult.Items.Select(u => new UserDtoViewmodel
-                { 
-                    BajaUsuario = u.BajaUsuario,
-                    Email = u.Email,
-                    FechaRegistro = u.FechaRegistro,
-                    Id = u.Id,
-                    NombreCompleto = u.NombreCompleto,
-                    NombreRol = u.IdRolNavigation.Nombre
-                }).ToList();
-                var viewModel = new UserIndexViewModel
-                {
-                    Usuarios = dto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual,
-                    Buscar = buscar
-                };              
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    queryable,
+                    paginacion,
+                    u => new UserDtoViewmodel
+                    {
+                        BajaUsuario = u.BajaUsuario,
+                        Email = u.Email,
+                        FechaRegistro = u.FechaRegistro,
+                        Id = u.Id,
+                        NombreCompleto = u.NombreCompleto,
+                        NombreRol = u.IdRolNavigation.Nombre
+                    });
                 return View(viewModel);
             }
             catch (Exception ex)

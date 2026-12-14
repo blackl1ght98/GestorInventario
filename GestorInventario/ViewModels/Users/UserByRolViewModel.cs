@@ -1,19 +1,14 @@
-﻿using GestorInventario.Application.DTOS.Role;
-using GestorInventario.Application.DTOS.User;
-using GestorInventario.Domain.Models;
-using GestorInventario.Shared.Utilities;
-using GestorInventario.Shared.Utilities.Pagination;
+﻿using System.Diagnostics.CodeAnalysis;
+using GestorInventario.Application.DTOS;
+using GestorInventario.Application.DTOS.Role;
 
-namespace GestorInventario.ViewModels.Users
+namespace GestorInventario.ViewModels.Users;
+
+public class UserByRolViewModel : PagedViewModel<RoleUserDtoViewmodel>
 {
-    public class UserByRolViewModel
-    {
-        public required List<RoleUserDtoViewmodel> Usuarios { get; set; }
-        public required List<PaginasModel> Paginas { get; set; }
-        public int TotalPaginas { get; set; }
-        public int PaginaActual { get; set; }
-        public int RolId { get; set; }
-        public required ListRolDto TodosLosRoles { get; set; }
-        public string NombreRol => TodosLosRoles?.Roles?.FirstOrDefault(r => r.Id == RolId)?.Nombre ?? "Rol desconocido";
-    }
+    [SetsRequiredMembers]
+    public UserByRolViewModel(PagedViewModel<RoleUserDtoViewmodel> origen) : base(origen) { }
+    public int RolId { get; set; }
+    public required ListRolDto TodosLosRoles { get; set; }
+    public string NombreRol => TodosLosRoles?.Roles?.FirstOrDefault(r => r.Id == RolId)?.Nombre ?? "Rol desconocido";
 }

@@ -1,4 +1,6 @@
-﻿using GestorInventario.Application.Interfaces.MetodosPaginacion;
+﻿using System.Linq.Expressions;
+using GestorInventario.Application.DTOS;
+using GestorInventario.Application.Interfaces.MetodosPaginacion;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
@@ -64,7 +66,31 @@ namespace GestorInventario.Infrastructure.Pagination
             );
         }
 
+        public async Task<PagedViewModel<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(IQueryable<TOrigen> query,
+            Paginacion paginacion, Expression<Func<TOrigen, TDestino>> mapper)
+        {
+            var resultado = await PaginarAsync(query, paginacion);
+            var items = resultado.Items.Select(mapper.Compile()).ToList();
+            return new PagedViewModel<TDestino>
+            {
+                Items = items,
+                Paginas = resultado.Paginas.ToList(),
+                PaginaActual = resultado.PaginaActual,
+                TotalPaginas = resultado.TotalPaginas,
+                Buscar = paginacion.Buscar
 
+            };
+        }
+        /// <summary>Pagina, mapea y convierte el resultado en un viewmodel propio.</summary>
+        public async Task<TViewModel> PaginarYMapearAsync<TOrigen, TDestino, TViewModel>(
+            IQueryable<TOrigen> query,
+            Paginacion paginacion,
+            Expression<Func<TOrigen, TDestino>> mapper,
+            Func<PagedViewModel<TDestino>, TViewModel> construir)
+        {
+            var paginado = await PaginarYMapearAsync(query, paginacion, mapper);
+            return construir(paginado);
+        }
     }
 
    

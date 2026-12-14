@@ -40,7 +40,6 @@ namespace GestorInventario.Application.Services.Authentication
 
         public async Task<OperationResult<(int usuarioId, string email)>> Login(string email, LoginDto model)
         {
-          
             if (string.IsNullOrEmpty(model.Password) || model.Password.Length > PasswordPolicy.MaxLength)
             {
                 return OperationResult<(int usuarioId, string email)>.Fail(
@@ -76,6 +75,76 @@ namespace GestorInventario.Application.Services.Authentication
             }
 
             return OperationResult<(int usuarioId, string email)>.Ok((login.Id, login.Email));
+        }
+
+        public async Task<OperationResult<int>> CompletarMfaAsync(string userId, string codigo)
+        {
+            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(codigo) ||
+                !int.TryParse(userId, out var id))
+                return OperationResult<int>.Fail("Datos de verificación inválidos.");
+
+            const int MaxAttempts = 3;
+
+            var clientIp = _currentUserAccesor.GetClientIpAddress();
+
+            var attemptsKey = $"MFA_Attempts_{clientIp}_{id}";
+            var codeKey = $"MFA_{id}";
+
+            // Validar al usuario antes de consumir el código: un userId forjado
+            // no debe poder borrar el código de otro usuario.
+            var user = await _userRepository.ObtenerUsuarioPorId(id);
+            if (user is null)
+                return OperationResult<int>.Fail();
+
+            var attemptsStr = await _cache.GetStringAsync(attemptsKey);
+            var attempts = !string.IsNullOrEmpty(attemptsStr) && int.TryParse(attemptsStr, out var parsed)
+                ? parsed
+                : 0;
+
+            if (attempts >= MaxAttempts)
+            {
+                await _cache.RemoveAsync(codeKey);
+                await _cache.RemoveAsync(attemptsKey);
+                return OperationResult<int>.Fail(
+                        "Número de intentos superado. Haga login de nuevo.")
+                    with
+                    {
+                        ErrorCode = "auth_too_many_attempts"
+                    };
+            }
+
+            var cachedCode = await _cache.GetStringAsync(codeKey);
+            var codigoCorrecto = cachedCode is not null &&
+                                 CryptographicOperations.FixedTimeEquals(
+                                     Encoding.UTF8.GetBytes(cachedCode),
+                                     Encoding.UTF8.GetBytes(codigo));
+
+            if (!codigoCorrecto)
+            {
+                attempts++;
+                await _cache.SetStringAsync(attemptsKey, attempts.ToString(), TimeSpan.FromMinutes(5));
+
+                if (attempts >= MaxAttempts)
+                {
+                    await _cache.RemoveAsync(codeKey);
+                    await _cache.RemoveAsync(attemptsKey);
+                    return OperationResult<int>.Fail(
+                            "Número de intentos superado. Haga login de nuevo.")
+                        with
+                        {
+                            ErrorCode = "auth_too_many_attempts"
+                        };
+                }
+
+                var restantes = MaxAttempts - attempts;
+                return OperationResult<int>.Fail(
+                    $"Código incorrecto. Le quedan {restantes} intento(s).");
+            }
+
+            await _cache.RemoveAsync(attemptsKey);
+            await _cache.RemoveAsync(codeKey);
+
+            return OperationResult<int>.Ok(user.Id, "MFA verificado correctamente.");
         }
 
         public async Task<OperationResult<string>> SetNewPasswordAsync(SetNewPasswordDto cambio)
@@ -199,12 +268,14 @@ namespace GestorInventario.Application.Services.Authentication
         public async Task<OperationResult<string>> EnviarCorreoResetAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email))
-                return OperationResult<string>.Fail("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
+                return OperationResult<string>.Fail(
+                    "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
 
             var user = await _userRepository.ObtenerEmail(email);
 
             if (user == null)
-                return OperationResult<string>.Fail("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
+                return OperationResult<string>.Fail(
+                    "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
 
             var userEmail = await _emailService.SendEmailAsyncResetPassword(new EmailDto
             {
@@ -220,73 +291,9 @@ namespace GestorInventario.Application.Services.Authentication
             return OperationResult<string>.Ok("Email enviado");
         }
 
-        public async Task<OperationResult<int>> CompletarMfaAsync(string userId, string codigo)
-        {
-            if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(codigo) ||
-                !int.TryParse(userId, out var id))
-                return OperationResult<int>.Fail("Datos de verificación inválidos.");
-
-            const int MaxAttempts = 3;
-
-            var clientIp = _currentUserAccesor.GetClientIpAddress();
-            
-            var attemptsKey = $"MFA_Attempts_{clientIp}_{id}";
-            var codeKey = $"MFA_{id}";
-
-            // Validar al usuario antes de consumir el código: un userId forjado
-            // no debe poder borrar el código de otro usuario.
-            var user = await _userRepository.ObtenerUsuarioPorId(id);
-            if (user is null)
-                return OperationResult<int>.Fail();
-
-            var attemptsStr = await _cache.GetStringAsync(attemptsKey);
-            var attempts = !string.IsNullOrEmpty(attemptsStr) && int.TryParse(attemptsStr, out var parsed)
-                ? parsed
-                : 0;
-
-            if (attempts >= MaxAttempts)
-            {
-                await _cache.RemoveAsync(codeKey);
-                await _cache.RemoveAsync(attemptsKey);
-                return OperationResult<int>.Fail(
-                    "Número de intentos superado. Haga login de nuevo.")
-                with { ErrorCode = "auth_too_many_attempts" };
-            }
-
-            var cachedCode = await _cache.GetStringAsync(codeKey);
-            var codigoCorrecto = cachedCode is not null &&
-                CryptographicOperations.FixedTimeEquals(
-                    Encoding.UTF8.GetBytes(cachedCode),
-                    Encoding.UTF8.GetBytes(codigo));
-
-            if (!codigoCorrecto)
-            {
-                attempts++;
-                await _cache.SetStringAsync(attemptsKey, attempts.ToString(), TimeSpan.FromMinutes(5));
-
-                if (attempts >= MaxAttempts)
-                {
-                    await _cache.RemoveAsync(codeKey);
-                    await _cache.RemoveAsync(attemptsKey);
-                    return OperationResult<int>.Fail(
-                        "Número de intentos superado. Haga login de nuevo.")
-                    with { ErrorCode = "auth_too_many_attempts" };
-                }
-
-                var restantes = MaxAttempts - attempts;
-                return OperationResult<int>.Fail(
-                    $"Código incorrecto. Le quedan {restantes} intento(s).");
-            }
-
-            await _cache.RemoveAsync(attemptsKey);
-            await _cache.RemoveAsync(codeKey);
-
-            return OperationResult<int>.Ok(user.Id, "MFA verificado correctamente.");
-        }
 
         private const int MaxReenvíosPorEmail = 3;
         private static readonly TimeSpan VentanaReenvío = TimeSpan.FromMinutes(10);
-        private static readonly TimeSpan EsperaEntreReenvíos = TimeSpan.FromHours(24);
         private static readonly int MaxReenvíosTotales = 5;
 
         public async Task<OperationResult<string>> ReenviarConfirmacionAsync(string email)

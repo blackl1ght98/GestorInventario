@@ -15,5 +15,6 @@
         } = 10;
 
         public int Radio { get; set; } = 3;
+        public string Buscar { get; set; }
     }
 }

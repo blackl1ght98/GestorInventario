@@ -4,6 +4,7 @@ using GestorInventario.Application.DTOS.User;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Users;
@@ -35,22 +36,19 @@ namespace GestorInventario.Controllers.AdminControllers
             {
                 var queryable = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles());
 
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() => _paginationService.PaginarAsync(queryable, paginacion));
-                var rolesDto = paginationResult.Items.Select(r => new RoleCardViewModel
-                {
-                    Nombre = r.Nombre,
-                    NumeroUsuarios = r.Usuarios.Count(),
-                    RoleId = r.Id
+             
+             
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    queryable,
+                    paginacion,
+                    r => new RoleCardViewModel
+                    {
+                        Nombre = r.Nombre,
+                        NumeroUsuarios = r.Usuarios.Count(),
+                        RoleId = r.Id
 
-                }).ToList();
-                var viewModel = new RolesViewModel
-                {
-                    Roles = rolesDto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual,
-
-                };
+                    });
+              
 
                 return View(viewModel);
             }
@@ -69,7 +67,7 @@ namespace GestorInventario.Controllers.AdminControllers
             try
             {
                 var usuariosQueryable = _policyExecutor.ExecutePolicy(() => _unitOfWork.UserRepository.ObtenerUsuariosPorRol(id));
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() => _paginationService.PaginarAsync(usuariosQueryable, paginacion));
+              
 
                 var todosLosRoles = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles());
                 var selectRolesDto = todosLosRoles.Select(r => new SelectRolDto
@@ -82,23 +80,24 @@ namespace GestorInventario.Controllers.AdminControllers
                 {
                     Roles = selectRolesDto
                 };
-                var userByRole = paginationResult.Items.Select(r => new RoleUserDtoViewmodel
-                {
-                    NombreRol = r.IdRolNavigation.Nombre,
-                    Email = r.Email,
-                    NombreCompleto = r.NombreCompleto,
-                    UsuarioId = r.Id
-
-                }).ToList();
-                var viewModel = new UserByRolViewModel
-                {
-                    Usuarios = userByRole,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginacion.Pagina,
-                    RolId = id,
-                    TodosLosRoles = listRolDto,
-                };
+                   
+              
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    usuariosQueryable,
+                    paginacion,
+                    r => new RoleUserDtoViewmodel
+                    {
+                        NombreRol = r.IdRolNavigation.Nombre,
+                        Email = r.Email,
+                        NombreCompleto = r.NombreCompleto,
+                        UsuarioId = r.Id
+                    },
+                    paginado => new UserByRolViewModel(paginado)
+                    {
+                        RolId = id,
+                        TodosLosRoles = listRolDto
+                    });
+                
                 return View(viewModel);
             }
             catch (Exception ex)

@@ -1,5 +1,6 @@
-﻿@using GestorInventario.ViewModels.Users
-@model RolesViewModel
+﻿@using GestorInventario.Application.DTOS
+@using GestorInventario.Application.DTOS.Role
+@model PagedViewModel<RoleCardViewModel> 
 
 @{
     ViewData["Title"] = "Gestión de Roles";
@@ -18,7 +19,7 @@
       
     </div>
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var role in Model.Roles)
+            @foreach (var role in Model.Items)
             {
                 <partial name="_RoleCardPartial" model="role"/>
             }

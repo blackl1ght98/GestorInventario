@@ -1,6 +1,6 @@
 ﻿namespace GestorInventario.Application.DTOS.Role;
 
-public class ListRolDto
+public class ListRolDto 
 {
     public List<SelectRolDto> Roles { get; set; }
 }
