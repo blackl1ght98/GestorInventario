@@ -7,24 +7,25 @@ namespace GestorInventario.Infrastructure.Pagination
     public class PageLinkGenerator: IPageLinkGenerator
     {
      
+        /// <summary>Genera los enlaces de paginación alrededor de la página actual.</summary>
         public List<PaginasModel> GenerarListaPaginas(int totalPaginas, int paginaActual, int? radio = 3)
         {
-
-            var paginas = new List<PaginasModel>();
-
-            var paginaAnterior = paginaActual > 1 ? paginaActual - 1 : 1;
-            paginas.Add(new PaginasModel(paginaAnterior, paginaActual != 1, "Anterior"));
-            for (int i = 1; i <= totalPaginas; i++)
+            var r = radio ?? 3;
+            var paginas = new List<PaginasModel>
             {
+                new(Math.Max(paginaActual - 1, 1), paginaActual > 1, "Anterior")
+            };
 
-                if (i >= paginaActual - radio && i <= paginaActual + radio)
-                {
-                    paginas.Add(new PaginasModel(i) { Activa = paginaActual == i });
-                }
-            }
+            var inicio = Math.Max(1, paginaActual - r);
+            var fin = Math.Min(totalPaginas, paginaActual + r);
+            for (var i = inicio; i <= fin; i++)
+                paginas.Add(new PaginasModel(i) { Activa = i == paginaActual });
 
-            var paginaSiguiente = paginaActual < totalPaginas ? paginaActual + 1 : totalPaginas;
-            paginas.Add(new PaginasModel(paginaSiguiente, paginaActual != totalPaginas, "Siguiente"));
+            paginas.Add(new PaginasModel(
+                paginaActual < totalPaginas ? paginaActual + 1 : paginaActual,
+                paginaActual < totalPaginas,
+                "Siguiente"));
+
             return paginas;
         }
        

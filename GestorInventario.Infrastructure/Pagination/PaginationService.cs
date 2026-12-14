@@ -23,23 +23,25 @@ namespace GestorInventario.Infrastructure.Pagination
 
             var totalPaginas = (int)Math.Ceiling((double)totalItems / paginacion.CantidadAMostrar);
 
-            // Validación de página
-            if (paginacion.Pagina < 1)
-                paginacion.Pagina = 1;
-            else if (paginacion.Pagina > totalPaginas && totalPaginas > 0)
-                paginacion.Pagina = totalPaginas;
+            // Validación de página (sin mutar el parámetro de entrada)
+            var pagina = paginacion.Pagina;
+            if (pagina < 1)
+                pagina = 1;
+            else if (pagina > totalPaginas && totalPaginas > 0)
+                pagina = totalPaginas;
 
             var items = await query
-                .Skip((paginacion.Pagina - 1) * paginacion.CantidadAMostrar)
+                .Skip((pagina - 1) * paginacion.CantidadAMostrar)
                 .Take(paginacion.CantidadAMostrar)
                 .ToListAsync();
 
-            var paginas = _pageLinkGenerator.GenerarListaPaginas(totalPaginas, paginacion.Pagina, paginacion.Radio);
+            var paginas = _pageLinkGenerator.GenerarListaPaginas(totalPaginas, pagina, paginacion.Radio);
 
-            return new PaginationResult<T>(items, totalItems, totalPaginas, paginacion.Pagina, paginas);
+            return new PaginationResult<T>(items, totalItems, totalPaginas, pagina, paginas);
         }
 
-        public PaginationResult<T> PaginarSinTotal<T>(List<T> items, int paginaActual, bool hasNextPage, int cantidadAMostrar, int radio = 3)
+        public PaginationResult<T> PaginarSinTotal<T>(List<T> items, int paginaActual, bool hasNextPage,
+            int cantidadAMostrar, int radio = 3)
         {
             // Estimamos el total de páginas
             // Si hay página siguiente → asumimos al menos una más
@@ -66,24 +68,17 @@ namespace GestorInventario.Infrastructure.Pagination
             );
         }
 
+        /// <summary>Pagina y mapea en la propia consulta SQL.</summary>
         public async Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(
             IQueryable<TOrigen> query,
             Paginacion paginacion,
             Expression<Func<TOrigen, TDestino>> mapper)
         {
-            var resultado = await PaginarAsync(query, paginacion);
-            var items = resultado.Items.Select(mapper.Compile()).ToList();
-            return new PagedResult<TDestino>
-            {
-                Items = items,
-                Paginas = resultado.Paginas.ToList(),
-                PaginaActual = resultado.PaginaActual,
-                TotalPaginas = resultado.TotalPaginas,
-                Buscar = paginacion.Buscar
-            };
+            var resultado = await PaginarAsync(query.Select(mapper), paginacion);
+            return new PagedResult<TDestino>(resultado, paginacion.Buscar);
         }
 
-     
+
         /// <summary>Pagina, mapea y adjunta datos extra para la vista.</summary>
         public async Task<PagedResult<TDestino, TExtra>> PaginarYMapearAsync<TOrigen, TDestino, TExtra>(
             IQueryable<TOrigen> query,

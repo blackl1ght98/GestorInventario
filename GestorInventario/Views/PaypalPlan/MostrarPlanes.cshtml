@@ -1,6 +1,6 @@
-﻿@using GestorInventario.ViewModels.Paypal
-
-@model PayPalPlansIndexViewModel
+﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Application.DTOS.Paypal
+@model PagedResult<PlanDtoViewModel>
 @{
     ViewData["Title"] = "Planes de Suscripción de PayPal";
 }
@@ -13,7 +13,7 @@
         <p class="text-muted fs-5">Explora nuestros planes y suscríbete al que mejor se adapte a tus necesidades.</p>
     </div>
 
-    @if (!Model.Planes.Any())
+    @if (!Model.Items.Any())
     {
         <div class="alert alert-warning text-center rounded-3 py-4">
             <i class="bi bi-exclamation-triangle me-2 fs-4"></i>
@@ -41,7 +41,7 @@
         }
 
         <div class="row g-4">
-            @foreach (var plan in Model.Planes)
+            @foreach (var plan in Model.Items)
             {
                 <partial name="_PlanesPartial" model="plan"/>
             }

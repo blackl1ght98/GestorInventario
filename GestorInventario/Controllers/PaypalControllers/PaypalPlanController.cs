@@ -89,26 +89,20 @@ namespace GestorInventario.Controllers.PaypalControllers
 
                 var monedas = await _policyExecutor.ExecutePolicyAsync(() =>
                     _unitOfWork.ShopCartRepository.ObtenerMoneda());
-
-                var planDto = paginationResult.Items.Select(p => new PlanDtoViewModel
-                {
-                    Id = p.Id,
-                    Billing_cycles = p.Billing_cycles,
-                    productId = p.productId,
-                    CurrencyCode = p.CurrencyCode,
-                    Description = p.Description,
-                    Name = p.Name,
-                    Status = p.Status
-
-                }).ToList();
-                var model = new PayPalPlansIndexViewModel
-                {
-                    Planes = planDto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual,
-                    CantidadAMostrar = paginacion.CantidadAMostrar
-                };
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    queryable,
+                    paginacion,
+                    p => new PlanDtoViewModel
+                    {
+                        Id = p.Id,
+                        Billing_cycles = p.Billing_cycles,
+                        productId = p.productId,
+                        CurrencyCode = p.CurrencyCode,
+                        Description = p.Description,
+                        Name = p.Name,
+                        Status = p.Status
+                    });
+               
 
                 ViewBag.Monedas = new SelectList(
                     monedas,
@@ -116,7 +110,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                     "Codigo"
                 );
 
-                return View(model);
+                return View(viewModel);
             }
             catch (Exception ex)
             {

@@ -1,16 +1,16 @@
-﻿@using GestorInventario.ViewModels.Notification
-@model NotificationViewmodel
+﻿@using GestorInventario.Application.DTOS.Notification
+@model GestorInventario.Shared.Utilities.Pagination.PagedResult<NotificationDtoViewmodel>
 
 
 
-@if (Model.SinNotificaciones)
+@if (!Model.Items.Any())
 {
     <div class="text-center text-muted py-4">
         <i class="bi bi-bell-slash"></i>
         <div class="small mt-1">Sin notificaciones</div>
     </div>
 }
-else if (Model.TodasNotificaciones)
+else if (!Model.Items.All(n => n.Leida))
 {
     <div class="text-center text-muted py-4">
         <i class="bi bi-check2-all"></i>
@@ -19,7 +19,7 @@ else if (Model.TodasNotificaciones)
 }
 else
 {
-    foreach (var notificacion in Model.Notificaciones)
+    foreach (var notificacion in Model.Items)
     {
         <partial name="_NotificationUserDropDown" model="notificacion"/>
     }

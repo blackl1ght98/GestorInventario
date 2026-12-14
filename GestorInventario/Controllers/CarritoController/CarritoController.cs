@@ -4,9 +4,9 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Context;
 using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
-using GestorInventario.ViewModels.ShoppingCart;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -47,9 +47,7 @@ namespace GestorInventario.Controllers.CarritoController
             try
             {
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
-
                 int carritoId;
-
                 var carrito = await _policyExecutor.ExecutePolicyAsync(
                     () => _shopCartRepository.ObtenerCarritoUsuario(usuarioId)
                 );
@@ -82,35 +80,31 @@ namespace GestorInventario.Controllers.CarritoController
                 );
                 var subtotal = paginationResult.Items.Sum(item => item.Producto.Precio * (item.Cantidad));
                 var impuestos = subtotal * 0.21m;        
-                var total = subtotal + impuestos;        
                 var resultadoMonedas = await _policyExecutor.ExecutePolicyAsync(
                     () => _shopCartRepository.ObtenerMoneda()
                 );
-
-                var dto = paginationResult.Items.Select(d => new CarritoCardViewmodelDto
-                {
-                    IdDetallePedido = d.Id,
-                    Cantidad = d.Cantidad,
-                    Descripcion = d.Producto.Descripcion,
-                    Imagen = d.Producto.Imagen,
-                    NombreProducto = d.Producto.NombreProducto,
-                    NombreProveedor = d.Producto.IdProveedorNavigation.NombreProveedor,
-                    Precio = d.Producto.Precio,
-                    Total = d.Cantidad * d.Producto.Precio,
-
-                }).ToList();
-                var viewModel = new CarritoViewModel
-                {
-                    Productos = dto,
-                    Subtotal = subtotal,
-                    Impuestos = impuestos,          // ← IVA 
-                    Shipping = 0m,
-                    Total = total,                  // ← Total con IVA
-                    Monedas = new SelectList(resultadoMonedas, "Codigo", "Codigo"),
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual
-                };
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    itemsDelCarrito,
+                    paginacion,
+                    d => new CarritoCardViewmodelDto
+                    {
+                        IdDetallePedido = d.Id,
+                        Cantidad = d.Cantidad,
+                        Descripcion = d.Producto.Descripcion,
+                        Imagen = d.Producto.Imagen,
+                        NombreProducto = d.Producto.NombreProducto,
+                        NombreProveedor = d.Producto.IdProveedorNavigation.NombreProveedor,
+                        Precio = d.Producto.Precio,
+                        Total = d.Cantidad * d.Producto.Precio
+                    },
+                    new CarritoContexto
+                    {
+                        Subtotal = subtotal,
+                        Impuestos = impuestos,
+                        Total = subtotal + impuestos,
+                        Monedas = new SelectList(resultadoMonedas, "Codigo", "Codigo")
+                    });
+                        
 
                 return View(viewModel);
             }

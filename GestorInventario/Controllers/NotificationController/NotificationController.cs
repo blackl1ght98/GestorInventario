@@ -5,7 +5,7 @@ using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
-using GestorInventario.ViewModels.Notification;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -45,17 +45,16 @@ namespace GestorInventario.Controllers.NotificationController
             }
         }
 
-        private async Task<NotificationViewmodel> ObtenerViewmodelAsync(Paginacion paginacion)
+        private async Task<PagedResult<NotificationDtoViewmodel>> ObtenerViewmodelAsync(Paginacion paginacion)
         {
             int usuarioId = _currentUserAccessor.GetCurrentUserId();
             var queryable = _policyExecutor.ExecutePolicy(() =>
                 _notificationRepository.ObtenerNotificaciones(usuarioId));
-            var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                _paginationService.PaginarAsync(queryable, paginacion));
 
-            return new NotificationViewmodel
-            {
-                Notificaciones = paginationResult.Items.Select(n => new NotificationDtoViewmodel
+            return await _paginationService.PaginarYMapearAsync(
+                queryable,
+                paginacion,
+                n => new NotificationDtoViewmodel
                 {
                     Id = n.Id,
                     Leida = n.Leida,
@@ -63,11 +62,7 @@ namespace GestorInventario.Controllers.NotificationController
                     Mensaje = n.Mensaje,
                     Tipo = n.Tipo,
                     Titulo = n.Titulo
-                }).ToList(),
-                Paginas = paginationResult.Paginas.ToList(),
-                PaginaActual = paginationResult.PaginaActual,
-                TotalPaginas = paginationResult.TotalPaginas
-            };
+                });
         }
         [HttpPost]
         public async Task<IActionResult> MarcarLeida(int id)

@@ -1,5 +1,6 @@
-﻿@model UserSubscriptionsIndexViewModel
-@using GestorInventario.ViewModels.Paypal
+﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Application.DTOS.Paypal
+@model PagedResult<SubcritionDtoViewModel>
 
 
 @{
@@ -26,7 +27,7 @@
         </div>
     }
 
-    @if (Model == null || !Model.Suscripciones.Any())
+    @if (Model == null || !Model.Items.Any())
     {
         <div class="alert alert-info text-center py-5 rounded-3 shadow-sm">
             <i class="bi bi-inbox display-1 text-muted mb-3"></i>
@@ -38,7 +39,7 @@
     {
         <!-- Grid de Suscripciones -->
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var sus in Model.Suscripciones)
+            @foreach (var sus in Model.Items)
             {
                 <partial name="_SubcriptionUserPartial" model="sus"/>
             }

@@ -271,33 +271,23 @@ namespace GestorInventario.Controllers.PaypalControllers
                     .OrderByDescending(s => s.StartTime);
 
 
-                var paginationResult = await _paginationService.PaginarAsync(
-                    query: queryable,
-                    paginacion: paginacion
-                );
-                var subcripcionDto = paginationResult.Items.Select(s => new SubcritionDtoViewModel
-                {
-                    Status = s.Status,
-                    PlanId = s.PlanId,
-                    PayerId = s.PayerId,
-                    SubscriberEmail = s.SubscriberEmail,
-                    SubscriberName = s.SubscriberName,
-                    SubscriptionId = s.SubscriptionId,
-                    TrialIntervalCount = s.TrialIntervalCount,
+               
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    queryable,
+                    paginacion,
+                    s => new SubcritionDtoViewModel
+                    {
+                        Status = s.Status,
+                        PlanId = s.PlanId,
+                        PayerId = s.PayerId,
+                        SubscriberEmail = s.SubscriberEmail,
+                        SubscriberName = s.SubscriberName,
+                        SubscriptionId = s.SubscriptionId,
+                        TrialIntervalCount = s.TrialIntervalCount,
+                    });
+                
 
-                }).ToList();
-                var model = new SubcriptionsIndexViewModel
-                {
-                    Suscripciones = subcripcionDto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual,
-                    TienePaginaSiguiente = paginationResult.PaginaActual < paginationResult.TotalPaginas,
-                    TienePaginaAnterior = paginationResult.PaginaActual > 1,
-                    CantidadAMostrar = paginacion.CantidadAMostrar
-                };
-
-                return View(model);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
@@ -327,34 +317,24 @@ namespace GestorInventario.Controllers.PaypalControllers
                 // Consulta base (IQueryable) filtrada por usuario
                 var queryable = _unitOfWork.PaypalRepository.ObtenerSubscripcionesUsuario(usuarioActual);
 
-                // Delegamos toda la paginación al helper
-                var paginationResult = await _paginationService.PaginarAsync(
-                    query: queryable,
-                    paginacion: paginacion
-                );
-                var subcripcionDto = paginationResult.Items.Select(s => new SubcritionDtoViewModel
-                {
-                    Status = s.Subscription.Status,
-                    PlanId = s.Subscription.PlanId,
-                    SubscriberEmail = s.Subscription.SubscriberEmail,
-                    SubscriberName = s.Subscription.SubscriberName,
-                    SubscriptionId = s.SubscriptionId,
-                    TrialIntervalCount = s.Subscription.TrialIntervalCount,
-                    NombreCompleto = s.User.NombreCompleto ?? string.Empty,
-                }).ToList();
-                // Construimos el modelo usando directamente el resultado del helper
-                var model = new UserSubscriptionsIndexViewModel
-                {
-                    Suscripciones = subcripcionDto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual,
-                    TienePaginaSiguiente = paginationResult.PaginaActual < paginationResult.TotalPaginas,
-                    TienePaginaAnterior = paginationResult.PaginaActual > 1,
-                    CantidadAMostrar = paginacion.CantidadAMostrar
-                };
+               
+               
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    queryable,
+                    paginacion,
+                    s => new SubcritionDtoViewModel
+                    {
+                        Status = s.Subscription.Status,
+                        PlanId = s.Subscription.PlanId,
+                        SubscriberEmail = s.Subscription.SubscriberEmail,
+                        SubscriberName = s.Subscription.SubscriberName,
+                        SubscriptionId = s.SubscriptionId,
+                        TrialIntervalCount = s.Subscription.TrialIntervalCount,
+                        NombreCompleto = s.User.NombreCompleto ?? string.Empty,
+                    });
+              
 
-                return View(model);
+                return View(viewModel);
             }
             catch (Exception ex)
             {

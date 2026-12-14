@@ -68,7 +68,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                     Total = (decimal)amount,
                     Currency = currency,
                 };
-                //---------------------------------------------
+           
                 var registro = await _pedidoService.RegistrarCapturaYMarcarPedidoPagadoAsync(captured, paymentId);
                 if (!registro.Success)
                 {
@@ -76,10 +76,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                         paymentId, registro.Message);
                     return RedirectToAction("Error", "Home");
                 }
-                //-----------------------------------------------
-
-                // Tras registrar la captura, sincronizamos los datos reales con PayPal.
-                // El pedidoId se resuelve desde BD en la acción de sincronización.
+            
                 return RedirectToAction(nameof(Sincronizar), new { paymentId = paymentId });
             }
             catch (Exception ex)

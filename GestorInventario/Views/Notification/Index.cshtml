@@ -1,6 +1,6 @@
 ﻿
-@using GestorInventario.ViewModels.Notification
-@model NotificationViewmodel
+@using GestorInventario.Application.DTOS.Notification
+@model GestorInventario.Shared.Utilities.Pagination.PagedResult<NotificationDtoViewmodel>
 
 @{
     ViewData["Title"] = "Notificaciones";
@@ -10,7 +10,7 @@
     <h2 class="m-0">
         <i class="bi bi-bell"></i> Notificaciones
     </h2>
-    @if (Model.Notificaciones != null && Model.Notificaciones.Any(n => !n.Leida))
+    @if (Model.Items != null && Model.Items.Any(n => !n.Leida))
     {
         <form asp-action="MarcarTodasLeidas" method="post" class="d-inline">
             <button type="submit" class="btn btn-outline-primary btn-sm">
@@ -27,7 +27,7 @@
     </div>
 </div>
 
-@if (Model.Notificaciones == null || !Model.Notificaciones.Any())
+@if (Model.Items == null || !Model.Items.Any())
 {
     <div class="alert alert-info text-center" role="alert">
         <i class="bi bi-bell-slash"></i> No tienes notificaciones todavía.
@@ -36,7 +36,7 @@
 else
 {
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        @foreach (var notificacion in Model.Notificaciones)
+        @foreach (var notificacion in Model.Items)
         {
             <partial name="_NotificationCardPartial" model="notificacion"/>
         }

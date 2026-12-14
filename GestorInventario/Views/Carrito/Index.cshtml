@@ -1,9 +1,11 @@
-﻿@using GestorInventario.ViewModels.ShoppingCart
-@model CarritoViewModel
+﻿@using  GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Application.DTOS.Carrito
+@using GestorInventario.Context
+@model PagedResult<CarritoCardViewmodelDto,CarritoContexto>
 
 @{
     ViewData["Title"] = "Carrito de Compras - GestorInventario";
-    var tieneProductos = Model.Productos.Any();
+    var tieneProductos = Model.Items.Any();
 }
 
 <div class="container my-5">
@@ -47,7 +49,7 @@
                                 <span class="input-group-text">
                                     <i class="bi bi-currency-exchange"></i>
                                 </span>
-                                <select name="monedaSeleccionada" asp-items="Model.Monedas" class="form-select form-select-lg"></select>
+                                <select name="monedaSeleccionada" asp-items="Model.Contexto.Monedas" class="form-select form-select-lg"></select>
                             </div>
                         </div>
                         <div class="col-md-4 mt-3 mt-md-0">
@@ -60,7 +62,7 @@
 
                 <!-- Lista de productos -->
                 <div class="row g-4">
-                    @foreach (var item in Model.Productos)
+                    @foreach (var item in Model.Items)
                     {
                         <partial name="_CarritoPartialCard" model="item" />
                     }
@@ -75,12 +77,12 @@
 
                                 <div class="d-flex justify-content-between mb-2">
                                     <span>Subtotal</span>
-                                    <span>@Model.Subtotal.ToString("C")</span>
+                                    <span>@Model.Contexto.Subtotal.ToString("C")</span>
                                 </div>
 
                                 <div class="d-flex justify-content-between mb-2">
                                     <span>IVA (21%)</span>
-                                    <span>@Model.Impuestos.ToString("C")</span>
+                                    <span>@Model.Contexto.Impuestos.ToString("C")</span>
                                 </div>
 
                                 <div class="d-flex justify-content-between mb-3">
@@ -92,7 +94,7 @@
 
                                 <div class="d-flex justify-content-between fs-4 fw-bold">
                                     <span>Total</span>
-                                    <span>@Model.Total.ToString("C")</span>
+                                    <span>@Model.Contexto.Total.ToString("C")</span>
                                 </div>
                             </div>
                         </div>
