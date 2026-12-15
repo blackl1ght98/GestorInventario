@@ -17,7 +17,7 @@ services:
       - DB_SQLUSER_PASSWORD=${DB_SQLUSER_PASSWORD}
     volumes:
       - sql-data-new:/var/opt/mssql
-      - ./GestorInventario-2026-12-12.bak:/var/opt/mssql/data/GestorInventario-2026-12-12.bak
+      - ./GestorInventario-2026-12-15.bak:/var/opt/mssql/data/GestorInventario-2026-12-15.bak
     healthcheck:
       test: >
         /bin/bash -c "
@@ -56,11 +56,11 @@ services:
         IF DB_ID('GestorInventario') IS NULL
         BEGIN
           RESTORE DATABASE GestorInventario
-          FROM DISK = '/var/opt/mssql/data/GestorInventario-2026-12-12.bak'
+          FROM DISK = '/var/opt/mssql/data/GestorInventario-2026-12-15.bak'
           WITH
           MOVE 'GestorInventario' TO '/var/opt/mssql/data/GestorInventario.mdf',
           MOVE 'GestorInventario_log' TO '/var/opt/mssql/data/GestorInventario_log.ldf',
-          FILE = 6, REPLACE, RECOVERY;
+          FILE = 7, REPLACE, RECOVERY;
         END"
 
         /opt/mssql-tools18/bin/sqlcmd -S localhost -U "${DB_SA_USERNAME}" -P "${DB_SA_PASSWORD}" -C -b -Q "
