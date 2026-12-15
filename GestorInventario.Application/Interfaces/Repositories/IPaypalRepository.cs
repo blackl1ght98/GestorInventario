@@ -11,16 +11,17 @@ namespace GestorInventario.Application.Interfaces.Repositories
         IQueryable<UserSubscription> ObtenerSubscripcionesUsuario(int usuarioId);
         Task<PlanDetails> ObtenerPlanPorIdAsync(string planId);
         Task<SubscriptionDetails> ObtenerSubscriptionIdAsync(string subscriptionId);
-        Task<Rembolso> ObtenRembolsoAsync(string numeroPedido);
+        Task<LogRembolso> ObtenRembolsoAsync(string numeroPedido);
         Task<UserSubscription> ObtenerSubscricionUsuarioAsync(int userId, string subscriptionId);
         Task<List<UserSubscription>> ObtenerSusbcripcionesUsuario(string planId);
         IQueryable<PlanDetails> ObtenerPlanes();
+        IQueryable<LogRembolso> ObtenerRembolsos();
 
-    
+        Task<LogRembolso> ObtenerLogRembolsoAsync(int pedidoId);
         //Operaciones
         Task<OperationResult<PlanDetails>> AgregarPlanAsync(PlanDetails plan);
-        Task<OperationResult<Rembolso>> AgregarRembolsoAsync(Rembolso rembolso);
-        Task<OperationResult<Rembolso>> ActualizarRembolsoAsync(Rembolso rembolso);     
+        Task<OperationResult<LogRembolso>> AgregarRembolsoAsync(LogRembolso rembolso);
+        Task<OperationResult<LogRembolso>> ActualizarRembolsoAsync(LogRembolso rembolso);     
         Task<OperationResult<SubscriptionDetails>> AgregarDetallesSubscripcionAsync(SubscriptionDetails subscripcion);
         Task<OperationResult<SubscriptionDetails>> ActualizarDetallesSubscripcionAsync(SubscriptionDetails subscripcion);
         Task<OperationResult<PlanDetails>> ActualizarPlanAsync(PlanDetails plan);

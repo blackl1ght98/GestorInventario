@@ -86,6 +86,9 @@ public static class PayPalPaymentMapper
         NoteToPayer = refund.NoteToPayer,
         CreateTime = refund.CreateTime.ToDateTimeSafe(),
         UpdateTime = refund.UpdateTime.ToDateTimeSafe(),
+        NetAmount = refund.NetAmount,
+        PaypalFee =  refund.PaypalFee,
+        TotalRefundedAmount = refund.NetAmount + refund.PaypalFee,
         PedidoId = pedidoId
     };
 

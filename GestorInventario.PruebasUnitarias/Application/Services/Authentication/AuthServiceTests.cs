@@ -6,6 +6,7 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Services.Authentication;
 using GestorInventario.Domain.Models;
+using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 using Moq;

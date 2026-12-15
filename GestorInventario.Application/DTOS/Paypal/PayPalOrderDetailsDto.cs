@@ -66,6 +66,8 @@ public record PayPalRefundDto
     public string? InvoiceId { get; init; }
     public DateTime? CreateTime { get; init; }
     public DateTime? UpdateTime { get; init; }
+    public decimal NetAmount { get; set; }
+    public decimal PaypalFee { get; set; }
 }
 
 public record PayPalItemDto

@@ -38,6 +38,4 @@ public partial class Pedidos
     public virtual ICollection<PayPalPaymentCaptures> PayPalPaymentCaptures { get; set; } = new List<PayPalPaymentCaptures>();
 
     public virtual ICollection<PayPalPaymentRefunds> PayPalPaymentRefunds { get; set; } = new List<PayPalPaymentRefunds>();
-
-    public virtual ICollection<Rembolso> Rembolso { get; set; } = new List<Rembolso>();
 }

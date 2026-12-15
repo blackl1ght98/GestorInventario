@@ -5,9 +5,10 @@ namespace GestorInventario.Application.Mappers;
 
 public static class RembolsoMapper
 {
-    public static Rembolso CrearRembolso(NewRefundDto newRefundDto)
+    public static LogRembolso CrearRembolso(NewRefundDto newRefundDto)
     {
-        return new Rembolso
+       
+        return new LogRembolso
         {
             NumeroPedido = newRefundDto.NumeroPedido,
             NombreCliente = newRefundDto.NombreCliente,
@@ -22,6 +23,8 @@ public static class RembolsoMapper
             MontoRembolsado = newRefundDto.MontoRembolsado,
             Currency = newRefundDto.Currency,
             TipoRembolso = newRefundDto.TipoRembolso,
+            FechaCreacion = DateTime.UtcNow,
+            UsuarioQueRegistro = newRefundDto.UsuarioId,
         };
     }
     

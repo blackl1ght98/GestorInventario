@@ -39,13 +39,13 @@ public partial class Usuarios
 
     public string? EmailVerificationToken { get; set; }
 
-    public DateTime? EmailVerificationTokenExpiry { get; set; }
-
     public byte[]? ResetTokenSalt { get; set; }
 
     public bool? ResetTokenUsed { get; set; }
 
     public string? PendingEmail { get; set; }
+
+    public DateTime? EmailVerificationTokenExpiry { get; set; }
 
     public virtual Roles IdRolNavigation { get; set; } = null!;
 
@@ -54,8 +54,6 @@ public partial class Usuarios
     public virtual ICollection<Pedidos> Pedidos { get; set; } = new List<Pedidos>();
 
     public virtual ICollection<Proveedores> Proveedores { get; set; } = new List<Proveedores>();
-
-    public virtual ICollection<Rembolso> Rembolso { get; set; } = new List<Rembolso>();
 
     public virtual ICollection<UserSubscription> UserSubscription { get; set; } = new List<UserSubscription>();
 }

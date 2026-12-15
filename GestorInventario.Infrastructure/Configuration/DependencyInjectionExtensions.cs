@@ -57,7 +57,7 @@ using GestorInventario.Infrastructure.Repositories.PaymentRepository;
 using GestorInventario.Infrastructure.Repositories.PaypalRepository;
 using GestorInventario.Infrastructure.Repositories.ProductRepository;
 using GestorInventario.Infrastructure.Repositories.ProviderRepository;
-using GestorInventario.Infrastructure.Repositories.RefundRepository;
+
 using GestorInventario.Infrastructure.Repositories.RoleRepository;
 using GestorInventario.Infrastructure.Repositories.ShopCartRepository;
 using GestorInventario.Infrastructure.Resilience;
@@ -80,7 +80,6 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IOrderRepository, OrderRepository>();
             services.AddScoped<IProductRepository, ProductRepository>();
-            services.AddScoped<IRefundRepository, RefundRepository>();
             services.AddScoped<IProviderRepository, ProviderRepository>();
             services.AddScoped<IPaypalRepository, PaypalRepository>();
             services.AddScoped<IPaymentRepository, PaymentRepository>();

@@ -83,8 +83,8 @@ public class RefundServiceTests
                 It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()))
             .ReturnsAsync(OperationResult<(string RefundId, decimal AmountRefunded)>.Ok(("refund-1", 12.1m)));
 
-        _mockPaypalRepository.Setup(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()))
-            .ReturnsAsync(OperationResult<Rembolso>.Ok(new Rembolso()));
+        _mockPaypalRepository.Setup(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()))
+            .ReturnsAsync(OperationResult<LogRembolso>.Ok(new LogRembolso()));
         _mockOrder.Setup(r => r.ActualizarDetallePedidoAsync(It.IsAny<DetallePedido>()))
             .ReturnsAsync(OperationResult<DetallePedido>.Ok(detalle));
         _mockOrder.Setup(r => r.ObtenerDetallesPorPedidoAsync(10))
@@ -166,7 +166,7 @@ public class RefundServiceTests
 
         Assert.False(resultado.Success);
         Assert.Equal("PayPal caído", resultado.Message);
-        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Never);
         _mockOrder.Verify(r => r.ActualizarPedidoAsync(It.IsAny<Pedidos>()), Times.Never);
     }
 
@@ -199,10 +199,10 @@ public class RefundServiceTests
                 It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<decimal>()))
             .Returns("refund-existente");
 
-        Rembolso? rembolsoGuardado = null;
-        _mockPaypalRepository.Setup(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()))
-            .Callback<Rembolso>(r => rembolsoGuardado = r)
-            .ReturnsAsync(OperationResult<Rembolso>.Ok(new Rembolso()));
+        LogRembolso? rembolsoGuardado = null;
+        _mockPaypalRepository.Setup(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()))
+            .Callback<LogRembolso>(r => rembolsoGuardado = r)
+            .ReturnsAsync(OperationResult<LogRembolso>.Ok(new LogRembolso()));
 
         var resultado = await _sut.RealizarRembolsoParcial(Request());
 
@@ -227,7 +227,7 @@ public class RefundServiceTests
 
         Assert.False(resultado.Success);
         Assert.Equal("Error al verificar estado en PayPal: Order no encontrado", resultado.Message);
-        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Never);
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public class RefundServiceTests
 
         Assert.False(resultado.Success);
         Assert.Equal("El monto excede el disponible.", resultado.Message);
-        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+        _mockPaypalRepository.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Never);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
-﻿using System.Linq.Expressions;
+﻿using System.Linq;
+using System.Linq.Expressions;
 using GestorInventario.Application.DTOS;
 using GestorInventario.Application.Interfaces.MetodosPaginacion;
 using GestorInventario.Application.Interfaces.Services;
@@ -66,6 +67,39 @@ namespace GestorInventario.Infrastructure.Pagination
                 paginaActual: paginaActual,
                 paginas: paginas
             );
+        }
+
+        /// <summary>
+        /// Pagina y mapea una colección ya en memoria (por ejemplo, resultado de una API externa).
+        /// No requiere IQueryable; acepta cualquier colección enumerable.
+        /// </summary>
+        public async Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(
+            IEnumerable<TOrigen> items,
+            Paginacion paginacion,
+            Expression<Func<TOrigen, TDestino>> mapper)
+        {
+            if (items == null) throw new ArgumentNullException(nameof(items));
+            if (paginacion == null) throw new ArgumentNullException(nameof(paginacion));
+            if (mapper == null) throw new ArgumentNullException(nameof(mapper));
+
+            var itemsList = items.ToList();
+
+            var paginado = PaginarSinTotal(
+                itemsList,
+                paginacion.Pagina,
+                true,
+                paginacion.CantidadAMostrar,
+                paginacion.Radio);
+
+            var resultadoIntermedio = new PaginationResult<TDestino>
+            {
+                Items = paginado.Items.Select(mapper.Compile()).ToList(),
+                Paginas = paginado.Paginas,
+                TotalPaginas = paginado.TotalPaginas,
+                PaginaActual = paginado.PaginaActual
+            };
+
+            return new PagedResult<TDestino>(resultadoIntermedio, paginacion.Buscar);
         }
 
         /// <summary>Pagina y mapea en la propia consulta SQL.</summary>

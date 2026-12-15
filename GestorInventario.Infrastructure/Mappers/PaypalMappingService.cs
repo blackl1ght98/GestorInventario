@@ -61,8 +61,10 @@ public static class PaypalMappingService
                 Currency = r.Amount?.CurrencyCode,
                 NoteToPayer = r.NoteToPayer,
                 InvoiceId = r.InvoiceId,
+                NetAmount = ConversionExtensions.ToDecimalSafe(r.SellerPayableBreakdown.NetAmount.Value),
                 CreateTime = ConversionExtensions.ToDateTimeSafe(r.CreateTime),
-                UpdateTime = ConversionExtensions.ToDateTimeSafe(r.UpdateTime)
+                PaypalFee = ConversionExtensions.ToDecimalSafe(r.SellerPayableBreakdown.PaypalFee?.Value),
+                UpdateTime = ConversionExtensions.ToDateTimeSafe(r.UpdateTime),
             }).ToList() ?? new(),
 
         Items = unit.Items?

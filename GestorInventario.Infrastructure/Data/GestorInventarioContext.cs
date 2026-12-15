@@ -14,6 +14,8 @@ public partial class GestorInventarioContext : DbContext
 
     public virtual DbSet<DetallePedido> DetallePedido { get; set; }
 
+    public virtual DbSet<LogRembolso> LogRembolso { get; set; }
+
     public virtual DbSet<Moneda> Moneda { get; set; }
 
     public virtual DbSet<Notificacion> Notificacion { get; set; }
@@ -35,8 +37,6 @@ public partial class GestorInventarioContext : DbContext
     public virtual DbSet<Productos> Productos { get; set; }
 
     public virtual DbSet<Proveedores> Proveedores { get; set; }
-
-    public virtual DbSet<Rembolso> Rembolso { get; set; }
 
     public virtual DbSet<Roles> Roles { get; set; }
 
@@ -65,6 +65,41 @@ public partial class GestorInventarioContext : DbContext
                 .HasForeignKey(d => d.ProductoId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__DetallePe__Produ__65370702");
+        });
+
+        modelBuilder.Entity<LogRembolso>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK__LogRembo__3214EC07F76A10D0");
+
+            entity.Property(e => e.Currency)
+                .HasMaxLength(5)
+                .IsUnicode(false);
+            entity.Property(e => e.EmailCliente)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.EstadoRembolso)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.FechaCreacion)
+                .HasDefaultValueSql("(getdate())")
+                .HasColumnType("datetime");
+            entity.Property(e => e.FechaRembolso).HasColumnType("datetime");
+            entity.Property(e => e.MontoRembolsado).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.MotivoRembolso)
+                .HasMaxLength(255)
+                .IsUnicode(false);
+            entity.Property(e => e.NombreCliente)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.NumeroPedido)
+                .HasMaxLength(100)
+                .IsUnicode(false);
+            entity.Property(e => e.RefundIdPayPal)
+                .HasMaxLength(20)
+                .IsUnicode(false);
+            entity.Property(e => e.TipoRembolso)
+                .HasMaxLength(20)
+                .IsUnicode(false);
         });
 
         modelBuilder.Entity<Moneda>(entity =>
@@ -482,54 +517,6 @@ public partial class GestorInventarioContext : DbContext
                 .HasConstraintName("FK_IdUsuario_Provedor");
         });
 
-        modelBuilder.Entity<Rembolso>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK__tmp_ms_x__3214EC076ABC116C");
-
-            entity.ToTable("rembolso");
-
-            entity.HasIndex(e => e.PedidoId, "IX_rembolso_PedidoId");
-
-            entity.HasIndex(e => e.UsuarioId, "IX_rembolso_UsuarioId");
-
-            entity.Property(e => e.Currency)
-                .HasMaxLength(5)
-                .IsUnicode(false);
-            entity.Property(e => e.EmailCliente)
-                .HasMaxLength(100)
-                .IsUnicode(false);
-            entity.Property(e => e.EstadoRembolso)
-                .HasMaxLength(100)
-                .IsUnicode(false);
-            entity.Property(e => e.FechaRembolso).HasColumnType("datetime");
-            entity.Property(e => e.MontoRembolsado).HasColumnType("decimal(18, 2)");
-            entity.Property(e => e.MotivoRembolso)
-                .HasMaxLength(255)
-                .IsUnicode(false);
-            entity.Property(e => e.NombreCliente)
-                .HasMaxLength(100)
-                .IsUnicode(false);
-            entity.Property(e => e.NumeroPedido)
-                .HasMaxLength(100)
-                .IsUnicode(false);
-            entity.Property(e => e.RefundIdPayPal)
-                .HasMaxLength(20)
-                .IsUnicode(false);
-            entity.Property(e => e.TipoRembolso)
-                .HasMaxLength(20)
-                .IsUnicode(false);
-
-            entity.HasOne(d => d.Pedido).WithMany(p => p.Rembolso)
-                .HasForeignKey(d => d.PedidoId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_PedidoId");
-
-            entity.HasOne(d => d.Usuario).WithMany(p => p.Rembolso)
-                .HasForeignKey(d => d.UsuarioId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_rembolso");
-        });
-
         modelBuilder.Entity<Roles>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Roles__3214EC077E50CB8D");
@@ -641,7 +628,9 @@ public partial class GestorInventarioContext : DbContext
                 .HasMaxLength(500)
                 .IsUnicode(false);
             entity.Property(e => e.EmailVerificationToken).HasMaxLength(50);
-            entity.Property(e => e.EmailVerificationTokenExpiry).HasColumnType("datetime");
+            entity.Property(e => e.EmailVerificationTokenExpiry)
+                .HasColumnType("datetime")
+                .HasColumnName("EmailVerificationTokenExpiry ");
             entity.Property(e => e.FechaExpiracionContrasenaTemporal).HasColumnType("datetime");
             entity.Property(e => e.FechaNacimiento).HasColumnType("datetime");
             entity.Property(e => e.FechaRegistro).HasColumnType("datetime");

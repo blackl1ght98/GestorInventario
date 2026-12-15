@@ -11,4 +11,5 @@ public class RefundDtoViewmodel
     public int Id { get; set; }
     public string Currency { get; set; }
     public string EstadoPedido { get; set; }
+    public bool RembolsoCompletado { get; set; }
 }

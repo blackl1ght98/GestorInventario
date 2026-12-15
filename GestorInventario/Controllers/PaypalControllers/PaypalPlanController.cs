@@ -82,10 +82,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                     .OrderByDescending(s => s.PaypalPlanId)
                     .Select(p => p.ToPlanProjection());
 
-                var paginationResult = await _paginationService.PaginarAsync(
-                    query: queryable,
-                    paginacion: paginacion
-                );
+              
 
                 var monedas = await _policyExecutor.ExecutePolicyAsync(() =>
                     _unitOfWork.ShopCartRepository.ObtenerMoneda());

@@ -192,14 +192,12 @@ namespace GestorInventario.Application.Services.Refunds
 
             pedido.DetallePedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(request.PedidoId);
 
-            var reembolsoPrevio = pedido.Rembolso?
-                .FirstOrDefault(r => r.ReembolsoCompletado == true);
-
-            if (reembolsoPrevio != null)
+            var rembolsoPrevio = _paypalRepository.ObtenerLogRembolsoAsync(request.PedidoId);
+            if (rembolsoPrevio != null)
             {
                 return OperationResult<RembolsoTotal>.Ok();
             }
-
+          
             var capturas = await _orderRepository.ObtenerCapturasPorPedidoAsync(request.PedidoId);
             var captura = capturas.FirstOrDefault();
             var captureId = captura?.CaptureId;

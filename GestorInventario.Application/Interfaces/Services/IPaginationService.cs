@@ -18,5 +18,14 @@ namespace GestorInventario.Application.Interfaces.Services
             Paginacion paginacion,
             Expression<Func<TOrigen, TDestino>> mapper,
             TExtra extra);
+
+        /// <summary>
+        /// Pagina y mapea una colección ya en memoria (por ejemplo, resultado de una API externa).
+        /// No requiere IQueryable; acepta cualquier colección enumerable.
+        /// </summary>
+        Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(
+            IEnumerable<TOrigen> items,
+            Paginacion paginacion,
+            Expression<Func<TOrigen, TDestino>> mapper);
     }
 }

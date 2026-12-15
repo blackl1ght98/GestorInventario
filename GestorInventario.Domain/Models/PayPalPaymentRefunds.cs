@@ -19,13 +19,13 @@ public partial class PayPalPaymentRefunds
 
     public string Currency { get; set; } = null!;
 
-    public string? NoteToPayer { get; set; }
+    public string NoteToPayer { get; set; } = null!;
 
-    public decimal? TotalRefundedAmount { get; set; }
+    public decimal TotalRefundedAmount { get; set; }
 
-    public decimal? PaypalFee { get; set; }
+    public decimal PaypalFee { get; set; }
 
-    public decimal? NetAmount { get; set; }
+    public decimal NetAmount { get; set; }
 
     public DateTime CreateTime { get; set; }
 

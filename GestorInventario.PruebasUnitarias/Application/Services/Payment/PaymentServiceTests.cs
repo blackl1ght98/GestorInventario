@@ -73,18 +73,29 @@ public class PaymentServiceTests
             Status = "COMPLETED",
             Items = new List<PayPalItemDto>
             {
-                new() { Name = "Producto", Sku = "SKU-1", UnitAmount = 10m, Quantity = 1, Currency = "EUR" }
+                new() { Name = "Producto", Sku = "SKU-1", UnitAmount = 10m, Currency = "EUR" }
+            },
+            Refunds = new List<PayPalRefundDto>
+            {
+                new()
+                {
+                    RefundId = "refund-1",
+                    Status = "COMPLETED",
+                    Amount = 10m,
+                    Currency = "EUR",
+                    InvoiceId = "inv-1"
+                }
             }
         };
-        _paypal.Setup(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()))
-            .ReturnsAsync(OperationResult<Rembolso>.Ok(new Rembolso()));
+        _paypal.Setup(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()))
+            .ReturnsAsync(OperationResult<LogRembolso>.Ok(new LogRembolso()));
         _email.Setup(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()))
             .ReturnsAsync(OperationResult<string>.Ok("Enviado"));
 
         var resultado = await _sut.ProcesarRembolso(detalles, 1, Refund(), 10, "cliente@test.com");
 
         Assert.True(resultado.Success);
-        _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Once);
+        _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Once);
         _email.Verify(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Once);
     }
 
@@ -103,7 +114,7 @@ public class PaymentServiceTests
 
         Assert.False(resultado.Success);
         Assert.Equal("No se puede procesar el rembolso sin productos asociados", resultado.Message);
-        _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<Rembolso>()), Times.Never);
+        _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Never);
         _email.Verify(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Never);
     }
 }

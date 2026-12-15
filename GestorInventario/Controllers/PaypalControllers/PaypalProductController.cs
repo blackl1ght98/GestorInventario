@@ -36,7 +36,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             try
             {
-                // Obtener productos de PayPal 
+                // Obtener productos de PayPal (ya viene en memoria desde la API)
                 var result = await _policyExecutor.ExecutePolicyAsync(() =>
                     _paypalSubscriptionService.GetProductsAsync(paginacion.Pagina, paginacion.CantidadAMostrar));
 
@@ -46,33 +46,16 @@ namespace GestorInventario.Controllers.PaypalControllers
                     TempData["ErrorMessage"] = result.Message ?? "No se pudieron obtener los productos de PayPal.";
                     return RedirectToAction("Index", "Home");
                 }
-                var page = result.Unwrap(); 
+                
+                var page = result.Unwrap();
 
-                var productos = page.Products
-                    .Select(p => p.ToProjection())
-                    .ToList();
+                // Usar el nuevo sobrecarga: recibe la lista ya en memoria y mapea directamente
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    page.Products,
+                    paginacion,
+                    p => p.ToProjection());
 
-
-                // Usar el helper para generar la paginación
-                var paginationResult = _paginationService.PaginarSinTotal(
-                    items: productos,
-                    paginaActual: paginacion.Pagina,
-                    hasNextPage: page.HasNextPage,
-                    cantidadAMostrar: paginacion.CantidadAMostrar,
-                    radio: paginacion.Radio
-                );
-
-                var model = new PayPalProductsIndexViewModel
-                {
-                    Productos = paginationResult.Items,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual,
-                    TienePaginaSiguiente = paginationResult.Paginas.LastOrDefault()?.Habilitada ?? false,
-                    TienePaginaAnterior = paginacion.Pagina > 1
-                };
-
-                return View(model);
+                return View(viewModel);
             }
             catch (Exception ex)
             {

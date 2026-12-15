@@ -1,6 +1,9 @@
-﻿@model PayPalProductsIndexViewModel
+﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Application.DTOS.Paypal
 
-@using GestorInventario.ViewModels.Paypal
+@model PagedResult<ProductoPaypalDto>
+
+
 
 
 
@@ -29,7 +32,7 @@
     </div>
 
     <!-- Mensaje si no hay productos -->
-    @if (!Model.Productos.Any())
+    @if (!Model.Items.Any())
     {
         <div class="alert alert-info text-center py-5 rounded-3 shadow-sm">
             <i class="bi bi-inbox display-1 text-muted mb-3"></i>
@@ -41,7 +44,7 @@
     {
         <!-- Grid de productos -->
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var producto in Model.Productos)
+            @foreach (var producto in Model.Items)
             {
                 <div class="col">
                     <div class="card h-100 border-0 shadow-sm hover-card transition-all">

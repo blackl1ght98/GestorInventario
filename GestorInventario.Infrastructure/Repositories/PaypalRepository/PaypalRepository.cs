@@ -26,6 +26,7 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
                 .Where(s => s.PlanId == planId && s.Status != EstadoSuscripcion.CANCELLED.ToString())
                 .ToListAsync();
         }
+        
         public async Task<PlanDetails> ObtenerPlanPorIdAsync(string planId) =>
             await _context.PlanDetails.FirstOrDefaultAsync(p => p.PaypalPlanId == planId);
 
@@ -35,6 +36,16 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
             return _context.PlanDetails
                            .OrderBy(s => s.PaypalPlanId)
                            .AsQueryable();
+        }
+
+        public IQueryable<LogRembolso> ObtenerRembolsos()
+        {
+            return _context.LogRembolso.OrderBy(l=>l.FechaCreacion).AsQueryable();
+        }
+
+        public async Task<LogRembolso> ObtenerLogRembolsoAsync(int pedidoId)
+        {
+            return await _context.LogRembolso.FirstOrDefaultAsync(x=>x.PedidoId==pedidoId);
         }
         public async Task<List<UserSubscription>> ObtenerSusbcripcionesUsuario(string planId)
         {
@@ -55,7 +66,7 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
                    .Where(x => x.UserId == usuarioId);
             return queryable;
         }
-        public async Task<Rembolso> ObtenRembolsoAsync(string numeroPedido) => await _context.Rembolso.FirstOrDefaultAsync(x => x.NumeroPedido == numeroPedido);
+        public async Task<LogRembolso> ObtenRembolsoAsync(string numeroPedido) => await _context.LogRembolso.FirstOrDefaultAsync(x => x.NumeroPedido == numeroPedido);
         public async Task<SubscriptionDetails> ObtenerSubscriptionIdAsync(string subscriptionId) => await _context.SubscriptionDetails.FirstOrDefaultAsync(s => s.SubscriptionId == subscriptionId);
         public async Task<UserSubscription> ObtenerSubscricionUsuarioAsync(int userId, string subscriptionId) => await _context.UserSubscription.FirstOrDefaultAsync(us => us.UserId == userId && us.SubscriptionId == subscriptionId);
         public async Task<OperationResult<PlanDetails>> AgregarPlanAsync(PlanDetails plan) =>
@@ -64,10 +75,10 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
         public async Task<OperationResult<PlanDetails>> ActualizarPlanAsync(PlanDetails plan) =>
             await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(plan), plan);
 
-        public async Task<OperationResult<Rembolso>> AgregarRembolsoAsync(Rembolso rembolso) =>
+        public async Task<OperationResult<LogRembolso>> AgregarRembolsoAsync(LogRembolso rembolso) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(rembolso), rembolso);
 
-        public async Task<OperationResult<Rembolso>> ActualizarRembolsoAsync(Rembolso rembolso) =>
+        public async Task<OperationResult<LogRembolso>> ActualizarRembolsoAsync(LogRembolso rembolso) =>
             await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(rembolso), rembolso);
 
         public async Task<OperationResult<SubscriptionDetails>> AgregarDetallesSubscripcionAsync(SubscriptionDetails subscripcion) =>

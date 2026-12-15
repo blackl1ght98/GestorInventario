@@ -20,7 +20,7 @@ namespace GestorInventario.Controllers.RembolsoController
     public class RembolsoController : Controller
     {
         private readonly IPolicyExecutor _policyExecutor;
-        private readonly IRefundRepository _refundRepository;
+        private readonly IPaypalRepository _paypalRepository;
         private readonly ILogger<RembolsoController> _logger;
         private readonly IPaginationService _paginationService;
         private readonly IRefundService _refundService;
@@ -30,7 +30,7 @@ namespace GestorInventario.Controllers.RembolsoController
 
         public RembolsoController(
             IPolicyExecutor policyExecutor,
-            IRefundRepository refundRepository,
+            IPaypalRepository paypalRepository,
             ILogger<RembolsoController> logger,
             IPaginationService paginationService,
             IRefundService refundService,
@@ -38,7 +38,7 @@ namespace GestorInventario.Controllers.RembolsoController
            )
         {
             _policyExecutor = policyExecutor;
-            _refundRepository = refundRepository;
+            _paypalRepository = paypalRepository;
             _logger = logger;
             _paginationService = paginationService;
             _refundService = refundService;
@@ -51,7 +51,7 @@ namespace GestorInventario.Controllers.RembolsoController
         {
             try
             {
-                var queryable = await _policyExecutor.ExecutePolicyAsync(() => _refundRepository.ObtenerRembolsos());
+                var queryable =  _policyExecutor.ExecutePolicy(() => _paypalRepository.ObtenerRembolsos());
                 if (!string.IsNullOrEmpty(buscar))
                 {
                     queryable = queryable.Where(s => s.NumeroPedido.Contains(buscar));
@@ -65,13 +65,13 @@ namespace GestorInventario.Controllers.RembolsoController
                 {
                     Currency = r.Currency,
                     EmailCliente = r.EmailCliente,
-                    EstadoPedido = r.Pedido.EstadoPedido,
                     EstadoRembolso = r.EstadoRembolso,
                     FechaRembolso = r.FechaRembolso,
                     Id = r.PedidoId,
                     NumeroPedido = r.NumeroPedido,
                     MotivoRembolso = r.MotivoRembolso,
-                    NombreCliente = r.NombreCliente
+                    NombreCliente = r.NombreCliente,
+                    RembolsoCompletado = r.ReembolsoCompletado
                 }).ToList();
                 var viewModel = new RefundsViewModel
                 {
@@ -89,7 +89,7 @@ namespace GestorInventario.Controllers.RembolsoController
                 return RedirectToAction("Error", "Home");
             }
         }
-
+        /*
         [HttpDelete("{id}")]
         [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> EliminarRembolso(int id)
@@ -106,7 +106,7 @@ namespace GestorInventario.Controllers.RembolsoController
                 return Json(new { success = false, errorMessage = success.Message });
             }
         }
-
+*/
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> RefundSale([FromBody] RefundFullDto request)

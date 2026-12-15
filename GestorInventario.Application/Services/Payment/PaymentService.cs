@@ -366,7 +366,7 @@ namespace GestorInventario.Application.Services.Payment
             }
 
             // Crear el reembolso
-            var rembolso = new Rembolso
+            var rembolso = new LogRembolso
             {
                 UsuarioId = usuarioActual,
                 NumeroPedido = form.NumeroPedido,
@@ -377,6 +377,11 @@ namespace GestorInventario.Application.Services.Payment
                 MotivoRembolso = form.MotivoRembolso,
                 TipoRembolso = TipoRembolso.Total.ToString(),
                 PedidoId = pedidoId,
+                Currency = "EUR",
+                FechaCreacion =  DateTime.UtcNow,
+                ReembolsoCompletado = true,
+                RefundIdPayPal = detalles.Refunds.First().InvoiceId
+                
             };
 
             await _paypalRepository.AgregarRembolsoAsync(rembolso);
