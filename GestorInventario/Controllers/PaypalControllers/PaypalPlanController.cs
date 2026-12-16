@@ -1,5 +1,6 @@
 ﻿
 using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Subcriptions;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Resilience;
@@ -85,7 +86,7 @@ namespace GestorInventario.Controllers.PaypalControllers
               
 
                 var monedas = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _unitOfWork.ShopCartRepository.ObtenerMoneda());
+                    _unitOfWork.CarritoRepository.ObtenerMoneda());
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
@@ -139,7 +140,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         //Metodo que obtiene los datos necesarios antes de crear el product al que se suscribira
         public async Task<IActionResult> CrearProductoYPlan()
         {
-            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.ShopCartRepository.ObtenerMoneda());
+            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.CarritoRepository.ObtenerMoneda());
 
             var model = new PayPalProductPlanViewModel();
             ViewData["Moneda"] = new SelectList(monedas, "Codigo", "Codigo");
@@ -157,7 +158,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             CultureHelper.SetInvariantCulture();
 
-            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.ShopCartRepository.ObtenerMoneda());
+            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.CarritoRepository.ObtenerMoneda());
 
 
             ViewData["Moneda"] = new SelectList(monedas, "Codigo", "Codigo", monedaSeleccionada);

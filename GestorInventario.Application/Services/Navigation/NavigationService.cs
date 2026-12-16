@@ -33,7 +33,7 @@ public class NavigationService : INavigationService
 
         return new List<MenuItemDto>
         {
-            new() { Controller = "Admin", Action = "Index", Text = "Panel de Administración", Title = "Panel de administración" },
+            new() { Controller = "User", Action = "Index", Text = "Panel de Administración", Title = "Panel de administración" },
             new() { Controller = "Role", Action = "ObtenerRoles", Text = "Roles", Title = "Gestionar roles" },
         };
     }
@@ -106,7 +106,7 @@ public class NavigationService : INavigationService
         return new List<MenuItemDto>
         {
             new() { Controller = "Auth", Action = "Logout", Text = "Cerrar sesión" },
-            new() { Controller = "Admin", Action = "Edit", Text = "Actualizar Perfil" },
+            new() { Controller = "User", Action = "Edit", Text = "Actualizar Perfil" },
             new() { Controller = "Auth", Action = "ChangePassword", Text = "Cambiar Contraseña" }
         };
     }

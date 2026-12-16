@@ -1,5 +1,5 @@
 ﻿using GestorInventario.Application.DTOS;
-using GestorInventario.Application.DTOS.Orders;
+using GestorInventario.Application.DTOS.Pedido;
 using GestorInventario.ViewModels.Orders;
 
 namespace GestorInventario.Mappers;
@@ -8,7 +8,7 @@ namespace GestorInventario.Mappers;
     public static class OrderMapper
     {
         // Mapea la orden completa
-        public static OrderDetailsViewmodel ToViewModel(this DetalleOrdenDto dto)
+        public static OrderDetailsViewmodel ToViewModel(this DetallePedidoDto dto)
         {
             if (dto == null) return null;
 
@@ -31,7 +31,7 @@ namespace GestorInventario.Mappers;
         }
 
         // Mapea cada línea del detalle
-        public static DetallePedidoLineaViewModel ToViewModel(this DetallePedidoDto dto)
+        public static DetallePedidoLineaViewModel ToViewModel(this DetalleProductoDto dto)
         {
             if (dto == null) return null;
 

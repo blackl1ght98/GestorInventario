@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Supplier;
+﻿using GestorInventario.Application.DTOS.Proveedor;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Mappers;

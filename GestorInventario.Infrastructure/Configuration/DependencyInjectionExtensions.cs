@@ -17,16 +17,16 @@ using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Services.Authentication;
 using GestorInventario.Application.Services.BackgroundServices;
 using GestorInventario.Application.Services.BarcodeService;
+using GestorInventario.Application.Services.Carrito;
 using GestorInventario.Application.Services.Files;
 using GestorInventario.Application.Services.Navigation;
-using GestorInventario.Application.Services.Orders;
 using GestorInventario.Application.Services.Payment;
 using GestorInventario.Application.Services.PDFService;
+using GestorInventario.Application.Services.Pedido;
 using GestorInventario.Application.Services.Plans;
-using GestorInventario.Application.Services.Products;
+using GestorInventario.Application.Services.Producto;
 using GestorInventario.Application.Services.Provider;
 using GestorInventario.Application.Services.Refunds;
-using GestorInventario.Application.Services.ShopCart;
 using GestorInventario.Application.Services.Subscription;
 using GestorInventario.Application.Services.Syncs;
 using GestorInventario.Application.Services.User;
@@ -50,16 +50,16 @@ using GestorInventario.Infrastructure.Paypal.Refunds;
 using GestorInventario.Infrastructure.Paypal.Subscriptions;
 using GestorInventario.Infrastructure.Renderers;
 using GestorInventario.Infrastructure.Renderers.PDF;
-using GestorInventario.Infrastructure.Repositories.AdminRepository;
+using GestorInventario.Infrastructure.Repositories.CarritoRepository;
 using GestorInventario.Infrastructure.Repositories.NotificacionRepository;
-using GestorInventario.Infrastructure.Repositories.OrderRepository;
 using GestorInventario.Infrastructure.Repositories.PaymentRepository;
 using GestorInventario.Infrastructure.Repositories.PaypalRepository;
+using GestorInventario.Infrastructure.Repositories.PedidoRepository;
 using GestorInventario.Infrastructure.Repositories.ProductRepository;
 using GestorInventario.Infrastructure.Repositories.ProviderRepository;
 
 using GestorInventario.Infrastructure.Repositories.RoleRepository;
-using GestorInventario.Infrastructure.Repositories.ShopCartRepository;
+using GestorInventario.Infrastructure.Repositories.UserRepository;
 using GestorInventario.Infrastructure.Resilience;
 using GestorInventario.Infrastructure.Services;
 using GestorInventario.Shared.Utilities;
@@ -76,9 +76,9 @@ namespace GestorInventario.Infrastructure.Configuration
         public static IServiceCollection AddRepositories(this IServiceCollection services)
         {
             services.AddScoped<IRoleRepository, RoleRepository>();
-            services.AddScoped<IShopCartRepository, ShopCartRepository>();
+            services.AddScoped<ICarritoRepository, CarritoRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
-            services.AddScoped<IOrderRepository, OrderRepository>();
+            services.AddScoped<IPedidoRepository, PedidoRepository>();
             services.AddScoped<IProductRepository, ProductRepository>();
             services.AddScoped<IProviderRepository, ProviderRepository>();
             services.AddScoped<IPaypalRepository, PaypalRepository>();
@@ -114,10 +114,10 @@ namespace GestorInventario.Infrastructure.Configuration
             // Servicios de Gestión (Core Business)
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IPasswordResetService, PasswordResetService>();
-            services.AddScoped<IProductService, ProductService>();
-            services.AddScoped<IOrderService, OrderService>();
+            services.AddScoped<IProductoService, ProductoService>();
+            services.AddScoped<IPedidoService, PedidoService>();
             services.AddScoped<IPaymentService, PaymentService>();
-            services.AddScoped<IShopCartService, ShopCartService>();
+            services.AddScoped<ICarritoService, CarritoService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IRefundService,RefundService>();
             services.AddScoped<IProviderService, ProviderService>();

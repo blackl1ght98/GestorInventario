@@ -7,9 +7,9 @@ namespace GestorInventario.Application.Interfaces.Data
         IUserRepository UserRepository { get; }
         IRoleRepository RoleRepository { get; }
         IPaypalRepository PaypalRepository { get; }
-        IShopCartRepository ShopCartRepository { get; }
+        ICarritoRepository CarritoRepository { get; }
         IProviderRepository ProviderRepository { get; }
-        public IOrderRepository OrderRepository { get;}
+        public IPedidoRepository PedidoRepository { get;}
         public IProductRepository ProductRepository { get; }
        
        

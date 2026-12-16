@@ -11,11 +11,6 @@
     <ProjectReference Include="..\GestorInventario.Shared\GestorInventario.Shared.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="PaginationMethods\" />
-    <Folder Include="Projections\" />
-  </ItemGroup>
-
  
 
 </Project>

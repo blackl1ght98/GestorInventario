@@ -1,4 +1,6 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Orders;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 

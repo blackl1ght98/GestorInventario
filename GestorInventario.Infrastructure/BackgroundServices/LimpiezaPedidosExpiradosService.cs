@@ -34,12 +34,12 @@ public class LimpiezaPedidosExpiradosService : BackgroundService
                     var limiteTiempo = DateTime.UtcNow.AddHours(-24);
                 
                     // Método que busca todos los pedidos en estado Pendiente con más de 24h en todo el sistema
-                    var pedidosExpirados = await unitOfWork.OrderRepository.ObtenerTodosLosPendientesAntiguosAsync(limiteTiempo);
+                    var pedidosExpirados = await unitOfWork.PedidoRepository.ObtenerTodosLosPendientesAntiguosAsync(limiteTiempo);
 
                     foreach (var pedido in pedidosExpirados)
                     {
                         pedido.EstadoPedido = EstadoPedido.Cancelado.ToString();
-                        await unitOfWork.OrderRepository.ActualizarPedidoAsync(pedido);
+                        await unitOfWork.PedidoRepository.ActualizarPedidoAsync(pedido);
 
                         foreach (var detalle in pedido.DetallePedido)
                         {

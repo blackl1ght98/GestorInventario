@@ -1,5 +1,7 @@
 using GestorInventario.Application.DTOS.Email;
 using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Orders;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
@@ -19,7 +21,7 @@ public class PaymentServiceTests
 {
     private readonly Mock<IUnitOfWork> _uow = new();
     private readonly Mock<IUserRepository> _users = new();
-    private readonly Mock<IOrderRepository> _orders = new();
+    private readonly Mock<IPedidoRepository> _orders = new();
     private readonly Mock<IPaypalRepository> _paypal = new();
     private readonly Mock<IPaypalOrderService> _paypalOrder = new();
     private readonly Mock<IEmailService> _email = new();
@@ -31,7 +33,7 @@ public class PaymentServiceTests
     public PaymentServiceTests()
     {
         _uow.SetupGet(u => u.UserRepository).Returns(_users.Object);
-        _uow.SetupGet(u => u.OrderRepository).Returns(_orders.Object);
+        _uow.SetupGet(u => u.PedidoRepository).Returns(_orders.Object);
         _uow.SetupGet(u => u.PaypalRepository).Returns(_paypal.Object);
 
         _sut = new PaymentService(

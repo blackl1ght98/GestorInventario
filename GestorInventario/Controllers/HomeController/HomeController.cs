@@ -1,6 +1,4 @@
-﻿
-using GestorInventario.Application.DTOS.Orders;
-using GestorInventario.Application.Interfaces.Repositories;
+﻿using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.ViewModels;
 using GestorInventario.ViewModels.Dashboard;
 using Microsoft.AspNetCore.Authorization;
@@ -12,12 +10,12 @@ namespace GestorInventario.Controllers.HomeController
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
-        private readonly IOrderRepository _orderRepository;
+        private readonly IPedidoRepository _pedidoRepository;
 
-        public HomeController(ILogger<HomeController> logger, IOrderRepository orderRepository)
+        public HomeController(ILogger<HomeController> logger, IPedidoRepository pedidoRepository)
         {
             _logger = logger;
-            _orderRepository = orderRepository;
+            _pedidoRepository = pedidoRepository;
         }
 
         public IActionResult Index()
@@ -32,7 +30,7 @@ namespace GestorInventario.Controllers.HomeController
         [Authorize]
         public async Task<IActionResult> DashBoard()
         {
-            var resumen = await _orderRepository.ObtenerResumenDashboardAsync();
+            var resumen = await _pedidoRepository.ObtenerResumenDashboardAsync();
 
             var vm = new DashboardViewModel
             {

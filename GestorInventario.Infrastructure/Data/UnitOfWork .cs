@@ -10,21 +10,21 @@ namespace GestorInventario.Infrastructure.Data
         public IUserRepository UserRepository { get; private set; }
         public IRoleRepository RoleRepository { get; private set; }
         public IPaypalRepository PaypalRepository { get; private set; }
-        public IShopCartRepository ShopCartRepository { get; private set; }
-        public IOrderRepository OrderRepository { get; private set; }
+        public ICarritoRepository CarritoRepository { get; private set; }
+        public IPedidoRepository PedidoRepository { get; private set; }
         public IProductRepository ProductRepository { get; private set; }
         public IProviderRepository ProviderRepository { get; private set; }
         private bool _disposed = false;
 
         public UnitOfWork(GestorInventarioContext context, IUserRepository user, IRoleRepository role, IPaypalRepository paypal,
-        IShopCartRepository shopCart, IOrderRepository orderRepository, IProductRepository productRepository, IProviderRepository providerRepository)
+        ICarritoRepository carrito, IPedidoRepository pedidoRepository, IProductRepository productRepository, IProviderRepository providerRepository)
         {
             _context = context;
             UserRepository = user;
             RoleRepository = role;
             PaypalRepository = paypal;
-            ShopCartRepository = shopCart;
-            OrderRepository = orderRepository;
+            CarritoRepository = carrito;
+            PedidoRepository = pedidoRepository;
             ProductRepository = productRepository;
             ProviderRepository = providerRepository;
         }

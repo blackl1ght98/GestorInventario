@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Subcriptions;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Services

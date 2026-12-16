@@ -1,5 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Orders;
-using GestorInventario.Application.Interfaces.Repositories;
+﻿using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
@@ -21,29 +20,29 @@ namespace GestorInventario.Controllers.PedidosControllers
     public class PedidosController : Controller
     {
         private readonly ILogger<PedidosController> _logger;
-        private readonly IOrderRepository _orderRepository;
+        private readonly IPedidoRepository _pedidoRepository;
         private readonly IPolicyExecutor _policyExecutor;
         private readonly IPaginationService _paginationService;
         private readonly ICurrentUserAccessor _currentUserAccessor;
-        private readonly IOrderService _orderService;
+        private readonly IPedidoService _pedidoService;
         private readonly INotificationService _notificationService;
 
         public PedidosController(
             ILogger<PedidosController> logger,
             IPaginationService pagination,
             ICurrentUserAccessor currentUser,
-            IOrderRepository orderRepository,
+            IPedidoRepository pedidoRepository,
             IPolicyExecutor policyExecutor,
-            IOrderService orderService,
+            IPedidoService pedidoService,
             INotificationService notificationService
         )
         {
             _logger = logger;
-            _orderRepository = orderRepository;
+            _pedidoRepository = pedidoRepository;
             _policyExecutor = policyExecutor;
             _paginationService = pagination;
             _currentUserAccessor = currentUser;
-            _orderService = orderService;
+            _pedidoService = pedidoService;
             _notificationService=notificationService;
         }
 
@@ -58,11 +57,11 @@ namespace GestorInventario.Controllers.PedidosControllers
                 IQueryable<Pedidos> pedidos;
                 if (User.IsAdministrador())
                 {
-                    pedidos = _policyExecutor.ExecutePolicy(() => _orderRepository.ObtenerPedidos());
+                    pedidos = _policyExecutor.ExecutePolicy(() => _pedidoRepository.ObtenerPedidos());
                 }
                 else
                 {
-                    pedidos = _policyExecutor.ExecutePolicy(() => _orderRepository.ObtenerPedidoUsuario(usuarioId));
+                    pedidos = _policyExecutor.ExecutePolicy(() => _pedidoRepository.ObtenerPedidoUsuario(usuarioId));
                 }
 
                 ViewData["Buscar"] = buscar;
@@ -115,7 +114,7 @@ namespace GestorInventario.Controllers.PedidosControllers
         {
             try
             {
-                var pedido = await _orderService.GetOrderDetailsAsync(id);
+                var pedido = await _pedidoService.GetOrderDetailsAsync(id);
                 if (pedido.Success)
                 {
                     var result = pedido.Unwrap();
@@ -144,7 +143,7 @@ namespace GestorInventario.Controllers.PedidosControllers
         [Authorize]
         public async Task<IActionResult> CancelarPedido([FromQuery] int pedidoId)
         {
-            var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(pedidoId);
+            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
             if (pedido == null) return NotFound();
 
             // Solo se puede cancelar si no está enviado ni entregado
@@ -156,7 +155,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                 return BadRequest(new {success=false,errorMessage = "No se puede cancelar un pedido que esta en el carrito"});
             }
             pedido.EstadoPedido = EstadoPedido.Cancelado.ToString();
-            await _orderRepository.ActualizarPedidoAsync(pedido);
+            await _pedidoRepository.ActualizarPedidoAsync(pedido);
 
             return Ok(new { success = true, message = "Pedido cancelado correctamente" });
         }
@@ -166,7 +165,7 @@ namespace GestorInventario.Controllers.PedidosControllers
         [Authorize]
         public async Task<IActionResult> ConfirmarEntrega(int pedidoId)
         {
-            var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(pedidoId);
+            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
             if (pedido == null) return NotFound();
 
             if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
@@ -178,7 +177,7 @@ namespace GestorInventario.Controllers.PedidosControllers
             if (pedido.EstadoPedido != EstadoPedido.Enviado.ToString())
                 return BadRequest("El pedido no está enviado");
             pedido.EstadoPedido = EstadoPedido.Entregado.ToString();
-            await _orderRepository.ActualizarPedidoAsync(pedido);
+            await _pedidoRepository.ActualizarPedidoAsync(pedido);
 
             return Ok();
         }

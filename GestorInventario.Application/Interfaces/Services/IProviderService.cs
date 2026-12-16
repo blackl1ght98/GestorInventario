@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Supplier;
+﻿using GestorInventario.Application.DTOS.Proveedor;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Services;

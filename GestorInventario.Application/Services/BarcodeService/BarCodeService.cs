@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Barcode;
+﻿using GestorInventario.Application.DTOS.Producto;
 using GestorInventario.Application.Interfaces.Renderer.Barcode;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;

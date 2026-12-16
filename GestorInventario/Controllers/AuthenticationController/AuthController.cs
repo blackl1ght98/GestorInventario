@@ -20,7 +20,7 @@ namespace GestorInventario.Controllers.AuthenticationController
         private readonly ITokenService _tokenService;
         private readonly ILogger<AuthController> _logger;
         private readonly IPolicyExecutor _policyExecutor;
-        private readonly IShopCartService _carritoService;
+        private readonly ICarritoService _carritoService;
         private readonly ICurrentUserAccessor _current;
         private readonly IAuthService _authService;
         private readonly ILoginService _loginService;
@@ -31,7 +31,7 @@ namespace GestorInventario.Controllers.AuthenticationController
             ICurrentUserAccessor currentUser,
             ILogger<AuthController> logger,
             IPolicyExecutor policyExecutor,
-            IShopCartService carritoService,
+            ICarritoService carritoService,
             IAuthService authService,
             ILoginService loginService,
             IJwtTokenSettings jwtTokenSettings,
@@ -221,7 +221,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 if (!userEmail.Success)
                 {
                     _logger.LogWarning("No se pudo enviar el correo de restablecimiento: {Reason}", userEmail.Message);
-                    return RedirectToAction("Index", "Admin");
+                    return RedirectToAction("Index", "User");
                 }
 
                 return View( userEmail.Data);
@@ -316,7 +316,7 @@ namespace GestorInventario.Controllers.AuthenticationController
             {
                 if (User.IsAdministrador())
                 {
-                    return RedirectToAction("Index", "Admin");
+                    return RedirectToAction("Index", "User");
                 }
                 else
                 {
@@ -330,31 +330,6 @@ namespace GestorInventario.Controllers.AuthenticationController
             }
         }
 
-        /// <summary>
-        /// Reenvía el enlace de confirmación de registro a un correo sin confirmar.
-        /// Endpoint anónimo con antiforgery y rate limit por IP+email en el servicio.
-        /// </summary>
-        [AllowAnonymous]
-        [HttpPost("reenviar-confirmacion")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ReenviarConfirmacion(ResendConfirmationDto modelo)
-        {
-            if (!ModelState.IsValid)
-            {
-                TempData["ErrorMessage"] = "Datos inválidos.";
-                return RedirectToAction(nameof(Login));
-            }
-
-            var resultado = await _authService.ReenviarConfirmacionAsync(modelo.Email);
-
-            if (!resultado.Success)
-            {
-                TempData["ErrorMessage"] = resultado.Message;
-                return RedirectToAction(nameof(Login));
-            }
-
-            TempData["SuccessMessage"] = resultado.Message;
-            return RedirectToAction(nameof(Login));
-        }
+       
     }
 }

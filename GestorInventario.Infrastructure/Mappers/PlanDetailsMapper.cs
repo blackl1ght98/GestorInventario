@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Subcriptions;
 using GestorInventario.Infrastructure.ExternalServices.Response;
 
 namespace GestorInventario.Infrastructure.Mappers;

@@ -1,4 +1,5 @@
-﻿using GestorInventario.Application.DTOS.Rembolso;
+﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
 
 namespace GestorInventario.Infrastructure.Notifications.Email.EmailViewmodel
 {
@@ -10,6 +11,6 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailViewmodel
         public DateTime? FechaRembolso { get; set; }
         public decimal? CantidadADevolver { get; set; }
         public required string MotivoRembolso { get; set; }
-        public required List<PaypalPaymentItemDto> Productos { get; set; }
+        public required List<RefundItemsDto> Productos { get; set; }
     }
 }

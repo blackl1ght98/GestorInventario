@@ -1,5 +1,6 @@
 using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Rembolso;
+using GestorInventario.Application.DTOS.Paypal.Orders;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
@@ -15,7 +16,7 @@ namespace GestorInventario.PruebasUnitarias.Application.Services.Refunds;
 
 public class RefundServiceTests
 {
-    private readonly Mock<IOrderRepository> _mockOrder = new();
+    private readonly Mock<IPedidoRepository> _mockOrder = new();
     private readonly Mock<ICurrentUserAccessor> _mockCurrentUser = new();
     private readonly Mock<IPaypalRepository> _mockPaypalRepository = new();
     private readonly Mock<IPaymentService> _mockPaymentService = new();

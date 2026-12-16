@@ -1,5 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Products;
-
+﻿using GestorInventario.Application.DTOS.Producto;
 using GestorInventario.Domain.Models;
 
 namespace GestorInventario.Application.Mappers;

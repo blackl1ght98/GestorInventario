@@ -1,5 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Rembolso;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Services

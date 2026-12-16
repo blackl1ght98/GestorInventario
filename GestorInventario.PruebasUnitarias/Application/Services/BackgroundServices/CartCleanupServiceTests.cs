@@ -11,9 +11,9 @@ namespace GestorInventario.PruebasUnitarias.Application.Services.BackgroundServi
 
 public class CartCleanupServiceTests
 {
-    private readonly Mock<IShopCartRepository> _mockCarrito = new();
+    private readonly Mock<ICarritoRepository> _mockCarrito = new();
   
-    private readonly Mock<IOrderService> _mockOrderService = new();
+    private readonly Mock<IPedidoService> _mockOrderService = new();
     private readonly Mock<ILogger<CartCleanupService>> _mockLogger = new();
     private readonly CartCleanupService _sut;
 
@@ -101,7 +101,7 @@ public class CartCleanupServiceTests
             .ReturnsAsync(new List<Pedidos> { carrito });
         _mockOrderService
             .Setup(o => o.EliminarPedido(70))
-            .ReturnsAsync(OperationResult<string>.Fail("No se puede eliminar un order con historial"));
+            .ReturnsAsync(OperationResult<string>.Fail("No se puede eliminar un pedido con historial"));
 
         var resultado = await _sut.CleanupAbandonedCartsAsync(CancellationToken.None);
 

@@ -2,7 +2,7 @@ using GestorInventario.Application.DTOS.Carrito;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
-using GestorInventario.Application.Services.ShopCart;
+using GestorInventario.Application.Services.Carrito;
 using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
@@ -13,17 +13,17 @@ namespace GestorInventario.PruebasUnitarias.Application.Services.ShopCart;
 
 public class ShopCartTest
 {
-    private readonly Mock<IShopCartRepository> _mockCarrito = new();
+    private readonly Mock<ICarritoRepository> _mockCarrito = new();
     private readonly Mock<ICurrentUserAccessor> _mockUserAccessor = new();
-    private readonly Mock<ILogger<ShopCartService>> _mockLogger = new();
-    private readonly Mock<IOrderService> _mockOrder = new();
-    private readonly Mock<IOrderRepository> _mockPedido = new();
+    private readonly Mock<ILogger<CarritoService>> _mockLogger = new();
+    private readonly Mock<IPedidoService> _mockOrder = new();
+    private readonly Mock<IPedidoRepository> _mockPedido = new();
     private readonly Mock<IProductRepository> _mockProducto = new();
-    private readonly ShopCartService _sut;
+    private readonly CarritoService _sut;
 
     public ShopCartTest()
     {
-        _sut = new ShopCartService(
+        _sut = new CarritoService(
             _mockCarrito.Object,
             _mockOrder.Object,
             _mockProducto.Object,

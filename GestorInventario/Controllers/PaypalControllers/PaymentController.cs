@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Orders;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
@@ -16,20 +17,20 @@ namespace GestorInventario.Controllers.PaypalControllers
         private readonly ILogger<PaymentController> _logger;
         private readonly IPaypalOrderService _paypalOrderService;
         private readonly IPolicyExecutor _policyExecutor;
-        private readonly IOrderService _pedidoService;
+        private readonly IPedidoService _pedidoService;
         private readonly IPaymentService _paymentService;
         private readonly IPaypalRepository _paypalRepository;
         private readonly INotificationService _notificationService;
-        private readonly IOrderRepository _orderRepository;
+        private readonly IPedidoRepository _pedidoRepository;
         public PaymentController(
             ILogger<PaymentController> logger,
             IPolicyExecutor policyExecutor,
             IPaypalOrderService paypalOrderService,
-            IOrderService pedidoService,
+            IPedidoService pedidoService,
             IPaymentService paymentService,
             IPaypalRepository paypalRepository,
             INotificationService notificationService,
-            IOrderRepository orderRepository)
+            IPedidoRepository pedidoRepository)
         {
             _logger = logger;
             _policyExecutor = policyExecutor;
@@ -38,7 +39,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             _paymentService = paymentService;
             _paypalRepository = paypalRepository;
             _notificationService = notificationService;
-            _orderRepository = orderRepository;
+            _pedidoRepository = pedidoRepository;
         }
 
         public async Task<IActionResult> Success(string token)
@@ -151,7 +152,7 @@ namespace GestorInventario.Controllers.PaypalControllers
 
             if (pedidoId <= 0)
             {
-                var pedidoResuelto = await _orderRepository.ObtenerPedidoIdPorPaymentIdAsync(paymentId);
+                var pedidoResuelto = await _pedidoRepository.ObtenerPedidoIdPorPaymentIdAsync(paymentId);
                 if (pedidoResuelto is null or <= 0)
                 {
                     _logger.LogWarning("Sincronización omitida: no se resolvió el pedido de {PaymentId}", paymentId);

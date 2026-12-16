@@ -1,5 +1,6 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Rembolso;
+﻿
+using GestorInventario.Application.DTOS.Paypal.Refunds;
+
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
@@ -17,7 +18,7 @@ namespace GestorInventario.Application.Services.Refunds
 {
     public class RefundService : IRefundService
     {
-        private readonly IOrderRepository _orderRepository;
+        private readonly IPedidoRepository _pedidoRepository;
         private readonly ICurrentUserAccessor _currentUserAccesor;
         private readonly IPaypalRepository _paypalRepository;
         private readonly IPaypalOrderService _paypalOrderService;
@@ -27,12 +28,12 @@ namespace GestorInventario.Application.Services.Refunds
         private readonly IUserRepository _userRepository;
         private readonly IProductRepository _productRepository;
 
-        public RefundService(IOrderRepository orderRepository, ICurrentUserAccessor currentUserAccesor,
+        public RefundService(IPedidoRepository pedidoRepository, ICurrentUserAccessor currentUserAccesor,
             IPaypalRepository paypalRepository, IPaymentService paymentService, IUserRepository userRepository,
             IProductRepository productRepository, IPaypalOrderService paypalOrderService,
             IPaypalRefundService paypalRefundService, ILogger<RefundService> logger)
         {
-            _orderRepository = orderRepository;
+            _pedidoRepository = pedidoRepository;
             _currentUserAccesor = currentUserAccesor;
             _paypalRepository = paypalRepository;
             _paypalOrderService = paypalOrderService;
@@ -49,10 +50,10 @@ namespace GestorInventario.Application.Services.Refunds
         public async Task<OperationResult<(int pedidoId, int detalleId, decimal precioProducto, string motivo)>>
             RealizarRembolsoParcial(RefundPartialDto request)
         {
-            var detallePedido = await _orderRepository.ObtenerDetalleParaReembolsoAsync(request.DetalleId);
+            var detallePedido = await _pedidoRepository.ObtenerDetalleParaReembolsoAsync(request.DetalleId);
             if (detallePedido == null)
                 return OperationResult<(int, int, decimal, string)>.Fail("No se encontró el detalle del pedido.");
-            var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(detallePedido.PedidoId);
+            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(detallePedido.PedidoId);
             if (pedido == null)
             {
                 return OperationResult<(int, int, decimal, string)>.Fail("No se encontró el pedido.");
@@ -93,7 +94,7 @@ namespace GestorInventario.Application.Services.Refunds
                     montoReembolso: finalRefund.MontoReembolso,
                     montoSolicitado: montoSolicitadoConIva,
                     currency: pedidoCompleto.Currency,
-                    nota: $"Reembolso parcial order #{pedidoCompleto.Id} - {request.Motivo}")
+                    nota: $"Reembolso parcial pedido #{pedidoCompleto.Id} - {request.Motivo}")
                 .BindAsync(async reembolso =>
                 {
                     var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
@@ -121,17 +122,17 @@ namespace GestorInventario.Application.Services.Refunds
 
                     // B. Marcar el detalle específico como reembolsado
                     detallePedido.Rembolsado = true;
-                    await _orderRepository.ActualizarDetallePedidoAsync(detallePedido);
+                    await _pedidoRepository.ActualizarDetallePedidoAsync(detallePedido);
 
                     // C. Evaluar si todos los detalles están reembolsados para actualizar el estado global del pedido.
 
-                    var detallesDelPedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoCompleto.Id);
+                    var detallesDelPedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(pedidoCompleto.Id);
                     bool todosReembolsados = detallesDelPedido.All(d => d.Rembolsado);
                     pedidoCompleto.EstadoPedido = todosReembolsados
                         ? EstadoPedido.Rembolsado.ToString()
                         : EstadoPedido.RembolsoParcial.ToString();
 
-                    await _orderRepository.ActualizarPedidoAsync(pedidoCompleto);
+                    await _pedidoRepository.ActualizarPedidoAsync(pedidoCompleto);
 
                     return OperationResult<(int, int, decimal, string)>.Ok(
                         (pedidoCompleto.Id, detallePedido.Id, detallePedido.Producto.Precio, request.Motivo),
@@ -184,13 +185,13 @@ namespace GestorInventario.Application.Services.Refunds
 
         public async Task<OperationResult<RembolsoTotal>> EjecutarReembolsoTotalAsync(RefundFullDto request)
         {
-            var pedido = await _orderRepository
+            var pedido = await _pedidoRepository
                 .ObtenerPedidoPorIdAsync(request.PedidoId);
 
             if (pedido == null)
                 return OperationResult<RembolsoTotal>.Fail();
 
-            pedido.DetallePedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(request.PedidoId);
+            pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(request.PedidoId);
 
             var rembolsoPrevio = _paypalRepository.ObtenerLogRembolsoAsync(request.PedidoId);
             if (rembolsoPrevio != null)
@@ -198,7 +199,7 @@ namespace GestorInventario.Application.Services.Refunds
                 return OperationResult<RembolsoTotal>.Ok();
             }
           
-            var capturas = await _orderRepository.ObtenerCapturasPorPedidoAsync(request.PedidoId);
+            var capturas = await _pedidoRepository.ObtenerCapturasPorPedidoAsync(request.PedidoId);
             var captura = capturas.FirstOrDefault();
             var captureId = captura?.CaptureId;
             if (string.IsNullOrEmpty(captureId))
@@ -270,17 +271,17 @@ namespace GestorInventario.Application.Services.Refunds
         // ============================================
         // REEMBOLSO TOTAL
         // ============================================
-        // Marca TODAS las líneas del order como reembolsadas y registra el importe
-        // que PayPal devolvió realmente en esta operación (no el total del order).
+        // Marca TODAS las líneas del pedido como reembolsadas y registra el importe
+        // que PayPal devolvió realmente en esta operación (no el total del pedido).
         private async Task<OperationResult<string>> ProcesarRembolsoTotalAsync(
             int pedidoId, string refundId, decimal montoReembolsado)
         {
-            var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(pedidoId);
+            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
 
             if (pedido == null)
                 return OperationResult<string>.Fail();
 
-            pedido.DetallePedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
+            pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
 
             pedido.EstadoPedido = EstadoPedido.Rembolsado.ToString();
 
@@ -292,7 +293,7 @@ namespace GestorInventario.Application.Services.Refunds
                 }
             }
 
-            await _orderRepository.ActualizarPedidoAsync(pedido);
+            await _pedidoRepository.ActualizarPedidoAsync(pedido);
 
             var usuarioActual = _currentUserAccesor.GetCurrentUserId();
             var rembolsoExistente = await _paypalRepository.ObtenRembolsoAsync(pedido.NumeroPedido);
@@ -337,7 +338,7 @@ namespace GestorInventario.Application.Services.Refunds
 
         public async Task<OperationResult<string>> RefundFormAsync(RefundDto form)
         {
-            var obtenerNumeroPedido = await _orderRepository.ObtenerNumeroPedido(form.NumeroPedido);
+            var obtenerNumeroPedido = await _pedidoRepository.ObtenerNumeroPedido(form.NumeroPedido);
 
             if (obtenerNumeroPedido == null)
             {
@@ -355,7 +356,7 @@ namespace GestorInventario.Application.Services.Refunds
                 _logger.LogWarning("Reembolso sin email del usuario {UserId}", usuarioActual);
             }
 
-            var pedido = await _orderRepository.ObtenerNumeroPedido(form.NumeroPedido);
+            var pedido = await _pedidoRepository.ObtenerNumeroPedido(form.NumeroPedido);
 
             if (pedido == null)
             {

@@ -292,66 +292,6 @@ namespace GestorInventario.Application.Services.Authentication
         }
 
 
-        private const int MaxReenvíosPorEmail = 3;
-        private static readonly TimeSpan VentanaReenvío = TimeSpan.FromMinutes(10);
-        private static readonly int MaxReenvíosTotales = 5;
-
-        public async Task<OperationResult<string>> ReenviarConfirmacionAsync(string email)
-        {
-            if (string.IsNullOrWhiteSpace(email) || !new EmailAddressAttribute().IsValid(email))
-                return OperationResult<string>.Fail("El correo proporcionado no es válido.");
-
-            // Rate limit por IP + email: evita que un atacante sature un buzón ajeno.
-            var clientIp = _currentUserAccesor.GetClientIpAddress();
-            var rateKey = $"ResendConfirm_{clientIp}_{email}";
-            var rateStr = await _cache.GetStringAsync(rateKey);
-            var rateCount = !string.IsNullOrEmpty(rateStr) && int.TryParse(rateStr, out var parsed)
-                ? parsed
-                : 0;
-
-            if (rateCount >= MaxReenvíosPorEmail)
-                return OperationResult<string>.Fail(
-                    "Demasiadas solicitudes de reenvío. Inténtelo de nuevo más tarde.");
-
-            var user = await _userRepository.ObtenerEmail(email);
-
-            // No revelamos si el email existe ni si ya está confirmado.
-            if (user == null || user.ConfirmacionEmail)
-                return OperationResult<string>.Fail(
-                    "Si el correo está registrado y sin confirmar, recibirás un nuevo enlace.");
-
-            // Si el enlace actual aún no ha expirado, no reenviamos: esperamos a que caduque.
-            if (user.EmailVerificationTokenExpiry.HasValue &&
-                user.EmailVerificationTokenExpiry.Value > DateTime.UtcNow)
-            {
-                return OperationResult<string>.Fail(
-                    "Ya tienes un enlace de confirmación activo. Revisa tu bandeja de entrada o espera a que expire.");
-            }
-
-            // Límite total de reenvíos por usuario para evitar abuso.
-            var totalKey = $"ResendConfirm_Total_{user.Id}";
-            var totalStr = await _cache.GetStringAsync(totalKey);
-            var totalCount = !string.IsNullOrEmpty(totalStr) && int.TryParse(totalStr, out var parsedTotal)
-                ? parsedTotal
-                : 0;
-
-            if (totalCount >= MaxReenvíosTotales)
-                return OperationResult<string>.Fail(
-                    "Has superado el número máximo de reenvíos. Contacta con el administrador.");
-
-            // Enviamos nuevo enlace (EmailService genera el token y establece la expiración a 24h).
-            var resultado = await _emailService.SendEmailAsyncRegister(
-                new EmailDto { ToEmail = email }, user.Id);
-
-            if (!resultado.Success)
-                return OperationResult<string>.Fail("No se pudo enviar el correo de confirmación.");
-
-            // Actualizamos contadores de rate limit y reenvíos totales.
-            await _cache.SetStringAsync(rateKey, (rateCount + 1).ToString(), VentanaReenvío);
-            await _cache.SetStringAsync(totalKey, (totalCount + 1).ToString(), TimeSpan.FromDays(30));
-
-            return OperationResult<string>.Ok(
-                "Se ha enviado un nuevo enlace de confirmación a tu correo.");
-        }
+       
     }
 }

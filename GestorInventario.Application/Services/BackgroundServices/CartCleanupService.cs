@@ -7,17 +7,17 @@ namespace GestorInventario.Application.Services.BackgroundServices;
 
 public class CartCleanupService : ICartCleanupService
 {
-    private readonly IShopCartRepository _shopCartRepository;
+    private readonly ICarritoRepository _carritoRepository;
     private readonly ILogger<CartCleanupService> _logger;
-    private readonly IOrderService _orderService;
+    private readonly IPedidoService _pedidoService;
 
     public CartCleanupService(
-        IShopCartRepository shopCartRepository,
-        IOrderService orderService,
+        ICarritoRepository carritoRepository,
+        IPedidoService pedidoService,
         ILogger<CartCleanupService> logger)
     {
-        _shopCartRepository = shopCartRepository;
-        _orderService = orderService;
+        _carritoRepository = carritoRepository;
+        _pedidoService = pedidoService;
         _logger = logger;
     }
 
@@ -25,7 +25,7 @@ public class CartCleanupService : ICartCleanupService
     {
         //  Buscar carritos activos con más de 24 horas de antigüedad
         var cutoff = DateTime.UtcNow.AddDays(-1);
-        var abandonedCarts = await _shopCartRepository.ObtenerCarritosAbandonadosAsync(cutoff);
+        var abandonedCarts = await _carritoRepository.ObtenerCarritosAbandonadosAsync(cutoff);
 
         int totalRecuperados = 0;
 
@@ -34,13 +34,13 @@ public class CartCleanupService : ICartCleanupService
             ct.ThrowIfCancellationRequested();
             try
             {
-                var resultado = await _orderService.EliminarPedido(carrito.Id);
+                var resultado = await _pedidoService.EliminarPedido(carrito.Id);
                 if (resultado.Success)
                     totalRecuperados++;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error limpiando el shopCart {CartId}", carrito.Id);
+                _logger.LogError(ex, "Error limpiando el carrito {CartId}", carrito.Id);
             }
         }
 

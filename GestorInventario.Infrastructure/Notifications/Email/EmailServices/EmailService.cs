@@ -1,6 +1,6 @@
 ﻿using System.Security.Cryptography;
 using GestorInventario.Application.DTOS.Email;
-using GestorInventario.Application.DTOS.Products;
+using GestorInventario.Application.DTOS.Producto;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
@@ -267,7 +267,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                     EsReembolsoTotal = correo.EsReembolsoTotal
                 };
                 var enviado = await _baseemail.BuildEmail(correo.EmailCliente,
-                    $"Tu reembolso para el order #{correo.NumeroPedido} ha sido aprobado", EmailView.RefundApproved,
+                    $"Tu reembolso para el pedido #{correo.NumeroPedido} ha sido aprobado", EmailView.RefundApproved,
                     viewmodel);
                 if (!enviado)
                 {

@@ -3,6 +3,7 @@ using GestorInventario.Domain.Models;
 using System.Globalization;
 
 using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Subcriptions;
 
 namespace GestorInventario.Application.Mappers
 {

@@ -1,4 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.Paypal;
+﻿using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+
+namespace GestorInventario.Application.DTOS.Paypal;
 
 public class PlanViewModel
 {

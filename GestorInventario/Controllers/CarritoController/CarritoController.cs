@@ -15,23 +15,23 @@ namespace GestorInventario.Controllers.CarritoController
 {
     public class CarritoController : Controller
     {       
-        private readonly IShopCartRepository _shopCartRepository;              
+        private readonly ICarritoRepository _carritoRepository;              
         private readonly ILogger<CarritoController> _logger;        
         private readonly IPolicyExecutor _policyExecutor;       
         private readonly ICurrentUserAccessor _currentUserAccessor;
         private readonly IPaginationService _paginationService;
         private readonly IPaymentService _paymentService;
-        private readonly IShopCartService _carritoService;
+        private readonly ICarritoService _carritoService;
         public CarritoController(
-         IShopCartRepository carritorepository,  
+         ICarritoRepository carritorepository,  
          ICurrentUserAccessor currentUser, 
-         IShopCartService carritoService,
+         ICarritoService carritoService,
          ILogger<CarritoController> logger,  
          IPolicyExecutor policyExecutor,  
          IPaginationService pagination, 
          IPaymentService paymentService)
         {          
-            _shopCartRepository = carritorepository;       
+            _carritoRepository = carritorepository;       
             _logger = logger;              
             _policyExecutor= policyExecutor;           
             _paginationService = pagination;
@@ -49,7 +49,7 @@ namespace GestorInventario.Controllers.CarritoController
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
                 int carritoId;
                 var carrito = await _policyExecutor.ExecutePolicyAsync(
-                    () => _shopCartRepository.ObtenerCarritoUsuario(usuarioId)
+                    () => _carritoRepository.ObtenerCarritoUsuario(usuarioId)
                 );
 
 
@@ -73,7 +73,7 @@ namespace GestorInventario.Controllers.CarritoController
                 }
 
                 var itemsDelCarrito = _policyExecutor.ExecutePolicy(
-                    () => _shopCartRepository.ObtenerItemsConDetalles(carritoId)
+                    () => _carritoRepository.ObtenerItemsConDetalles(carritoId)
                 );
                 var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
                     _paginationService.PaginarAsync(itemsDelCarrito, paginacion)
@@ -81,7 +81,7 @@ namespace GestorInventario.Controllers.CarritoController
                 var subtotal = paginationResult.Items.Sum(item => item.Producto.Precio * (item.Cantidad));
                 var impuestos = subtotal * 0.21m;        
                 var resultadoMonedas = await _policyExecutor.ExecutePolicyAsync(
-                    () => _shopCartRepository.ObtenerMoneda()
+                    () => _carritoRepository.ObtenerMoneda()
                 );
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     itemsDelCarrito,
@@ -110,7 +110,7 @@ namespace GestorInventario.Controllers.CarritoController
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al obtener los productos del shopCart");
+                _logger.LogError(ex, "Error al obtener los productos del carrito");
                 return RedirectToAction("Error", "Home");
             }
         }
@@ -237,7 +237,7 @@ namespace GestorInventario.Controllers.CarritoController
             catch (Exception ex)
             {
              
-                _logger.LogError(ex, "Error al agregar el product al shopCart");
+                _logger.LogError(ex, "Error al agregar el product al carrito");
                 return RedirectToAction("Error", "Home");
             }
         }

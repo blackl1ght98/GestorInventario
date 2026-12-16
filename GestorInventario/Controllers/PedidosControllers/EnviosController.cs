@@ -1,4 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Pedido;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.enums.Pedido;
@@ -10,13 +11,13 @@ namespace GestorInventario.Controllers.PedidosControllers
 {
     public class EnviosController : Controller
     {
-        private readonly IOrderRepository _orderRepository;
+        private readonly IPedidoRepository _pedidoRepository;
         private readonly IPaypalOrderTrackingService _paypalOrderService;
         private readonly ILogger<EnviosController> _logger;     
-        private readonly IOrderService _pedidoService;
-        public EnviosController(IOrderRepository orderRepository, IPaypalOrderTrackingService paypalOrderService,  ILogger<EnviosController> logger, IOrderService pedido)
+        private readonly IPedidoService _pedidoService;
+        public EnviosController(IPedidoRepository pedidoRepository, IPaypalOrderTrackingService paypalOrderService,  ILogger<EnviosController> logger, IPedidoService pedido)
         {
-            _orderRepository = orderRepository;
+            _pedidoRepository = pedidoRepository;
             _paypalOrderService = paypalOrderService;
             _logger = logger;
             _pedidoService = pedido;
@@ -29,8 +30,8 @@ namespace GestorInventario.Controllers.PedidosControllers
             try
             {
                 
-                // 1. Leer order de TU base de datos (con detalles y captures)
-                var pedido = await _orderRepository.ObtenerPedidoConCapturasAsync(envio.PedidoId);
+                // 1. Leer pedido de TU base de datos (con detalles y captures)
+                var pedido = await _pedidoRepository.ObtenerPedidoConCapturasAsync(envio.PedidoId);
                 if (pedido == null)
                 {
                     _logger.LogWarning("Tracking rechazado: pedido {PedidoId} inexistente", envio.PedidoId);
@@ -39,14 +40,14 @@ namespace GestorInventario.Controllers.PedidosControllers
                 if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
                 {
                  
-                    return BadRequest(new {success=false, message= "El order ha sido cancelado no se puede establecer informacion de envio." });
+                    return BadRequest(new {success=false, message= "El pedido ha sido cancelado no se puede establecer informacion de envio." });
                 }
                 var capture = pedido.PayPalPaymentCaptures?.FirstOrDefault();
                 if (capture == null)
                 {
                     _logger.LogWarning("Tracking rechazado: pedido {PedidoId} sin captura de PayPal", envio.PedidoId);
                  
-                    return BadRequest(new {success=true, message= "El order no tiene pago asociado en PayPal" });
+                    return BadRequest(new {success=true, message= "El pedido no tiene pago asociado en PayPal" });
                 }
 
                 // 2. Transformar la VERDAD de la BD al formato de PayPal

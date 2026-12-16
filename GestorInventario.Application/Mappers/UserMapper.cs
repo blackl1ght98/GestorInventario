@@ -1,5 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Auth;
-using GestorInventario.Application.DTOS.User;
+using GestorInventario.Application.DTOS.Usuario;
 using GestorInventario.Domain.Models;
 
 namespace GestorInventario.Application.Mappers;

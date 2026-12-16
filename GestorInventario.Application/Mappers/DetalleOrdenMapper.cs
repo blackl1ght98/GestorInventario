@@ -1,4 +1,4 @@
-using GestorInventario.Application.DTOS.Orders;
+using GestorInventario.Application.DTOS.Pedido;
 using GestorInventario.Domain.Common;
 using GestorInventario.Domain.Models;
 
@@ -10,7 +10,7 @@ namespace GestorInventario.Application.Mappers;
 /// </summary>
 public static class DetalleOrdenMapper
 {
-    public static DetalleOrdenDto ToDto(
+    public static DetallePedidoDto ToDto(
         Pedidos pedido,
         IEnumerable<DetallePedido> detalles,
         string? paymentId,
@@ -21,7 +21,7 @@ public static class DetalleOrdenMapper
         var (totalSinIva, totalIva, granTotal) = CalculadoraFiscal.CalcularTotales(
             detalles.Select(d => (d.Producto?.Precio ?? 0, d.Cantidad)));
 
-        return new DetalleOrdenDto
+        return new DetallePedidoDto
         {
             FechaPedido = pedido.FechaPedido,
             NombreCliente = pedidoUsuario?.NombreCompleto ?? "Cliente no registrado",
@@ -37,13 +37,13 @@ public static class DetalleOrdenMapper
         };
     }
 
-    private static DetallePedidoDto ToDetallePedidoDto(DetallePedido d)
+    private static DetalleProductoDto ToDetallePedidoDto(DetallePedido d)
     {
         var precioUnitario = d.Producto?.Precio ?? 0;
         var (subtotalSinIva, iva, totalConIva) =
             CalculadoraFiscal.CalcularCosteProducto(precioUnitario, d.Cantidad);
 
-        return new DetallePedidoDto
+        return new DetalleProductoDto
         {
             DetalleId = d.Id,
             NombreProducto = d.Producto?.NombreProducto ?? "Producto sin nombre",

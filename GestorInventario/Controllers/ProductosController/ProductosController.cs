@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Security.Claims;
-using GestorInventario.Application.DTOS.Products;
+using GestorInventario.Application.DTOS.Producto;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
@@ -21,7 +21,7 @@ namespace GestorInventario.Controllers.ProductosController
         private readonly IPolicyExecutor _policyExecutor;
         private readonly IPaginationService _paginationService;
         private readonly ICurrentUserAccessor _current;
-        private readonly IProductService _productoService;
+        private readonly IProductoService _productoService;
 
         public ProductosController(
             IPolicyExecutor policyExecutor,
@@ -29,7 +29,7 @@ namespace GestorInventario.Controllers.ProductosController
             ICurrentUserAccessor currentUserAccessor,
             ILogger<ProductosController> logger,
             IProductRepository productRepository,
-            IProductService productoService)
+            IProductoService productoService)
         {
             _logger = logger;
             _productRepository = productRepository;

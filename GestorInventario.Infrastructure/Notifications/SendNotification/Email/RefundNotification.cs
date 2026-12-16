@@ -1,5 +1,6 @@
 ﻿using GestorInventario.Application.DTOS.Email;
-using GestorInventario.Application.DTOS.Rembolso;
+using GestorInventario.Application.DTOS.Paypal;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.SendNotification.Email;
@@ -13,16 +14,16 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
     {
        
         private readonly ILogger<RefundNotification> _logger;
-        private readonly IOrderRepository _orderRepository;  
+        private readonly IPedidoRepository _pedidoRepository;  
         private readonly IEmailService _emailService;
         private readonly IUserRepository _userRepository;
         private readonly IProductRepository _productRepository;
-        public RefundNotification( ILogger<RefundNotification> logger, IOrderRepository order,  
+        public RefundNotification( ILogger<RefundNotification> logger, IPedidoRepository pedido,  
             IEmailService email, IUserRepository userRepository, IProductRepository productRepository)
         {
         
             _logger = logger;
-            _orderRepository = order;             
+            _pedidoRepository = pedido;             
             _emailService = email;
             _userRepository = userRepository;
             _productRepository = productRepository;
@@ -36,15 +37,15 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
         {
             try
             {
-                var pedido = await _orderRepository.ObtenerPedidoPorIdAsync(pedidoId);
+                var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
 
                 if (pedido == null)
                 {
-                    _logger.LogWarning("No se encontró el order con ID {PedidoId}", pedidoId);
+                    _logger.LogWarning("No se encontró el pedido con ID {PedidoId}", pedidoId);
                     return OperationResult<string>.Fail("Pedido no encontrado");
                 }
 
-                pedido.DetallePedido = await _orderRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
+                pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
                 var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
 
                 var usuarioPedido = pedidoUsuario.Email ?? "Email no disponible";
@@ -65,7 +66,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
                     var precioUnitario = producto?.Precio ?? 0;
                     var (subtotalSinIva, iva, totalConIva) = CalculadoraFiscal.CalcularCosteProducto(precioUnitario, d.Cantidad);
 
-                    return new PaypalPaymentItemDto
+                    return new RefundItemsDto
                     {
                         ItemName = producto?.NombreProducto ?? "N/A",
                         ItemQuantity = d.Cantidad,
@@ -97,7 +98,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al enviar notificación de reembolso para el order ID {PedidoId}", pedidoId);
+                _logger.LogError(ex, "Error al enviar notificación de reembolso para el pedido ID {PedidoId}", pedidoId);
                 return OperationResult<string>.Fail("Error al enviar el correo");
             }
         }

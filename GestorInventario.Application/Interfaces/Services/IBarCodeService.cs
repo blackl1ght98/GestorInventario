@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Barcode;
+﻿using GestorInventario.Application.DTOS.Producto;
 using GestorInventario.Domain.enums.Productos;
 using GestorInventario.Shared.Utilities;
 

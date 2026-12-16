@@ -1,10 +1,11 @@
 ﻿using GestorInventario.Application.DTOS.Carrito;
 using GestorInventario.Application.DTOS.Checkout;
 using GestorInventario.Application.DTOS.Email;
-using GestorInventario.Application.DTOS.Orders;
 using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Rembolso;
-using GestorInventario.Application.DTOS.User;
+using GestorInventario.Application.DTOS.Paypal.Orders;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
+using GestorInventario.Application.DTOS.Pedido;
+using GestorInventario.Application.DTOS.Usuario;
 using GestorInventario.Application.Factories;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.EmailServices;
@@ -101,7 +102,7 @@ namespace GestorInventario.Application.Services.Payment
 
         public async Task<OperationResult<string>> ReintentarPago(int pedidoId)
         {
-            var pedido = await _unitOfWork.OrderRepository.ObtenerPedidoPorIdAsync(pedidoId);
+            var pedido = await _unitOfWork.PedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
             if (pedido == null)
                 return OperationResult<string>.Fail();
 
@@ -111,7 +112,7 @@ namespace GestorInventario.Application.Services.Payment
             if (pedido.EstadoPedido != EstadoPedido.Pendiente.ToString())
                 return OperationResult<string>.Fail("El pedido no está pendiente de pago.");
 
-            var itemsPedido = await _unitOfWork.OrderRepository.ObtenerDetallesPedidoAsync(pedidoId);
+            var itemsPedido = await _unitOfWork.PedidoRepository.ObtenerDetallesPedidoAsync(pedidoId);
             if (!itemsPedido.Any())
                 return OperationResult<string>.Fail("El pedido no tiene productos.");
 
@@ -173,14 +174,14 @@ namespace GestorInventario.Application.Services.Payment
 
         private async Task<OperationResult<CarritoConItemsDto>> ValidarCarritoYObtenerItems(int userId)
         {
-            var carrito = await _unitOfWork.ShopCartRepository.ObtenerCarritoUsuario(userId);
+            var carrito = await _unitOfWork.CarritoRepository.ObtenerCarritoUsuario(userId);
 
             if (carrito == null)
             {
                 return OperationResult<CarritoConItemsDto>.Fail("No se encontró un carrito para el usuario.");
             }
 
-            var itemsDelCarrito = await _unitOfWork.ShopCartRepository.ObtenerItemsDelCarritoUsuario(carrito.Id);
+            var itemsDelCarrito = await _unitOfWork.CarritoRepository.ObtenerItemsDelCarritoUsuario(carrito.Id);
             if (!itemsDelCarrito.Any())
             {
                 return OperationResult<CarritoConItemsDto>.Fail("El carrito está vacío.");
@@ -210,7 +211,7 @@ namespace GestorInventario.Application.Services.Payment
 
 
             var pedido = PedidosFactory.CrearPedidoDesdeCarrito(carrito.Id, carrito);
-            var convertido = await _unitOfWork.OrderRepository.ConvertirCarritoEnPedidoAsync(pedido);
+            var convertido = await _unitOfWork.PedidoRepository.ConvertirCarritoEnPedidoAsync(pedido);
 
             if (!convertido)
             {
@@ -326,12 +327,12 @@ namespace GestorInventario.Application.Services.Payment
 
         private async Task EliminarCarritosVaciosUsuario(int userId)
         {
-            var carritosActivos = await _unitOfWork.ShopCartRepository.ObtenerCarritosActivosAsync(userId);
+            var carritosActivos = await _unitOfWork.CarritoRepository.ObtenerCarritosActivosAsync(userId);
             foreach (var carritoActivo in carritosActivos)
             {
                 if (!carritoActivo.DetallePedido.Any())
                 {
-                    await _unitOfWork.OrderRepository.EliminarCarritoAsync(carritoActivo);
+                    await _unitOfWork.PedidoRepository.EliminarCarritoAsync(carritoActivo);
                     _logger.LogInformation($"Carrito vacío eliminado para el usuario {userId}, ID: {carritoActivo.Id}");
                 }
             }
@@ -388,7 +389,7 @@ namespace GestorInventario.Application.Services.Payment
 
             var mapeo = paypalItems.Select(d =>
             {
-                return new PaypalPaymentItemDto
+                return new RefundItemsDto
                 {
                     ItemName = d.ItemName,
                     ItemQuantity = d.ItemQuantity,

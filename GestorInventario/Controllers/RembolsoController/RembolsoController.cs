@@ -1,5 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Rembolso;
+using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.BackgroundServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
@@ -113,7 +113,7 @@ namespace GestorInventario.Controllers.RembolsoController
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error inesperado en refund order {PedidoId}", request.PedidoId);
+                _logger.LogError(ex, "Error inesperado en refund pedido {PedidoId}", request.PedidoId);
                 return StatusCode(500, new { success = false, message = "Error procesando reembolso" });
             }
         }
@@ -151,12 +151,12 @@ namespace GestorInventario.Controllers.RembolsoController
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning(ex, "Validación fallida en reembolso parcial order {PedidoId}", request.DetalleId);
+                _logger.LogWarning(ex, "Validación fallida en reembolso parcial pedido {PedidoId}", request.DetalleId);
                 return Json(new { success = false, message = ex.Message });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error inesperado en reembolso parcial order {PedidoId}", request.DetalleId);
+                _logger.LogError(ex, "Error inesperado en reembolso parcial pedido {PedidoId}", request.DetalleId);
                 return Json(new
                 {
                     success = false, message = "No se pudo realizar el reembolso. Intenta de nuevo o contacta soporte."
@@ -189,7 +189,7 @@ namespace GestorInventario.Controllers.RembolsoController
                 var refund = await _refundService.RefundFormAsync(dto);
                 if (refund.Success && User.IsAdministrador() )
                 {
-                    return RedirectToAction("Index", "Admin");
+                    return RedirectToAction("Index", "User");
                 }
                 return RedirectToAction("Index", "Pedido");
             }

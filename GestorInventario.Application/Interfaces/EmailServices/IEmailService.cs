@@ -1,5 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Email;
-using GestorInventario.Application.DTOS.Products;
+using GestorInventario.Application.DTOS.Producto;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.EmailServices
