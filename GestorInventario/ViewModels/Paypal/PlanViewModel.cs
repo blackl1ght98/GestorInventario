@@ -1,6 +1,6 @@
 ﻿namespace GestorInventario.Application.DTOS.Paypal;
 
-public class PlanDtoViewModel
+public class PlanViewModel
 {
     public string Name { get; set; }
     public string Description { get; set; }

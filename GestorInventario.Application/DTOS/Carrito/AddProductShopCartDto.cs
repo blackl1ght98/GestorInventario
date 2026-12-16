@@ -1,4 +1,4 @@
-﻿namespace GestorInventario.Application.DTOS.ShopCart;
+﻿namespace GestorInventario.Application.DTOS.Carrito;
 
 public class AddProductShopCartDto
 {

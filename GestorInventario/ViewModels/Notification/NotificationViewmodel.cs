@@ -1,8 +1,8 @@
 ﻿using GestorInventario.Domain.enums.Notification;
 
-namespace GestorInventario.Application.DTOS.Notification;
+namespace GestorInventario.ViewModels.Notification;
 
-public class NotificationDtoViewmodel
+public class NotificationViewmodel
 {
     public string Tipo { get; set; } = string.Empty;
     public bool Leida { get; set; }

@@ -1,7 +1,7 @@
-﻿@using GestorInventario.ViewModels.Products
-
-@using Microsoft.AspNetCore.Mvc.Rendering
-@model ProductsIndexViewModel
+﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Context
+@using GestorInventario.ViewModels.Products
+@model PagedResult<ProductoViewmodel,ProductContext>
 @{
     ViewData["Title"] = "Catálogo de Productos - GestorInventario";
     ViewData["MetaDescription"] = "Explora nuestro catálogo completo de productos. Gestiona inventario, realiza pedidos y administra productos con nuestro sistema integral.";
@@ -74,7 +74,7 @@
 
     <!-- Catálogo de productos -->
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
-        @foreach (var producto in Model.Productos)
+        @foreach (var producto in Model.Items)
         {
             <partial name="_ProductoCardPartial" model="producto"/>
         }
@@ -83,7 +83,7 @@
         paginas = Model.Paginas,
         buscar = Model.Buscar,
         action = "Index",
-        parametrosAdicionales = new { ordenarPorPrecio = Model.OrdenarPorPrecio, idProveedor =Model.IdProveedor }
+        parametrosAdicionales = new { ordenarPorPrecio = Model.Contexto.OrdenarPorPrecio, idProveedor =Model.Contexto.IdProveedor }
     })
     
 </div>

@@ -1,6 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.Carrito;
+﻿namespace GestorInventario.ViewModels.Carrito;
 
-public class CarritoCardViewmodelDto
+public class CarritoViewmodel
 {
     public string Imagen { get; set; }
     public string NombreProducto { get; set; }

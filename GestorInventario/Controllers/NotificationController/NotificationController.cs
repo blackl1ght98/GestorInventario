@@ -1,14 +1,12 @@
-﻿using GestorInventario.Application.DTOS.Notification;
-using GestorInventario.Application.Interfaces.Repositories;
+﻿using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
-using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
-
+using GestorInventario.ViewModels.Notification;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
+
 
 namespace GestorInventario.Controllers.NotificationController
 {
@@ -45,7 +43,7 @@ namespace GestorInventario.Controllers.NotificationController
             }
         }
 
-        private async Task<PagedResult<NotificationDtoViewmodel>> ObtenerViewmodelAsync(Paginacion paginacion)
+        private async Task<PagedResult<NotificationViewmodel>> ObtenerViewmodelAsync(Paginacion paginacion)
         {
             int usuarioId = _currentUserAccessor.GetCurrentUserId();
             var queryable = _policyExecutor.ExecutePolicy(() =>
@@ -54,7 +52,7 @@ namespace GestorInventario.Controllers.NotificationController
             return await _paginationService.PaginarYMapearAsync(
                 queryable,
                 paginacion,
-                n => new NotificationDtoViewmodel
+                n => new NotificationViewmodel
                 {
                     Id = n.Id,
                     Leida = n.Leida,

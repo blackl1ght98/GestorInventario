@@ -1,5 +1,4 @@
 ﻿using GestorInventario.Application.DTOS.Carrito;
-using GestorInventario.Application.DTOS.ShopCart;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
@@ -7,6 +6,7 @@ using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Context;
 using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
+using GestorInventario.ViewModels.Carrito;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -86,7 +86,7 @@ namespace GestorInventario.Controllers.CarritoController
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     itemsDelCarrito,
                     paginacion,
-                    d => new CarritoCardViewmodelDto
+                    d => new CarritoViewmodel
                     {
                         IdDetallePedido = d.Id,
                         Cantidad = d.Cantidad,

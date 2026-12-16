@@ -1,6 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.Supplier;
+﻿namespace GestorInventario.ViewModels.Supplier;
 
-public class ProveedorCardViewmodelDto
+public class ProveedorViewmodel
 {
     public string NombreProveedor { get; set; }
     public string Contacto { get; set; }

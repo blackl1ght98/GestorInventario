@@ -1,12 +1,10 @@
 ﻿using GestorInventario.Application.DTOS.Gestion_Roles;
 using GestorInventario.Application.DTOS.Role;
-using GestorInventario.Application.DTOS.User;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
-using GestorInventario.Domain.Models;
-using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
+using GestorInventario.ViewModels.Rol;
 using GestorInventario.ViewModels.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,7 +39,7 @@ namespace GestorInventario.Controllers.AdminControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
-                    r => new RoleCardViewModel
+                    r => new RolViewModel
                     {
                         Nombre = r.Nombre,
                         NumeroUsuarios = r.Usuarios.Count(),
@@ -83,7 +81,7 @@ namespace GestorInventario.Controllers.AdminControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     usuariosQueryable,
                     paginacion,
-                    r => new RoleUserDtoViewmodel
+                    r => new RolUserViewmodel
                     {
                         NombreRol = r.IdRolNavigation.Nombre,
                         Email = r.Email,

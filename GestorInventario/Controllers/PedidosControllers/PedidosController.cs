@@ -3,12 +3,12 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Context;
 using GestorInventario.Domain.enums.Notification;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
 using GestorInventario.Extensions;
 using GestorInventario.Mappers;
-using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Orders;
 using Microsoft.AspNetCore.Authorization;
@@ -79,37 +79,28 @@ namespace GestorInventario.Controllers.PedidosControllers
                 {
                     pedidos = pedidos.Where(s => s.FechaPedido >= fechaInicio.Value && s.FechaPedido <= fechaFin.Value);
                 }
-
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationService.PaginarAsync(pedidos, paginacion)
-                );
                 var carrier = GetCarrierFromEnum();
-                var pedidosDto = paginationResult.Items.Select(p => new PedidoDtoViewModel
-                {
-                    Id = p.Id,
-                    NumeroPedido = p.NumeroPedido,
-                    EstadoPedido = p.EstadoPedido,
-                    FechaPedido = p.FechaPedido,
-                    NombreCompleto = p.IdUsuarioNavigation?.NombreCompleto,
-                    TrackingNumber = p.TrackingNumber,
-                    Transportista = p.Transportista,
-                    DetallePedidos = p.DetallePedido.ToList(),
-                    PalPaymentCaptures = p.PayPalPaymentCaptures.ToList(),
-                    EsCarrito = p.EsCarrito,
-                    Currency = p.Currency,
-                    Carrier = carrier
-                }).ToList();
-                var viewModel = new OrderViewModel
-                {
-                    Pedidos = pedidosDto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginacion.Pagina,
-                    Carrier = carrier,
-                    Buscar = buscar
-                };
-
-
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    pedidos,
+                    paginacion,
+                    p => new PedidoViewModel
+                    {
+                        Id = p.Id,
+                        NumeroPedido = p.NumeroPedido,
+                        EstadoPedido = p.EstadoPedido,
+                        FechaPedido = p.FechaPedido,
+                        NombreCompleto = p.IdUsuarioNavigation.NombreCompleto,
+                        TrackingNumber = p.TrackingNumber,
+                        Transportista = p.Transportista,
+                        DetallePedidos = p.DetallePedido.ToList(),
+                        PalPaymentCaptures = p.PayPalPaymentCaptures.ToList(),
+                        EsCarrito = p.EsCarrito,
+                        Currency = p.Currency,
+                    },
+                    new CarrierContext
+                    {
+                         Carrier = carrier,
+                    });
                 return View(viewModel);
             }
             catch (Exception ex)

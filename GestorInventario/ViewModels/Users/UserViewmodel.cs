@@ -1,6 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.User;
+﻿namespace GestorInventario.ViewModels.Users;
 
-public class UserDtoViewmodel
+public class UserViewmodel
 {
     public int Id { get; set; }
     public bool BajaUsuario { get; set; }

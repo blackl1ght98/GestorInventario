@@ -52,29 +52,18 @@ namespace GestorInventario.Controllers.ProveedorController
                 {
                     proveedores = proveedores.Where(s => s.NombreProveedor.Contains(buscar));
                 }
-
-             
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationService.PaginarAsync(proveedores, paginacion)
-                );
-                var dto = paginationResult.Items.Select(p => new ProveedorCardViewmodelDto
-                {
-                    Id =  p.Id,
-                    NombreProveedor = p.NombreProveedor,
-                    Contacto = p.Contacto,
-                    Direccion = p.Direccion,
-                    NombreUsuario = p.IdUsuarioNavigation.NombreCompleto
-
-                }).ToList();
-                var viewModel = new SupplierIndexViewModel
-                {
-                    Proveedores = dto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginacion.Pagina,
-                    Buscar = buscar,                 
-                   
-                };              
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    proveedores,
+                    paginacion,
+                    p => new ProveedorViewmodel
+                    {
+                        Id =  p.Id,
+                        NombreProveedor = p.NombreProveedor,
+                        Contacto = p.Contacto,
+                        Direccion = p.Direccion,
+                        NombreUsuario = p.IdUsuarioNavigation.NombreCompleto,
+                    });
+                           
                 return View(viewModel);
             }
             catch (Exception ex)
@@ -175,9 +164,8 @@ namespace GestorInventario.Controllers.ProveedorController
             }
         }
 
-        //Metodo que elimina el proveedor
+       
         [HttpPost, ActionName("DeleteConfirmed")]
-  
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int Id)
         {

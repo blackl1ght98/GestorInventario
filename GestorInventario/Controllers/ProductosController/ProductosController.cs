@@ -1,5 +1,4 @@
 ﻿using GestorInventario.Extensions;
-using GestorInventario.Shared.Utilities;
 using GestorInventario.ViewModels.Products;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +9,7 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Context;
 using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.Controllers.ProductosController
@@ -65,45 +65,34 @@ namespace GestorInventario.Controllers.ProductosController
                         _ => productos
                     };
                 }
-
                 if (idProveedor.HasValue)
                 {
                     productos = productos.Where(p => p.IdProveedor == idProveedor.Value);
                 }
-
-                // Aplicar paginación
-                // 🔹 Usamos el helper directamente
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationService.PaginarAsync(productos, paginacion)
-                );
-
                 // Obtener proveedores
                 var proveedores =
                     await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedores());
-
-                var dto = paginationResult.Items.Select(p => new ProductoCardViewmodelDto
-                {
-                    Cantidad = p.Cantidad,
-                    Descripcion = p.Descripcion,
-                    Id = p.Id,
-                    NombreProducto = p.NombreProducto,
-                    Imagen = p.Imagen,
-                    NombreProveedor = p.IdProveedorNavigation.NombreProveedor,
-                    Precio = p.Precio
-
-                }).ToList();
-                // Crear el ViewModel
-                var viewModel = new ProductsIndexViewModel
-                {
-                    Productos = dto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginacion.Pagina,
-                    Buscar = buscar,
-                    OrdenarPorPrecio = ordenarPorPrecio,
-                    IdProveedor = idProveedor,
-                    Proveedores = new SelectList(proveedores, "Id", "NombreProveedor")
-                };
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    productos,
+                    paginacion,
+                    p => new ProductoViewmodel
+                    {
+                        Cantidad = p.Cantidad,
+                        Descripcion = p.Descripcion,
+                        Id = p.Id,
+                        NombreProducto = p.NombreProducto,
+                        Imagen = p.Imagen,
+                        NombreProveedor = p.IdProveedorNavigation.NombreProveedor,
+                        Precio = p.Precio
+                    },
+                    new ProductContext
+                    {
+                        OrdenarPorPrecio = ordenarPorPrecio,
+                        IdProveedor = idProveedor,
+                        Proveedores = new SelectList(proveedores, "Id", "NombreProveedor")
+                    }
+                    );
+               
                 ViewData["Proveedores"] = new SelectList(proveedores, "Id", "NombreProveedor");
 
                 return View(viewModel);

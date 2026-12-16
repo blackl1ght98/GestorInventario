@@ -1,11 +1,11 @@
-﻿using GestorInventario.Application.DTOS;
+﻿
 using GestorInventario.Application.DTOS.User;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Extensions;
-using GestorInventario.Shared.Utilities;
+
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -55,7 +55,7 @@ namespace GestorInventario.Controllers.AdminControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
-                    u => new UserDtoViewmodel
+                    u => new UserViewmodel
                     {
                         BajaUsuario = u.BajaUsuario,
                         Email = u.Email,

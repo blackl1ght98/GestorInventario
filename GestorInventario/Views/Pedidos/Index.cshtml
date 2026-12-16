@@ -1,5 +1,7 @@
-﻿@using GestorInventario.ViewModels.Orders
-@model OrderViewModel
+﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Application.DTOS.Orders
+@using GestorInventario.Context
+@model PagedResult<GestorInventario.ViewModels.Orders.PedidoViewModel,CarrierContext> 
 @{
     ViewData["Title"] = "Gestión de Pedidos";
 }
@@ -56,7 +58,7 @@
 
     <!-- Lista de Pedidos -->
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        @foreach (var pedido in Model.Pedidos)
+        @foreach (var pedido in Model.Items)
         {
            <partial name="_PedidoCardPartial" model="pedido"/>
         }
@@ -69,7 +71,7 @@
     })
 </div>
 
-<partial name="_ModalPartial" model="Model.Carrier"/>
+<partial name="_ModalPartial" model="Model.Contexto.Carrier"/>
 @section Scripts {
     <script src="~/js/agregar-info-envio.js" asp-append-version="true"></script>
     <script src="~/js/rembolso.js" asp-append-version="true"></script>

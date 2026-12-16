@@ -1,6 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.Paypal;
+﻿namespace GestorInventario.ViewModels.Paypal;
 
-public class SubcritionDtoViewModel
+public class SubcritionViewModel
 {
     public string SubscriptionId { get; set; }
     public string Status { get; set; }

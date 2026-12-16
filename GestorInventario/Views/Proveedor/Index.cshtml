@@ -1,6 +1,6 @@
-﻿@using GestorInventario.ViewModels.Supplier
-
-@model SupplierIndexViewModel
+﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.ViewModels.Supplier
+@model PagedResult<ProveedorViewmodel>
 @{
     ViewData["Title"] = "Gestión de Proveedores";
 }
@@ -42,7 +42,7 @@
     </div>
 
     <!-- Lista de Proveedores -->
-    @if (!Model.Proveedores.Any())
+    @if (!Model.Items.Any())
     {
         <div class="text-center py-5">
             <i class="bi bi-building display-1 text-muted mb-3"></i>
@@ -56,7 +56,7 @@
     else
     {
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var proveedor in Model.Proveedores)
+            @foreach (var proveedor in Model.Items)
             {
                 <partial name="_ProveedorCardPartial" model="proveedor"/>
             }

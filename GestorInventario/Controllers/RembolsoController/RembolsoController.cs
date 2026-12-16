@@ -7,7 +7,7 @@ using GestorInventario.Application.Interfaces.SendNotification.Email;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.Common;
 using GestorInventario.Extensions;
-using GestorInventario.Shared.Utilities;
+
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Paypal;
 using GestorInventario.ViewModels.Refunds;
@@ -56,31 +56,26 @@ namespace GestorInventario.Controllers.RembolsoController
                 {
                     queryable = queryable.Where(s => s.NumeroPedido.Contains(buscar));
                 }
-
-                // 🔹 Usamos el helper directamente
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationService.PaginarAsync(queryable, paginacion)
-                );
-                var rembolsoDto = paginationResult.Items.Select(r => new RefundDtoViewmodel
-                {
-                    Currency = r.Currency,
-                    EmailCliente = r.EmailCliente,
-                    EstadoRembolso = r.EstadoRembolso,
-                    FechaRembolso = r.FechaRembolso,
-                    Id = r.PedidoId,
-                    NumeroPedido = r.NumeroPedido,
-                    MotivoRembolso = r.MotivoRembolso,
-                    NombreCliente = r.NombreCliente,
-                    RembolsoCompletado = r.ReembolsoCompletado
-                }).ToList();
-                var viewModel = new RefundsViewModel
-                {
-                    Rembolsos = rembolsoDto,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginacion.Pagina,
-                    Buscar = buscar
-                };
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    queryable,
+                    paginacion,
+                    r => new RefundViewmodel
+                    {
+                        Currency = r.Currency,
+                        EmailCliente = r.EmailCliente,
+                        EstadoRembolso = r.EstadoRembolso,
+                        FechaRembolso = r.FechaRembolso,
+                        Id = r.PedidoId,
+                        NumeroPedido = r.NumeroPedido,
+                        MotivoRembolso = r.MotivoRembolso,
+                        NombreCliente = r.NombreCliente,
+                        RembolsoCompletado = r.ReembolsoCompletado,
+                        MontoRembolsado = r.MontoRembolsado,
+                        RefundIdPaypal = r.RefundIdPayPal,
+                        TipoRembolso = r.TipoRembolso,
+                        UsuarioQueRegistro = r.UsuarioId
+                    });
+             
                 return View(viewModel);
             }
             catch (Exception ex)
@@ -89,24 +84,7 @@ namespace GestorInventario.Controllers.RembolsoController
                 return RedirectToAction("Error", "Home");
             }
         }
-        /*
-        [HttpDelete("{id}")]
-        [Authorize(Policy = "EsAdministrador")]
-        public async Task<IActionResult> EliminarRembolso(int id)
-        {
-            var success = await _policyExecutor.ExecutePolicyAsync(() => _refundRepository.EliminarRembolso(id));
-
-            if (success.Success)
-            {
-                return Json(new { success = true });
-            }
-            else
-            {
-                TempData["ErrorMessage"] = success.Message;
-                return Json(new { success = false, errorMessage = success.Message });
-            }
-        }
-*/
+       
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> RefundSale([FromBody] RefundFullDto request)

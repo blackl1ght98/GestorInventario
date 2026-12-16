@@ -1,14 +1,14 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
 
-namespace GestorInventario.Application.Projections;
+namespace GestorInventario.Projections;
 
 public static class PaypalProductExtensions
 { 
-    public static ProductoPaypalDto ToProjection(this ProductSummaryDto product)
+    public static ProductPaypalViewmodel ToProjection(this ProductSummaryDto product)
     {
         if (product == null) return null;
 
-        return new ProductoPaypalDto
+        return new ProductPaypalViewmodel
         {
             Id = product.Id,
             Nombre = product.Name,

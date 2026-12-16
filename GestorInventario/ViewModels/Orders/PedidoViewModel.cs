@@ -1,9 +1,9 @@
 ﻿using GestorInventario.Domain.Models;
 using EstadoPedidoEnum = GestorInventario.Domain.enums.Pedido.EstadoPedido;
 
-namespace GestorInventario.Application.DTOS.Orders;
+namespace GestorInventario.ViewModels.Orders;
 
-public class PedidoDtoViewModel
+public class PedidoViewModel
 {
     public int Id { get; set; }
     public string NumeroPedido { get; set; } = string.Empty;
@@ -16,7 +16,7 @@ public class PedidoDtoViewModel
     public List<PayPalPaymentCaptures> PalPaymentCaptures { get; set; } = new();
     public bool EsCarrito { get; set; }
     public string Currency { get; set; } = string.Empty;
-    public required List<string> Carrier { get; set; } 
+ 
 
     //PROPIEDADES CALCULADAS
     public bool EstadoNoCancelable => 

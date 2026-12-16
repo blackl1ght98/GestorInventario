@@ -1,6 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.Role;
+﻿namespace GestorInventario.ViewModels.Rol;
 
-public class RoleCardViewModel
+public class RolViewModel
 {
     public string Nombre { get; set; }
     public int NumeroUsuarios { get; set; }

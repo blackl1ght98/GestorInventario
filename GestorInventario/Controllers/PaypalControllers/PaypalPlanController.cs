@@ -89,7 +89,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
-                    p => new PlanDtoViewModel
+                    p => new PlanViewModel
                     {
                         Id = p.Id,
                         Billing_cycles = p.Billing_cycles,

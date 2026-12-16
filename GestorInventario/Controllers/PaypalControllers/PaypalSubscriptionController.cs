@@ -275,7 +275,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
-                    s => new SubcritionDtoViewModel
+                    s => new SubcritionViewModel
                     {
                         Status = s.Status,
                         PlanId = s.PlanId,
@@ -322,7 +322,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
-                    s => new SubcritionDtoViewModel
+                    s => new SubcritionViewModel
                     {
                         Status = s.Subscription.Status,
                         PlanId = s.Subscription.PlanId,

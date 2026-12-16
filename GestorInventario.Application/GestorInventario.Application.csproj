@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Folder Include="PaginationMethods\" />
+    <Folder Include="Projections\" />
   </ItemGroup>
 
  

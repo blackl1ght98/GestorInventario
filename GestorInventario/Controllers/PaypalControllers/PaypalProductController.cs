@@ -1,9 +1,9 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
+﻿
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
-using GestorInventario.Application.Projections;
-using GestorInventario.Shared.Utilities;
+using GestorInventario.Projections;
+
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Paypal;
 using Microsoft.AspNetCore.Authorization;
