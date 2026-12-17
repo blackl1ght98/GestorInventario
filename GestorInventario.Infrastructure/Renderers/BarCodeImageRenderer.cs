@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using GestorInventario.Application.Interfaces.Renderer.Barcode;
+using GestorInventario.Application.Interfaces.Renderer;
 using GestorInventario.Domain.enums.Productos;
 using SkiaSharp;
 using ZXing;

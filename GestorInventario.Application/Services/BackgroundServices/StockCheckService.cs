@@ -12,7 +12,7 @@ namespace GestorInventario.Application.Services.BackgroundServices
     {
         private readonly IProductRepository _productRepository;
         private readonly IEmailService _emailService;
-        private readonly IUserRepository _userNotifierRepository;
+        private readonly IUserRepository _userRepository;
         private readonly ILogger<StockCheckService> _logger;
         private readonly ICallMeBotService _notificationService;
 
@@ -20,14 +20,14 @@ namespace GestorInventario.Application.Services.BackgroundServices
         public StockCheckService(
             IProductRepository productRepository,
             IEmailService emailService,
-            IUserRepository userNotifierRepository,
+            IUserRepository userRepository,
             ILogger<StockCheckService> logger,
             ICallMeBotService notificationService
         )
         {
             _productRepository = productRepository;
             _emailService = emailService;
-            _userNotifierRepository = userNotifierRepository;
+            _userRepository = userRepository;
             _logger = logger;
             _notificationService = notificationService;
         }
@@ -36,7 +36,7 @@ namespace GestorInventario.Application.Services.BackgroundServices
         {
             try
             {
-                var adminEmails = await _userNotifierRepository
+                var adminEmails = await _userRepository
                     .ObtenerEmailsAdministradoresAsync(stoppingToken);
 
                 if (!adminEmails.Any())

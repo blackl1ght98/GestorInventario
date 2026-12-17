@@ -1,6 +1,6 @@
 ﻿namespace GestorInventario.Application.DTOS.Pedido;
 
-public class ConvertShopCartToOrderDto
+public class ConvertirCarritoToPedido
 {
     public int Id { get; set; }
     

@@ -1,7 +1,5 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Orders;
+﻿using GestorInventario.Application.DTOS.Paypal.Orders;
 using GestorInventario.Application.DTOS.Pedido;
-using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Services

@@ -1,9 +1,8 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+﻿using GestorInventario.Application.DTOS.Paypal.Subcriptions;
 using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Shared.Utilities;
 
-namespace GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions
+namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IPaypalSubscriptionService
     {

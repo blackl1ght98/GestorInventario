@@ -1,7 +1,7 @@
 ﻿
 using GestorInventario.Shared.Utilities;
 
-namespace GestorInventario.Application.Interfaces.SendNotification.Email
+namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IRefundNotification
     {

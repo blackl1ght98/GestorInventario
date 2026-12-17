@@ -1,4 +1,4 @@
-﻿using GestorInventario.Shared.Utilities;
+﻿
 
 namespace GestorInventario.Application.Interfaces.Caching
 {

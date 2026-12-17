@@ -1,5 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Orders;
+﻿using GestorInventario.Application.DTOS.Paypal.Orders;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
@@ -9,8 +8,7 @@ using GestorInventario.Shared.Utilities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-
-namespace GestorInventario.Controllers.PaypalControllers
+namespace GestorInventario.Controllers.PaymentController
 {
     public class PaymentController : Controller
     {

@@ -1,7 +1,7 @@
 ﻿using System.Security.Claims;
 using System.Security.Cryptography;
 using GestorInventario.Application.DTOS.Auth;
-using GestorInventario.Domain.Models;
+
 
 namespace GestorInventario.Application.Interfaces.Authentication
 {

@@ -41,7 +41,7 @@ namespace GestorInventario.Infrastructure.Pagination
             return new PaginationResult<T>(items, totalItems, totalPaginas, pagina, paginas);
         }
 
-        public PaginationResult<T> PaginarSinTotal<T>(List<T> items, int paginaActual, bool hasNextPage,
+        private PaginationResult<T> PaginarSinTotal<T>(List<T> items, int paginaActual, bool hasNextPage,
             int cantidadAMostrar, int radio = 3)
         {
             // Estimamos el total de páginas

@@ -9,7 +9,6 @@ namespace GestorInventario.Application.Interfaces.Repositories
         //Consultas
         IQueryable<Pedidos> ObtenerPedidos();
         IQueryable<Pedidos> ObtenerPedidoUsuario(int userId);     
-      
         Task<Pedidos> ObtenerPedidoPorIdAsync(int id);
         Task<Pedidos?> ObtenerPedidoPendienteUsuarioAsync(int usuarioId);
         Task<Pedidos> ObtenerNumeroPedido(string numPedido);
@@ -23,7 +22,6 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<Pedidos?> ObtenerPedidoParaEliminarAsync(int id);
         Task<List<Pedidos>> ObtenerTodosLosPendientesAntiguosAsync(DateTime limiteTiempo);
         Task<DashboardResumenDto> ObtenerResumenDashboardAsync();
-
         Task<Pedidos> ObtenerPedidoConProductoAsync(int id);
 
      

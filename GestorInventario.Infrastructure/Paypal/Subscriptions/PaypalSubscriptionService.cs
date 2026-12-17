@@ -1,8 +1,9 @@
 ﻿using System.Globalization;
-using GestorInventario.Application.DTOS.Paypal;
+
 using GestorInventario.Application.DTOS.Paypal.Subcriptions;
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
+
+using GestorInventario.Application.Interfaces.Payments;
+using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Infrastructure.ExternalServices.Request;
 using GestorInventario.Infrastructure.ExternalServices.Response;

@@ -1,6 +1,7 @@
 using GestorInventario.Infrastructure.Paypal.Subscriptions;
 using GestorInventario.Shared.Utilities;
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
+
+using GestorInventario.Application.Interfaces.Payments;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;

@@ -1,7 +1,5 @@
 ﻿
 using GestorInventario.Application.DTOS.Paypal.Refunds;
-
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;

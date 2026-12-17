@@ -5,16 +5,10 @@ using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Mappers;
 
-/// <summary>
-/// Transformaciones puras de DTOs de PayPal a entidades de dominio.
-/// No decide cuándo guardar: eso es responsabilidad del servicio.
-/// </summary>
+
 public static class PayPalPaymentMapper
 {
-    /// <summary>
-    /// Aplica los datos del pagador y los montos sobre un detalle de pago
-    /// existente, conservando su Id y sus colecciones ya persistidas.
-    /// </summary>
+    
     public static void AplicarCabecera(
         PayPalOrderDetailsDto detalles, PayPalPaymentDetails detallePago)
     {

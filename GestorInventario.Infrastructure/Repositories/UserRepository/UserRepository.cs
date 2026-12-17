@@ -22,15 +22,14 @@ namespace GestorInventario.Infrastructure.Repositories.UserRepository
             ObtenerUsuarios().Where(u => u.IdRol == rolId);
 
         public async Task<List<string>> ObtenerEmailsAdministradoresAsync(CancellationToken stoppingToken = default) =>
-            await EmailsAdministradoresQuery(filtrarNulos: true).ToListAsync(stoppingToken);
+            await EmailsAdministradoresQuery().ToListAsync(stoppingToken);
 
-        private IQueryable<string> EmailsAdministradoresQuery(bool filtrarNulos)
+        private IQueryable<string> EmailsAdministradoresQuery()
         {
-            IQueryable<Usuarios> usuarios = _context.Usuarios
-                .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString());
-            if (filtrarNulos)
-                usuarios = usuarios.Where(u => u.Email != null);
-            return usuarios.Select(u => u.Email);
+           var usuarios = _context.Usuarios
+                .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString() && u.Email != null)
+                .Select(u => u.Email);
+           return usuarios;
         }
         public IQueryable<Usuarios> ObtenerUsuarios()
         {
@@ -52,11 +51,22 @@ namespace GestorInventario.Infrastructure.Repositories.UserRepository
                     $"Proveedores reasignados correctamente ({filasAfectadas} actualizados)");
             });
         }
-        public async Task<Usuarios> ObtenerUsuarioConProveedoresYPedidosAsync(int id)
+        public async Task<Usuarios> ObtenerUsuarioConProveedoresAsync(int id)
         {
             var usuario = await _context.Usuarios
                 .Include(u => u.Pedidos)
                 .Include(u => u.Proveedores)
+                .FirstOrDefaultAsync(u => u.Id == id);
+
+            return usuario;
+        }
+        public async Task<Usuarios> ObtenerUsuarioConDependenciasAsync(int id)
+        {
+            var usuario = await _context.Usuarios
+                .Include(u => u.Pedidos)
+                .Include(u => u.Proveedores)
+                .Include(u=>u.UserSubscription)
+                .Include(u=>u.Notificacion)
                 .FirstOrDefaultAsync(u => u.Id == id);
 
             return usuario;
@@ -75,9 +85,6 @@ namespace GestorInventario.Infrastructure.Repositories.UserRepository
         public async Task<List<Usuarios>> ObtenerUsuariosAsync() =>
             await ObtenerUsuarios().ToListAsync();
 
-        public async Task<List<string>> ObtenerEmailsAdministradoresAsync() =>
-            await EmailsAdministradoresQuery(filtrarNulos: false).ToListAsync();
-      
         public async Task<bool> ExisteEmailAsync(string email)
         {
             return await _context.Usuarios.AnyAsync(x => x.Email == email);

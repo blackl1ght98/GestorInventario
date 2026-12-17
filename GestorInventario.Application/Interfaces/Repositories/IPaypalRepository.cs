@@ -16,8 +16,9 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<List<UserSubscription>> ObtenerSusbcripcionesUsuario(string planId);
         IQueryable<PlanDetails> ObtenerPlanes();
         IQueryable<LogRembolso> ObtenerRembolsos();
-
         Task<LogRembolso> ObtenerLogRembolsoAsync(int pedidoId);
+        List<string> GetCategoriesFromEnum();
+        Task<PayPalPaymentDetails> ObtenerDetallePagoPorId(string paymentId);
         //Operaciones
         Task<OperationResult<PlanDetails>> AgregarPlanAsync(PlanDetails plan);
         Task<OperationResult<LogRembolso>> AgregarRembolsoAsync(LogRembolso rembolso);
@@ -27,8 +28,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<OperationResult<PlanDetails>> ActualizarPlanAsync(PlanDetails plan);
         Task<OperationResult<UserSubscription>> AgregarSubscripcionUsuarioAsync(UserSubscription subscripcion);
       
-        List<string> GetCategoriesFromEnum();
-        Task<PayPalPaymentDetails> ObtenerDetallePagoPorId(string paymentId);
+       
         
             
     }

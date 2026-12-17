@@ -3,15 +3,12 @@ using GestorInventario.Application.Interfaces.BackgroundServices;
 using GestorInventario.Application.Interfaces.Caching;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.EmailServices;
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds;
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
+
 using GestorInventario.Application.Interfaces.MetodosPaginacion;
+using GestorInventario.Application.Interfaces.Payments;
 using GestorInventario.Application.Interfaces.Renderer;
-using GestorInventario.Application.Interfaces.Renderer.Barcode;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
-using GestorInventario.Application.Interfaces.SendNotification.Email;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Services.Authentication;

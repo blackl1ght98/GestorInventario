@@ -18,10 +18,9 @@ namespace GestorInventario.ViewModels.Paypal
         public RefundInfo? Refund { get; init; }
         public decimal TotalReembolsado { get; set; }
         public List<PayPalPaymentItemDto> Items { get; init; } = new();
-        //PROPIEDADES CALCULADAS
+      
         public bool isRefunded => Refund != null;
-        // PayPal deja el capture en COMPLETED aunque haya reembolsos parciales.
-        // El tipo se decide comparando lo reembolsado con lo capturado.
+
         public bool isPartialRefund => isRefunded && TotalReembolsado < (Capture?.Amount ?? Amount.Total);
         public decimal SaldoPendiente => isRefunded ? Amount.Total - TotalReembolsado : 0;
     }

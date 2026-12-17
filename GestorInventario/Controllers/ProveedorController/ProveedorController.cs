@@ -288,7 +288,7 @@ namespace GestorInventario.Controllers.ProveedorController
         public async Task<IActionResult> ObtenerInfoReasignacion(int id)
         {
             var usuario = await _policyExecutor.ExecutePolicyAsync(() =>
-                _unitOfWork.UserRepository.ObtenerUsuarioConProveedoresYPedidosAsync(id));
+                _unitOfWork.UserRepository.ObtenerUsuarioConProveedoresAsync(id));
 
             if (usuario is null)
                 return Json(new { success = false, message = "Usuario no encontrado" });

@@ -75,7 +75,7 @@ namespace GestorInventario.Application.Services.Payment
             var checkout = await PrepararCheckoutParaPagoPayPal(preparePayment, moneda, infoUsuario);
 
             // 4.  Convertir carrito a pedido PERSISTIENDO los totales calculados
-            var shopCart = new ConvertShopCartToOrderDto
+            var shopCart = new ConvertirCarritoToPedido
             {
                 Id = carrito.Id,
                 Currency = checkout.Currency,
@@ -196,7 +196,7 @@ namespace GestorInventario.Application.Services.Payment
             return OperationResult<CarritoConItemsDto>.Ok(resultado);
         }
 
-        private async Task<OperationResult<bool>> ConvertirCarritoAPedido(ConvertShopCartToOrderDto carrito)
+        private async Task<OperationResult<bool>> ConvertirCarritoAPedido(ConvertirCarritoToPedido carrito)
         {
             if (carrito == null)
                 return OperationResult<bool>.Fail();

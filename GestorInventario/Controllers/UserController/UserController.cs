@@ -109,20 +109,14 @@ namespace GestorInventario.Controllers.UserController
                     CodigoPostal = model.CodigoPostal,
                 };
 
-                // El user puede elegir rol desde el dropdown (que es Id → Nombre).
-                // Si es auto-registro (sin rol solicitado), el servicio aplica Roles.DefaultRegistro.
-                var rolNombre = User.IsAdministrador()
-              ?  _unitOfWork.RoleRepository.ObtenerNombreRolPorId(model.IdRol)
-              : null;
+               
 
                 var result = await _policyExecutor.ExecutePolicyAsync(
-                    () => _userService.CrearUsuarioAsync(dto, rolNombre));
+                    () => _userService.CrearUsuarioAsync(dto));
 
                 if (!result.Success)
                 {
                     CargarRolesEnViewData();
-                    // La política de contraseñas vive en el servicio: mostramos su mensaje
-                    // junto al campo en lugar de descartarlo.
                     ModelState.AddModelError(nameof(model.Password), result.Message);
                     return View(model);
                 }

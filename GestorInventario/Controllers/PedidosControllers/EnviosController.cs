@@ -1,5 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Pedido;
+﻿using GestorInventario.Application.DTOS.Pedido;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.enums.Pedido;

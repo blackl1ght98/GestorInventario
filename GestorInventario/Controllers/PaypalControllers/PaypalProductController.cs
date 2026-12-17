@@ -1,6 +1,4 @@
-﻿
-using GestorInventario.Application.Interfaces.Infrastructure.Paypal.Subscriptions;
-using GestorInventario.Application.Interfaces.Resilience;
+﻿using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Projections;
 

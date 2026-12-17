@@ -1,6 +1,7 @@
 ﻿using System.Net.Http.Headers;
 using System.Text;
 using GestorInventario.Application.Interfaces.Infrastructure.Paypal;
+using GestorInventario.Application.Interfaces.Payments;
 using GestorInventario.Infrastructure.Configuration;
 using GestorInventario.Infrastructure.ExternalServices.Response;
 using GestorInventario.Shared.Utilities;

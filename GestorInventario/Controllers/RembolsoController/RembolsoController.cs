@@ -3,7 +3,6 @@ using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.BackgroundServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
-using GestorInventario.Application.Interfaces.SendNotification.Email;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.Common;
 using GestorInventario.Extensions;

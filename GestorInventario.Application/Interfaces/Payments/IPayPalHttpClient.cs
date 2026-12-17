@@ -1,6 +1,6 @@
 ﻿using GestorInventario.Shared.Utilities;
 
-namespace GestorInventario.Application.Interfaces.Infrastructure.Paypal
+namespace GestorInventario.Application.Interfaces.Payments
 {
     public interface IPayPalHttpClient
     {

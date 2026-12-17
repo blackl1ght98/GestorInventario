@@ -35,7 +35,7 @@ public static class PedidosFactory
     
 
     
-    public static Pedidos CrearPedidoDesdeCarrito(int carritoId, ConvertShopCartToOrderDto carrito)
+    public static Pedidos CrearPedidoDesdeCarrito(int carritoId, ConvertirCarritoToPedido carrito)
     {
         return new Pedidos
         {

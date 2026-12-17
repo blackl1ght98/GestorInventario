@@ -1,4 +1,4 @@
-using GestorInventario.Domain.enums;
+
 using GestorInventario.Domain.enums.Auth;
 
 namespace GestorInventario.Application.Interfaces.Authentication;

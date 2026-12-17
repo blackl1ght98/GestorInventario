@@ -28,7 +28,7 @@ namespace GestorInventario.Application.Services.User
             IRoleRepository roleRepository,
             IHashService hashService,
             IEmailService emailService,
-            IUserRepository user,
+            IUserRepository userRepository,
             ILogger<UserService> logger,
             IRefreshTokenStore refreshTokenStore,
             IHybridCacheService cache)
@@ -37,13 +37,12 @@ namespace GestorInventario.Application.Services.User
             _hashService = hashService;
             _emailService = emailService;
             _logger = logger;
-            _userRepository = user;
+            _userRepository = userRepository;
             _refreshTokenStore = refreshTokenStore;
             _cache = cache;
         }
 
-        public async Task<OperationResult<string>> CrearUsuarioAsync(RegisterUserDto model,
-            string? rolSolicitado = null)
+        public async Task<OperationResult<string>> CrearUsuarioAsync(RegisterUserDto model)
         {
             if (await _userRepository.ExisteEmailAsync(model.Email))
                 return OperationResult<string>.Fail("Ya existe un usuario con este correo electrónico.");
@@ -51,22 +50,10 @@ namespace GestorInventario.Application.Services.User
             var errorContraseña = PasswordPolicy.Validate(model.Password);
             if (errorContraseña is not null)
                 return OperationResult<string>.Fail(errorContraseña);
-
-            // Rate limiting: máximo 3 registros por email en 10 minutos
-            var registroKey = $"RegistroIntentos_{model.Email}";
-            var registrosStr = await _cache.GetStringAsync(registroKey);
-            var registros = !string.IsNullOrEmpty(registrosStr) && int.TryParse(registrosStr, out var parsed)
-                ? parsed
-                : 0;
-
-            if (registros >= 3)
-                return OperationResult<string>.Fail("Demasiados registros desde este correo. Inténtelo más tarde.");
-
+            
             var esPrimerUsuario = !await _userRepository.AnyAsync();
 
-            var nombreRol = esPrimerUsuario
-                ? RolesConstants.Administrador
-                : (rolSolicitado ?? RolesConstants.DefaultRegistro);
+            var nombreRol = esPrimerUsuario ? RolesConstants.Administrador :  RolesConstants.DefaultRegistro;
 
             var rol = await _roleRepository.GetRolByNameAsync(nombreRol);
             if (rol is null)
@@ -95,13 +82,6 @@ namespace GestorInventario.Application.Services.User
                         if (!correo.IsSuccess)
                             _logger.LogWarning("No se pudo enviar el email de confirmación");
                     }
-
-                    var registrosStr = await _cache.GetStringAsync(registroKey);
-                    var registros = !string.IsNullOrEmpty(registrosStr) && int.TryParse(registrosStr, out var parsed)
-                        ? parsed
-                        : 0;
-                    await _cache.SetStringAsync(registroKey, (registros + 1).ToString(), TimeSpan.FromMinutes(10));
-
                     return OperationResult<string>.Ok("Usuario creado correctamente");
                 });
         }
@@ -110,7 +90,7 @@ namespace GestorInventario.Application.Services.User
         {
             var resultado = await _userRepository.ObtenerUsuarioPorId(userVm.Id);
             if (resultado is null)
-                return OperationResult<string>.Fail("Usuario no encontrado.");
+                return OperationResult<string>.Fail();
 
             string emailActual = resultado.Email;
             bool cambioEmail = (emailActual != userVm.Email);
@@ -154,7 +134,7 @@ namespace GestorInventario.Application.Services.User
 
         public async Task<OperationResult<string>> EliminarUsuarioAsync(int id)
         {
-            var usuario = await _userRepository.ObtenerUsuarioConProveedoresYPedidosAsync(id);
+            var usuario = await _userRepository.ObtenerUsuarioConDependenciasAsync(id);
 
             if (usuario is null)
                 return OperationResult<string>.Fail();
@@ -165,6 +145,17 @@ namespace GestorInventario.Application.Services.User
             if (usuario.Proveedores.Any())
                 return OperationResult<string>.Fail(
                     "El usuario no se puede eliminar porque tiene proveedores asociados");
+            if (usuario.UserSubscription.Any())
+            {
+                return OperationResult<string>.Fail(
+                    "El usuario no se puede eliminar porque tiene subscripciones asociados");
+            }
+
+            if (usuario.Notificacion.Any())
+            {
+                return OperationResult<string>.Fail(
+                    "El usuario no se puede eliminar porque tiene notificaciones asociados");
+            }
             var eliminar = await _userRepository.EliminarUsuarioAsync(usuario);
             if (!eliminar.Success)
             {

@@ -1,8 +1,7 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Orders;
+﻿using GestorInventario.Application.DTOS.Paypal.Orders;
 using GestorInventario.Shared.Utilities;
 
-namespace GestorInventario.Application.Interfaces.Infrastructure.Paypal.Refunds
+namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IPaypalRefundService
     {
