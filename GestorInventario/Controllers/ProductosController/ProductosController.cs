@@ -181,7 +181,7 @@ namespace GestorInventario.Controllers.ProductosController
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al crear el product: {NombreProducto}", model.NombreProducto);
-                TempData["ConectionError"] = "El servidor ha tardado mucho en responder, inténtelo de nuevo más tarde.";
+                TempData["ConnectionError"] = "El servidor ha tardado mucho en responder, inténtelo de nuevo más tarde.";
                 return View(model);
             }
         }
@@ -215,7 +215,7 @@ namespace GestorInventario.Controllers.ProductosController
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+                TempData["ConnectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
                 _logger.LogError(ex, "Error al eliminar el product");
                 return RedirectToAction("Error", "Home");
             }
@@ -249,7 +249,7 @@ namespace GestorInventario.Controllers.ProductosController
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+                TempData["ConnectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
                 _logger.LogError(ex, "Error al eliminar el product");
                 return RedirectToAction("Error", "Home");
             }
@@ -286,7 +286,7 @@ namespace GestorInventario.Controllers.ProductosController
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+                TempData["ConnectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
                 _logger.LogError(ex, "Error al editar el product");
                 return RedirectToAction("Error", "Home");
             }

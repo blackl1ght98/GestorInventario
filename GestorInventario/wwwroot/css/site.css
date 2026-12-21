@@ -1,16 +1,46 @@
+/* =========================================================
+   GestorInventario - hoja de estilos global
+   Sistema: tokens en :root + componentes base.
+   (Las fuentes Inter se definen al final del archivo.)
+   ========================================================= */
+
 @font-face {
     font-family: 'bootstrap-icons';
-    src: url('/lib/bootstrap-icons/font/fonts/bootstrap-icons.woff2') format('woff2'), url('/lib/bootstrap-icons/font/fonts/bootstrap-icons.woff') format('woff');
+    src: url('/lib/bootstrap-icons/font/fonts/bootstrap-icons.woff2') format('woff2'),
+         url('/lib/bootstrap-icons/font/fonts/bootstrap-icons.woff') format('woff');
     font-weight: normal;
     font-style: normal;
     font-display: swap;
 }
 
 :root {
+    /* Marca (un solo acento: azul; el verde queda para 茅xito/confirmaci贸n) */
     --primary: #1E3A8A;
+    --primary-hover: #2748A8;
+    --primary-soft: rgba(30, 58, 138, 0.08);
     --secondary: #10B981;
-    --background: #F9FAFB;
+    --secondary-hover: #0D9F6E;
+
+    /* Superficies y texto */
+    --background: #F6F7F9;
+    --surface: #FFFFFF;
     --text: #1F2937;
+    --text-muted: #6B7280;
+    --border: #E5E7EB;
+
+    /* Escala */
+    --radius-sm: 8px;   /* inputs y botones */
+    --radius-md: 12px;  /* cards */
+    --radius-lg: 16px;  /* modales y contenedores grandes */
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+    --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+    --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12);
+    --focus-ring: 0 0 0 3px rgba(16, 185, 129, 0.30);
+
+    /* Puente con las variables de Bootstrap */
+    --bs-body-bg: var(--background);
+    --bs-body-color: var(--text);
+    --bs-border-radius: var(--radius-sm);
 }
 
 body {
@@ -23,157 +53,126 @@ body {
     margin: 0;
     font-size: 16px;
     line-height: 1.5;
-    overflow-x: hidden; /* Evita desplazamientos horizontales */
+    overflow-x: hidden;
 }
+
+h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.01em;
+}
+
+/* Foco visible y consistente en toda la app */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+/* ------------------------------ Navegaci贸n ------------------------------ */
+
+.navbar {
+    min-height: 56px; /* Evita CLS */
+    background: linear-gradient(90deg, var(--primary), #3B82F6);
+    box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.navbar-brand,
+.nav-link {
+    color: #fff !important;
+    display: inline-flex;
+    align-items: center;
+}
+
+.navbar-brand {
+    font-weight: 600;
+}
+
+.nav-link {
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    transition: background-color 0.15s ease;
+}
+
+.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.navbar-nav {
+    display: flex;
+    align-items: center;
+}
+
 .nav-icon {
     margin-right: 0.5rem;
     display: inline-block;
     min-width: 1em;
     min-height: 1em;
 }
-.navbar {
-    background: linear-gradient(90deg, var(--primary), #3B82F6);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-}
 
-.navbar-brand {
-    color: white !important;
-    font-weight: 600;
-    transition: transform 0.2s;
-}
-
-    .navbar-brand:hover {
-        transform: scale(1.05);
-    }
-
-.nav-link {
-    color: rgba(255, 255, 255, 0.9) !important;
-    font-weight: 500;
-    padding: 0.5rem 1rem;
-    transition: color 0.2s, background-color 0.2s;
-}
-
-    .nav-link:hover {
-        color: white !important;
-        background-color: rgba(255, 255, 255, 0.1);
-        border-radius: 5px;
-    }
-
+/* Men煤 desplegable: superficie clara sobre el navbar azul */
 .dropdown-menu {
-    background-color: #fff;
-    border: none;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-    border-radius: 8px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
     margin-top: 0.5rem;
+    padding: 0.25rem;
 }
 
 .dropdown-item {
     color: var(--text);
-    padding: 0.5rem 1rem;
-    transition: background-color 0.2s, color 0.2s;
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-    .dropdown-item:hover {
-        background-color: var(--secondary);
-        color: white;
-    }
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--primary-soft);
+    color: var(--primary);
+}
+
+/* ------------------------------ Botones ------------------------------ */
+
+.btn {
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:active {
+    transform: translateY(0);
+}
 
 .btn-primary {
     background-color: var(--primary);
     border-color: var(--primary);
-    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-    .btn-primary:hover {
-        background-color: #2B4CAF;
-        transform: scale(1.05);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    }
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
 
 .btn-secondary {
     background-color: var(--secondary);
     border-color: var(--secondary);
-    transition: transform 0.2s, box-shadow 0.2s; /* Fixed from 8px */
 }
 
-    .btn-secondary:hover {
-        background-color: #0D9F6E;
-        transform: scale(1.05);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    }
-
-.nav-icon {
-    margin-right: 0.5rem;
-}
-
-main {
-    flex: 1;
-    padding-bottom: 8rem;
-}
-
-    main.container {
-        min-height: 600px; /* Mantenido para reservar espacio */
-        width: 100%;
-        flex: 1;
-        padding-bottom: 8rem;
-    }
-
-.footer {
-    background-color: var(--primary);
-    color: white;
-    padding: 1rem 0;
-    margin-top: auto;
-}
-
-    .footer a {
-        color: var(--secondary);
-        text-decoration: none;
-    }
-
-        .footer a:hover {
-            color: white;
-        }
-
-.hover-card {
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-    .hover-card:hover {
-        transform: scale(1.02);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-    }
-
-.pagination .page-link {
-    color: var(--primary);
-    transition: background-color 0.2s;
-}
-
-    .pagination .page-link:hover {
-        background-color: var(--secondary);
-        color: white;
-    }
-
-.pagination .page-item.active .page-link {
-    background-color: var(--primary);
-    border-color: var(--primary);
-}
-
-.pagination .page-item.disabled .page-link {
-    color: #6B7280;
-}
-
-.form-control:focus {
-    border-color: var(--secondary);
-    box-shadow: 0 0 0 0.25rem rgba(16, 185, 129, 0.3);
-}
-
-.alert-primary {
-    background-color: rgba(30, 58, 138, 0.1);
-    border-color: var(--primary);
-    color: var(--primary);
+.btn-secondary:hover,
+.btn-secondary:focus {
+    background-color: var(--secondary-hover);
+    border-color: var(--secondary-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
 }
 
 .btn-success {
@@ -181,14 +180,238 @@ main {
     border-color: var(--secondary);
 }
 
-    .btn-success:hover {
-        background-color: #0D9F6E;
-    }
+.btn-success:hover {
+    background-color: var(--secondary-hover);
+}
+
+/* ------------------------------ Superficies ------------------------------ */
+
+.card {
+    border-radius: var(--radius-md);
+    background-color: var(--surface);
+}
+
+.hover-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hover-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+/* Animaci贸n de entrada discreta para listas y cards */
+.animate-fade-in {
+    animation: fade-in 0.25s ease-out;
+}
+
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.spin {
+    display: inline-block;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Espacio para el contenido entre navbar y footer */
+main {
+    flex: 1;
+    padding-block: 1.5rem 3rem;
+}
+
+main.container {
+    width: 100%;
+}
 
 .product-image {
     object-fit: cover;
     height: 200px;
 }
+
+.product-card-img {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    width: 100%;
+}
+
+/* Estado vac铆o reutilizable */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-muted);
+}
+
+.empty-state i {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 0.75rem;
+    opacity: 0.6;
+}
+
+/* ------------------------------ Formularios ------------------------------ */
+
+.form-control,
+.form-select {
+    border-radius: var(--radius-sm);
+    border-color: var(--border);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--secondary);
+    box-shadow: var(--focus-ring);
+}
+
+.input-group-text {
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.input-icon {
+    background-color: var(--background);
+}
+
+.input-icon i {
+    color: var(--secondary);
+}
+
+.card-header-brand {
+    background: linear-gradient(90deg, var(--primary), #3B82F6);
+    color: #fff;
+}
+
+/* ------------------------------ Paginaci贸n ------------------------------ */
+
+.pagination .page-link {
+    color: var(--primary);
+    border-radius: var(--radius-sm);
+    margin: 0 2px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pagination .page-link:hover {
+    background-color: var(--primary);
+    color: #fff;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+.pagination .page-item.disabled .page-link {
+    color: var(--text-muted);
+    background-color: transparent;
+}
+
+/* ------------------------------ Alertas ------------------------------ */
+
+.alert {
+    border-radius: var(--radius-md);
+    border-width: 0;
+}
+
+.alert-primary {
+    background-color: var(--primary-soft);
+    color: var(--primary);
+}
+
+/* ------------------------------ Footer ------------------------------ */
+
+.footer {
+    background-color: var(--primary);
+    color: rgba(255, 255, 255, 0.85);
+    padding: 1rem 0;
+    margin-top: auto;
+    font-size: 0.9rem;
+}
+
+.footer a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.footer a:hover {
+    color: var(--secondary);
+}
+
+/* ------------------------------ DashBoard ------------------------------ */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+.metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.metric-card .metric-icon {
+    font-size: 1.6rem;
+    color: var(--primary);
+}
+
+.metric-card.metric-success .metric-icon {
+    color: var(--secondary);
+}
+
+.metric-card.metric-danger .metric-icon {
+    color: #DC2626;
+}
+
+.metric-card .metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-top: 0.35rem;
+}
+
+.metric-card .metric-label {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+/* ------------------------------ Movimiento reducido ------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .hover-card:hover,
+    .metric-card:hover,
+    .btn:hover {
+        transform: none;
+    }
+}
+
+/* ------------------------------ Fuentes ------------------------------ */
+
 /* latin */
 @font-face {
     font-family: 'Inter';
@@ -207,13 +430,7 @@ main {
     src: url(https://fonts.gstatic.com/s/inter/v13/UcC73FwrK3iLTeHuS_fvQtMwCp50KnMa1ZL7.woff2) format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-@font-face {
-    font-family: 'bootstrap-icons';
-    src: url('/lib/bootstrap-icons/font/fonts/bootstrap-icons.woff2') format('woff2'), url('/lib/bootstrap-icons/font/fonts/bootstrap-icons.woff') format('woff');
-    font-weight: normal;
-    font-style: normal;
-    font-display: optional;
-}
+
 @font-face {
     font-family: 'Inter Fallback';
     src: local('Arial');
@@ -233,36 +450,3 @@ main {
     size-adjust: 107.50%;
     font-weight: 600;
 }
-/* Estilos m韓imos para navbar above-the-fold */
-.navbar {
-    min-height: 56px; /* Evita CLS */
-    background-color: #343a40; /* Color oscuro de Bootstrap */
-    color: #fff;
-}
-
-.navbar-brand, .nav-link {
-    color: #fff !important;
-    display: inline-flex;
-    align-items: center;
-}
-
-.nav-icon {
-    margin-right: 0.5rem;
-}
-
-.navbar-nav {
-    display: flex;
-    align-items: center;
-}
-
-.dropdown-menu {
-    background-color: #343a40;
-    color: #fff;
-}
-
-.dropdown-item {
-    color: #fff;
-}
-
-
-

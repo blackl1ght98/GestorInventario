@@ -111,7 +111,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "Error al obtener los planes de suscripción. Intenta de nuevo más tarde.";
+                TempData["ConnectionError"] = "Error al obtener los planes de suscripción. Intenta de nuevo más tarde.";
                 _logger.LogError(ex, "Error al obtener los planes de suscripción para la página {Pagina}",
                     paginacion.Pagina);
                 return RedirectToAction("Error", "Home");

@@ -10,58 +10,53 @@
     </div>
    
     <!-- Filtros -->
-    <div class="row g-3 mb-5">
-        <!-- Filtro por fechas -->
-        <div class="col-lg-7">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <form asp-controller="Pedidos" asp-action="Index" method="get" class="row g-3 align-items-end">
-                        <div class="col-12 col-sm-5">
-                            <label class="form-label fw-medium small">Fecha desde</label>
-                            <input type="date" name="fechaInicio" class="form-control" value="@ViewData["FechaInicio"]" />
-                        </div>
-                        <div class="col-12 col-sm-5">
-                            <label class="form-label fw-medium small">Fecha hasta</label>
-                            <input type="date" name="fechaFin" class="form-control" value="@ViewData["FechaFin"]" />
-                        </div>
-                        <div class="col-12 col-sm-2">
-                            <button type="submit" class="btn btn-primary w-100">
-                                <i class="bi bi-search me-2"></i>Buscar
-                            </button>
-                        </div>
-                    </form>
+    <div class="card shadow-sm border-0 mb-5">
+        <div class="card-body">
+            <form asp-controller="Pedidos" asp-action="Index" method="get" class="row g-3 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label class="form-label fw-medium small">Buscar por número, cliente o estado</label>
+                    <input type="text" name="buscar" class="form-control"
+                           placeholder="Ej: #ABC123, Juan Pérez..." value="@ViewData["Buscar"]" />
                 </div>
-            </div>
-        </div>
-
-        <!-- Filtro por texto -->
-        <div class="col-lg-5">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <form asp-controller="Pedidos" asp-action="Index" method="get" class="row g-3 align-items-end">
-                        <div class="col-12 col-sm-8">
-                            <label class="form-label fw-medium small">Buscar por número, cliente o estado</label>
-                            <input type="text" name="buscar" class="form-control"
-                                   placeholder="Ej: #ABC123, Juan Pérez..." value="@ViewData["Buscar"]" />
-                        </div>
-                        <div class="col-12 col-sm-4">
-                            <button type="submit" class="btn btn-primary w-100">
-                                <i class="bi bi-search me-2"></i>Buscar
-                            </button>
-                        </div>
-                    </form>
+                <div class="col-6 col-md-3">
+                    <label class="form-label fw-medium small">Fecha desde</label>
+                    <input type="date" name="fechaInicio" class="form-control" value="@ViewData["FechaInicio"]" />
                 </div>
-            </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label fw-medium small">Fecha hasta</label>
+                    <input type="date" name="fechaFin" class="form-control" value="@ViewData["FechaFin"]" />
+                </div>
+                <div class="col-12 col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill" title="Buscar">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    <a asp-controller="Pedidos" asp-action="Index"
+                       class="btn btn-outline-secondary flex-fill" title="Limpiar filtros">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
 
     <!-- Lista de Pedidos -->
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-        @foreach (var pedido in Model.Items)
-        {
-           <partial name="_PedidoCardPartial" model="pedido"/>
-        }
-    </div>
+    @if (!Model.Items.Any())
+    {
+        <div class="empty-state">
+            <i class="bi bi-cart-x"></i>
+            <h4 class="h5">No se encontraron pedidos</h4>
+            <p class="mb-0">Ajusta los filtros o realiza tu primer pedido.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @foreach (var pedido in Model.Items)
+            {
+                <partial name="_PedidoCardPartial" model="pedido"/>
+            }
+        </div>
+    }
     <!-- Paginación -->
     @await Component.InvokeAsync("Pagination", new {
         paginas = Model.Paginas,

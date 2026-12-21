@@ -1,5 +1,14 @@
 ﻿@model GestorInventario.ViewModels.Paypal.SubcritionViewModel
 
+@{
+    var estadoBadge = (Model.Status ?? string.Empty).ToUpperInvariant() switch
+    {
+        "ACTIVE" => "bg-success",
+        "SUSPENDED" => "bg-warning text-dark",
+        "CANCELLED" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
 
 <div class="col">
     <div class="card h-100 border-0 shadow-sm hover-card transition-all">
@@ -17,7 +26,7 @@
             <div class="mb-4">
                 <p class="mb-2">
                     <strong>Estado:</strong>
-                    <span class="text-muted">@Model.Status</span>
+                    <span class="badge @estadoBadge">@Model.Status</span>
                 </p>
                 <p class="mb-2">
                     <strong>Plan:</strong>

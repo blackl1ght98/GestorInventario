@@ -1,5 +1,15 @@
 ﻿@model GestorInventario.ViewModels.Paypal.SubcritionViewModel
 
+@{
+    // Badge semántico: no todo estado es "activo".
+    var estadoBadge = (Model.Status ?? string.Empty).ToUpperInvariant() switch
+    {
+        "ACTIVE" => "bg-success",
+        "SUSPENDED" => "bg-warning text-dark",
+        "CANCELLED" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
 
 <div class="col">
     <div class="card h-100 border-0 shadow-sm hover-card transition-all">
@@ -10,9 +20,7 @@
                 <h5 class="card-title text-primary fw-semibold mb-0">
                     @Model.SubscriptionId
                 </h5>
-                <span class="badge bg-success fs-6">
-                                    @Model.Status
-                                </span>
+                <span class="badge @estadoBadge fs-6">@Model.Status</span>
             </div>
 
             <!-- Información del usuario y suscripción -->

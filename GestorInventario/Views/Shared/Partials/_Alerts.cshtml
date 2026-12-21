@@ -1,0 +1,31 @@
+@{
+    // Se leen aquí (y solo aquí) para que TempData se consuma en la página
+    // inmediatamente siguiente y no se filtre a vistas de otros módulos.
+    var exito = TempData["SuccessMessage"] as string;
+    var error = TempData["ErrorMessage"] as string;
+    var conexion = (TempData["ConnectionError"] ?? TempData["ConectionError"]) as string;
+}
+
+@if (!string.IsNullOrEmpty(exito))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>@exito
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>@error
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(conexion))
+{
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <i class="bi bi-wifi-off me-2"></i>@conexion
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}

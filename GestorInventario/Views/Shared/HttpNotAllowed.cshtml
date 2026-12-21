@@ -1,32 +1,56 @@
-﻿<html lang="es">
+﻿<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Uso de HTTPS requerido</title>
     <style>
+        /* Página standalone (se sirve como HTML crudo), por eso su propio estilo. */
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
             text-align: center;
-            padding: 50px;
-            background: #f8f9fa;
+            padding: 50px 20px;
+            background: #F6F7F9;
+            color: #1F2937;
+            margin: 0;
+        }
+
+        .card {
+            max-width: 480px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
+            padding: 40px 24px;
         }
 
         h1 {
-            color: #dc3545;
+            color: #DC2626;
+            font-size: 1.6rem;
+            margin-bottom: 16px;
+        }
+
+        p {
+            color: #6B7280;
+            margin: 8px 0;
         }
 
         a {
-            color: #007bff;
+            color: #1E3A8A;
+            font-weight: 600;
             text-decoration: none;
         }
 
-            a:hover {
-                text-decoration: underline;
-            }
+        a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
-    <h1>HTTPS requerido</h1>
-    <p>Esta página no permite el uso de HTTP.</p>
-    <p>Por favor, <a href="https://@Context.Request.Host@Context.Request.Path">vuelve a cargar usando HTTPS</a>.</p>
+    <div class="card">
+        <h1>HTTPS requerido</h1>
+        <p>Esta página no permite el uso de HTTP.</p>
+        <p>Por favor, <a href="https://@Context.Request.Host@Context.Request.Path">vuelve a cargar usando HTTPS</a>.</p>
+    </div>
 </body>
 </html>

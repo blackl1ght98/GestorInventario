@@ -12,8 +12,11 @@
             <!-- Encabezado de Factura -->
             <div class="row mb-5 align-items-center">
                 <div class="col-md-6">
-                    <img src="~/images/logo.png" alt="GestorInventario" style="max-width: 180px;" class="mb-3" />
-                    <h2 class="fw-bold text-primary">Factura</h2>
+                    <div class="d-flex align-items-center gap-2 mb-3 text-primary">
+                        <i class="bi bi-box-seam fs-2"></i>
+                        <span class="fs-4 fw-semibold">GestorInventario</span>
+                    </div>
+                    <h1 class="h3 fw-bold text-primary">Factura</h1>
                 </div>
                 <div class="col-md-6 text-md-end">
                     <p class="mb-1"><strong>Fecha:</strong> @Model.CreateTime?.ToString("dd/MM/yyyy HH:mm")</p>

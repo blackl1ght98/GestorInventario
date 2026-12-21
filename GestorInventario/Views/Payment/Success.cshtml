@@ -1,22 +1,24 @@
-﻿@{
+@{
     ViewData["Title"] = "Pago Realizado";
-    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
 <div class="container mt-5">
-    <div class="card shadow-sm text-center hover-card animate-fade-in">
-        <div class="card-body p-4">
-            @if (TempData["ErrorMessage"] != null)
-            {
-                <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                    @TempData["ErrorMessage"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="card shadow-sm text-center animate-fade-in border-0">
+                <div class="card-body p-4 p-md-5">
+
+                    <i class="bi bi-check-circle-fill text-success display-1"></i>
+                    <h1 class="h3 text-success mt-3">Pago realizado con éxito</h1>
+                    <p class="card-text text-muted">
+                        Redirigiendo a la página de productos en
+                        <span id="counter" data-redirect="@Url.Action("Index", "Productos")" class="fw-bold">5</span> segundos...
+                    </p>
+                    <a asp-controller="Productos" asp-action="Index" class="btn btn-primary mt-3">
+                        <i class="bi bi-box-seam me-1"></i>Volver a Productos
+                    </a>
                 </div>
-            }
-            <i class="bi bi-check-circle-fill success-icon"></i>
-            <h1 class="card-title text-success">Pago realizado con éxito</h1>
-            <p class="card-text">Redirigiendo a la página de productos en <span id="counter" data-redirect="@Url.Action("Index", "Productos")">5</span> segundos...</p>
-            <a href="/Productos" class="btn btn-primary mt-3">Volver a Productos</a>
+            </div>
         </div>
     </div>
 </div>

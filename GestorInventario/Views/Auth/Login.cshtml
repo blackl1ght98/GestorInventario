@@ -2,37 +2,43 @@
 
 @model LoginViewModel
 
-<section class="vh-100 d-flex align-items-center" style="background-color: var(--background);">
+<section class="min-vh-100 d-flex align-items-center py-4">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-12 col-md-8 col-lg-6 col-xl-5">
-                <div class="card border-0 shadow-sm" style="border-radius: 1rem;">
-                    <div class="card-body p-5">
-                        <h3 class="text-center mb-4 fw-bold" style="color: var(--primary);">Iniciar Sesión</h3>
-                        <form asp-controller="Auth" asp-action="Login" method="post" class="form" role="form" autocomplete="off" id="formLogin">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4 p-md-5">
+                        <h1 class="h3 text-center mb-4 fw-bold text-primary">Iniciar Sesión</h1>
+
+                        <form asp-controller="Auth" asp-action="Login" method="post" role="form"
+                              autocomplete="off" id="formLogin">
                             @Html.AntiForgeryToken()
 
                             <!-- Campo Email -->
-                            <div class="mb-4 position-relative">
+                            <div class="mb-4">
+                                <label for="email" class="form-label fw-semibold">Correo electrónico</label>
                                 <div class="input-group">
-                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                        <i class="bi bi-envelope" style="color: var(--secondary);"></i>
+                                    <span class="input-group-text bg-white">
+                                        <i class="bi bi-envelope text-secondary"></i>
                                     </span>
-                                    <input type="email" class="form-control form-control-lg" id="email" asp-for="Email" name="email" autocomplete="on" placeholder="Correo Electrónico" required />
+                                    <input type="email" class="form-control form-control-lg" id="email"
+                                           asp-for="Email" name="email" autocomplete="on"
+                                           placeholder="Correo Electrónico" required />
                                 </div>
-                                <span asp-validation-for="Email" class="text-danger"></span>
-                               
+                                <span asp-validation-for="Email" class="text-danger small"></span>
                             </div>
 
                             <!-- Campo Contraseña -->
-                            <div class="mb-4 position-relative">
+                            <div class="mb-4">
+                                <label for="password" class="form-label fw-semibold">Contraseña</label>
                                 <div class="input-group">
-                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                        <i class="bi bi-lock" style="color: var(--secondary);"></i>
+                                    <span class="input-group-text bg-white">
+                                        <i class="bi bi-lock text-secondary"></i>
                                     </span>
-                                    <input type="password" class="form-control form-control-lg" id="password" asp-for="Password" placeholder="Contraseña" required />
+                                    <input type="password" class="form-control form-control-lg" id="password"
+                                           asp-for="Password" placeholder="Contraseña" required />
                                 </div>
-                                <span asp-validation-for="Password" class="text-danger"></span>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
                             </div>
 
                             <!-- Resumen de validación -->
@@ -46,25 +52,21 @@
                             </div>
 
                             <!-- Enlaces adicionales -->
-                            <div class="d-flex justify-content-between flex-wrap">
-                                <a asp-action="Create" asp-controller="User" class="btn btn-secondary btn-sm mt-2">
+                            <div class="d-flex justify-content-between flex-wrap gap-2">
+                                <a asp-action="Create" asp-controller="User" class="btn btn-secondary btn-sm">
                                     <i class="bi bi-person-plus nav-icon"></i> Crear Usuario
                                 </a>
-                                <a asp-action="ResetPasswordOlvidada" asp-controller="Auth" class="btn btn-outline-primary btn-sm mt-2">
+                                <a asp-action="ResetPasswordOlvidada" asp-controller="Auth"
+                                   class="btn btn-outline-primary btn-sm">
                                     <i class="bi bi-key nav-icon"></i> Recuperar Contraseña
                                 </a>
                             </div>
                         </form>
-                        @if (TempData["ErrorMessageConfirm"] != null)
-                        {
-                            <div class="alert alert-warning m-2">
-                                @TempData["ErrorMessageConfirm"]
-                            </div>
-                        }
+
+
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
-

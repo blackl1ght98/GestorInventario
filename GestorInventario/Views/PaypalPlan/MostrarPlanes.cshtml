@@ -1,4 +1,4 @@
-﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Shared.Utilities.Pagination
 @using GestorInventario.Application.DTOS.Paypal
 @model PagedResult<PlanViewModel>
 @{
@@ -7,9 +7,9 @@
 
 <div class="container mt-5">
     <div class="text-center mb-5 animate-fade-in">
-        <h2 class="text-secondary fw-bold">
+        <h1 class="h2 text-primary fw-bold">
             <i class="bi bi-star-fill me-2"></i>Planes de Suscripción de PayPal
-        </h2>
+        </h1>
         <p class="text-muted fs-5">Explora nuestros planes y suscríbete al que mejor se adapte a tus necesidades.</p>
     </div>
 
@@ -22,13 +22,6 @@
     }
     else
     {
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show text-center rounded-3 mb-4" role="alert">
-                <i class="bi bi-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-            </div>
-        }
         @if (User.IsInRole("Administrador"))
         {
             <div class="text-center mb-4">

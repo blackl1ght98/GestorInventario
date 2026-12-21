@@ -9,8 +9,7 @@
                              srcset="@Model.Imagen?width=300 300w,
                                      @Model.Imagen?width=600 600w,
                                      @Model.Imagen?width=900 900w"
-                             class="card-img-top img-fluid"
-                             style="aspect-ratio: 16 / 9; object-fit: cover;"
+                             class="card-img-top product-card-img"
                              alt="@Model.NombreProducto"
                              loading="lazy" />
                     </div>
@@ -21,11 +20,22 @@
 
                         <div class="mt-auto">
                             <p class="fw-bold fs-5 mb-1">@Model.Precio.ToString("C")</p>
-                            <p class="text-muted small mb-2">
-                                Stock: <strong>@Model.Cantidad</strong>
+                            <p class="small mb-2">
+                                @if (Model.Cantidad <= 0)
+                                {
+                                    <span class="badge bg-danger">Sin stock</span>
+                                }
+                                else if (Model.Cantidad < 10)
+                                {
+                                    <span class="badge bg-warning text-dark">Stock bajo: @Model.Cantidad</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success-subtle text-success-emphasis">Stock: @Model.Cantidad</span>
+                                }
                             </p>
                             <p class="text-muted small">
-                                Proveedor: @Model.NombreProveedor
+                                <i class="bi bi-truck me-1"></i>@Model.NombreProveedor
                             </p>
                         </div>
                     </div>

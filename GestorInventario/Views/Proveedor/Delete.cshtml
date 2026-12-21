@@ -1,50 +1,42 @@
-﻿@using GestorInventario.ViewModels.Supplier
+@using GestorInventario.ViewModels.Supplier
 
 @model DeleteSupplierViewmodel
 
-<h1>Eliminar proveedor</h1>
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-primary">Eliminar proveedor</h1>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Volver
+            </a>
+        </div>
 
-<h3>¿Estás seguro de que quieres eliminar este provedor?</h3>
-<div>
-    <h4>@Model.NombreProveedor</h4>
-    <hr />
-    <dl class="row">
-        <dt class="col-sm-2">
-            Nombre:
-        </dt>
-        <dd class="col-sm-10">
-            @Model.NombreProveedor
-        </dd>
-        <dt class="col-sm-2">
-            Contacto:
-        </dt>
-        <dd class="col-sm-10">
-            @Model.Contacto
-        </dd>
-        <dt class="col-sm-2">
-            Dirección:
-        </dt>
-        <dd class="col-sm-10">
-            @Model.Direccion
-        </dd>
-    </dl>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <p class="mb-4">¿Estás seguro de que quieres eliminar este proveedor?</p>
 
-    <form asp-action="DeleteConfirmed" method="post">
-        @Html.AntiForgeryToken()
-        <!--IMPORTANTE: asp-for="@Model.Id" si tu en tu base de datos en este caso el campo se llama Id
-            esto lo que va al controlador a buscar algo que se llame igual para ejecutar las acciones en este caso
-            eliminar un ejemplo sencillo tu le tiras un palo a un perro y el perro lo tiene que ir a buscar pero si tu
-            le lanzas algo que no sea un palo va a buscarlo pero no lo encontrara
-        -->
-        <input type="hidden" asp-for="@Model.Id" />
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-warning">
-                @TempData["ErrorMessage"]
+                <dl class="row mb-4">
+                    <dt class="col-sm-3 text-muted fw-normal">Nombre</dt>
+                    <dd class="col-sm-9 fw-semibold">@Model.NombreProveedor</dd>
+
+                    <dt class="col-sm-3 text-muted fw-normal">Contacto</dt>
+                    <dd class="col-sm-9">@Model.Contacto</dd>
+
+                    <dt class="col-sm-3 text-muted fw-normal">Dirección</dt>
+                    <dd class="col-sm-9">@Model.Direccion</dd>
+                </dl>
+
+
+                <form asp-action="DeleteConfirmed" method="post" class="d-flex gap-2">
+                    @Html.AntiForgeryToken()
+                    @* El id debe viajar con el mismo nombre que espera el controlador. *@
+                    <input type="hidden" asp-for="@Model.Id" />
+                    <button type="submit" class="btn btn-danger flex-fill">
+                        <i class="bi bi-trash me-1"></i>Eliminar
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary flex-fill">Cancelar</a>
+                </form>
             </div>
-        }
-        <input type="submit" value="Eliminar" class="btn btn-danger" />
-      
-        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
-    </form>
+        </div>
+    </div>
 </div>

@@ -1,4 +1,4 @@
-﻿@using GestorInventario.ViewModels.Paypal
+@using GestorInventario.ViewModels.Paypal
 
 @model RefundFormViewModel
 
@@ -6,22 +6,22 @@
     ViewData["Title"] = "Crear Petición de Rembolso - GestorInventario";
 }
 
-<section class="py-5 bg-light">
+<section class="py-4">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-12 col-md-8 col-lg-6">
-                <div class="card border-0 shadow-lg" style="border-radius: 1rem;">
-                    <div class="card-header text-center py-4" style="background: linear-gradient(90deg, var(--primary), #3B82F6); color: white;">
-                        <h3 class="mb-0 fw-bold">Crear Petición de Rembolso</h3>
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header card-header-brand text-center py-4">
+                        <h1 class="h3 mb-0 fw-bold">Crear Petición de Rembolso</h1>
                     </div>
                     <div class="card-body p-4 p-md-5">
                         <form asp-action="FormularioRembolso" method="post" id="createUserForm" novalidate>
                             <!-- Número de Pedido -->
                             <div class="mb-4">
-                                <label class="form-label fw-bold" for="NumeroPedido">Número de Pedido</label>
+                                <label class="form-label fw-semibold" for="NumeroPedido">Número de Pedido</label>
                                 <div class="input-group">
-                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                        <i class="bi bi-hash" style="color: var(--secondary);"></i>
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-hash"></i>
                                     </span>
                                     <input type="text" class="form-control form-control-lg" id="NumeroPedido" asp-for="NumeroPedido"
                                            placeholder="Introduzca el número de pedido" required />
@@ -31,10 +31,10 @@
 
                             <!-- Nombre del Cliente -->
                             <div class="mb-4">
-                                <label class="form-label fw-bold" for="NombreCliente">Nombre del Completo</label>
+                                <label class="form-label fw-semibold" for="NombreCliente">Nombre completo</label>
                                 <div class="input-group">
-                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                        <i class="bi bi-person" style="color: var(--secondary);"></i>
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-person"></i>
                                     </span>
                                     <input type="text" class="form-control form-control-lg" id="NombreCliente" asp-for="NombreCliente"
                                            placeholder="Introduzca su nombre completo" required />
@@ -44,10 +44,10 @@
 
                             <!-- Correo Electrónico -->
                             <div class="mb-4">
-                                <label class="form-label fw-bold" for="EmailCliente">Correo Electrónico</label>
+                                <label class="form-label fw-semibold" for="EmailCliente">Correo Electrónico</label>
                                 <div class="input-group">
-                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                        <i class="bi bi-envelope" style="color: var(--secondary);"></i>
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-envelope"></i>
                                     </span>
                                     <input type="email" class="form-control form-control-lg" id="EmailCliente" asp-for="EmailCliente"
                                            placeholder="Introduzca el correo electrónico" required />
@@ -57,10 +57,10 @@
 
                             <!-- Fecha de Rembolso -->
                             <div class="mb-4">
-                                <label class="form-label fw-bold" for="FechaRembolso">Fecha de Rembolso</label>
+                                <label class="form-label fw-semibold" for="FechaRembolso">Fecha de Rembolso</label>
                                 <div class="input-group">
-                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                        <i class="bi bi-calendar" style="color: var(--secondary);"></i>
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-calendar"></i>
                                     </span>
                                     <input type="date" class="form-control form-control-lg" id="FechaRembolso" asp-for="FechaRembolso"
                                            required />
@@ -70,28 +70,23 @@
 
                             <!-- Motivo de Rembolso -->
                             <div class="mb-4">
-                                <label class="form-label fw-bold" for="MotivoRembolso">Motivo de Rembolso</label>
+                                <label class="form-label fw-semibold" for="MotivoRembolso">Motivo de Rembolso</label>
                                 <div class="input-group">
-                                    <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                        <i class="bi bi-chat" style="color: var(--secondary);"></i>
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-chat"></i>
                                     </span>
                                     <textarea class="form-control form-control-lg" id="MotivoRembolso" asp-for="MotivoRembolso"
                                               placeholder="Introduzca el motivo del reembolso" rows="4"></textarea>
                                 </div>
                                 <span asp-validation-for="MotivoRembolso" class="text-danger small"></span>
                             </div>
-                            @if (TempData["ErrorMessage"] != null)
-                            {
-                                <div class="mt-2 alert alert-warning">
-                                    @TempData["ErrorMessage"]
-                                </div>
-                            }
+
+
                             <!-- Botones -->
                             <div class="d-grid gap-3">
                                 <button type="submit" class="btn btn-primary btn-lg" id="submitButton">
                                     <i class="bi bi-send me-2"></i>Crear Petición de Rembolso
                                 </button>
-                               
                             </div>
                         </form>
                     </div>
@@ -100,4 +95,3 @@
         </div>
     </div>
 </section>
-

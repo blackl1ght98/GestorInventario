@@ -4,103 +4,114 @@
 
 <div class="container my-5">
     <!-- Hero Section -->
-    <div class="text-center mb-5">
-        <h1 class="display-4 fw-bold" style="color: var(--primary);">Bienvenido a GestorInventario</h1>
-        <p class="lead text-muted">La solución integral para gestionar tu inventario de forma eficiente, segura y moderna.</p>
-        <a href="https://docs.microsoft.com/aspnet/core" class="btn btn-primary mt-3" target="_blank">
-            <i class="bi bi-book nav-icon"></i> Ver Documentación
-        </a>
-        <a asp-controller="Auth" asp-action="Login" class="btn btn-secondary mt-3 ms-2">
-            <i class="bi bi-box-arrow-in-right nav-icon"></i> Empezar Ahora
-        </a>
+    <div class="text-center mb-5 py-4">
+        <h1 class="display-4 fw-bold text-primary">Bienvenido a GestorInventario</h1>
+        <p class="lead text-muted mx-auto" style="max-width: 640px;">
+            La solución integral para gestionar tu inventario de forma eficiente, segura y moderna.
+        </p>
+        <div class="d-flex gap-2 justify-content-center flex-wrap mt-4">
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-primary btn-lg px-4">
+                <i class="bi bi-box-arrow-in-right nav-icon"></i> Empezar Ahora
+            </a>
+            <a href="https://docs.microsoft.com/aspnet/core" class="btn btn-outline-primary btn-lg px-4"
+               target="_blank" rel="noopener">
+                <i class="bi bi-book nav-icon"></i> Ver Documentación
+            </a>
+        </div>
     </div>
 
     <!-- Características Principales -->
-    <div class="row mb-5">
-        <h2 class="text-center mb-4" style="color: var(--text);">¿Qué ofrece GestorInventario?</h2>
-        <div class="col-md-4 mb-4">
-            <div class="card hover-card border-0 shadow-sm h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-box-seam display-4" style="color: var(--secondary);"></i>
-                    <h5 class="card-title mt-3">Gestión Completa</h5>
-                    <p class="card-text">Realiza operaciones CRUD en productos, pedidos, proveedores y usuarios con facilidad.</p>
+    <section class="mb-5">
+        <h2 class="text-center mb-4">¿Qué ofrece GestorInventario?</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card hover-card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="bi bi-box-seam display-5 text-secondary"></i>
+                        <h5 class="card-title mt-3">Gestión Completa</h5>
+                        <p class="card-text text-muted mb-0">Realiza operaciones CRUD en productos, pedidos, proveedores y usuarios con facilidad.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card hover-card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="bi bi-shield-lock display-5 text-secondary"></i>
+                        <h5 class="card-title mt-3">Autenticación Segura</h5>
+                        <p class="card-text text-muted mb-0">Soporta autenticación simétrica y asimétrica con tokens JWT para máxima seguridad.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card hover-card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="bi bi-currency-dollar display-5 text-secondary"></i>
+                        <h5 class="card-title mt-3">Pagos y Reembolsos</h5>
+                        <p class="card-text text-muted mb-0">Integra PayPal para pagos y gestiona reembolsos de forma sencilla.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card hover-card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="bi bi-envelope display-5 text-secondary"></i>
+                        <h5 class="card-title mt-3">Notificaciones</h5>
+                        <p class="card-text text-muted mb-0">Recibe alertas por correo cuando el stock de productos esté bajo.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card hover-card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="bi bi-file-earmark-pdf display-5 text-secondary"></i>
+                        <h5 class="card-title mt-3">Informes en PDF</h5>
+                        <p class="card-text text-muted mb-0">Descarga historiales de pedidos y productos en formato PDF.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card hover-card border-0 shadow-sm h-100">
+                    <div class="card-body text-center p-4">
+                        <i class="bi bi-person-check display-5 text-secondary"></i>
+                        <h5 class="card-title mt-3">Sistema de Roles</h5>
+                        <p class="card-text text-muted mb-0">Controla el acceso con roles de administrador y usuario.</p>
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-4">
-            <div class="card hover-card border-0 shadow-sm h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-shield-lock display-4" style="color: var(--secondary);"></i>
-                    <h5 class="card-title mt-3">Autenticación Segura</h5>
-                    <p class="card-text">Soporta autenticación simétrica y asimétrica con tokens JWT para máxima seguridad.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 mb-4">
-            <div class="card hover-card border-0 shadow-sm h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-currency-dollar display-4" style="color: var(--secondary);"></i>
-                    <h5 class="card-title mt-3">Pagos y Reembolsos</h5>
-                    <p class="card-text">Integra PayPal para pagos y gestiona reembolsos de forma sencilla.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 mb-4">
-            <div class="card hover-card border-0 shadow-sm h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-envelope display-4" style="color: var(--secondary);"></i>
-                    <h5 class="card-title mt-3">Notificaciones</h5>
-                    <p class="card-text">Recibe alertas por correo cuando el stock de productos esté bajo.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 mb-4">
-            <div class="card hover-card border-0 shadow-sm h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-file-earmark-pdf display-4" style="color: var(--secondary);"></i>
-                    <h5 class="card-title mt-3">Informes en PDF</h5>
-                    <p class="card-text">Descarga historiales de pedidos y productos en formato PDF.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 mb-4">
-            <div class="card hover-card border-0 shadow-sm h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-person-check display-4" style="color: var(--secondary);"></i>
-                    <h5 class="card-title mt-3">Sistema de Roles</h5>
-                    <p class="card-text">Controla el acceso con roles de useristrador y usuario.</p>
-                </div>
-            </div>
-        </div>
-    </div>
+    </section>
 
     <!-- Requisitos -->
-    <div class="row mb-5">
-        <h2 class="text-center mb-4" style="color: var(--text);">Requisitos para Empezar</h2>
-        <div class="col-md-6 offset-md-3">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body">
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item"><i class="bi bi-check-circle-fill text-success me-2"></i> Visual Studio 2022 (última versión)</li>
-                        <li class="list-group-item"><i class="bi bi-check-circle-fill text-success me-2"></i> SQL Server (última versión)</li>
-                        <li class="list-group-item"><i class="bi bi-check-circle-fill text-success me-2"></i> .NET 9.0</li>
-                        <li class="list-group-item"><i class="bi bi-check-circle-fill text-success me-2"></i> Windows 10 o 11 (verificado)</li>
-                        <li class="list-group-item"><i class="bi bi-info-circle-fill text-primary me-2"></i> Opcional: Docker, Redis, Azure Data Studio</li>
-                    </ul>
+    <section class="mb-5">
+        <h2 class="text-center mb-4">Requisitos para Empezar</h2>
+        <div class="row">
+            <div class="col-md-6 offset-md-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item py-3"><i class="bi bi-check-circle-fill text-success me-2"></i> Visual Studio 2022 (última versión)</li>
+                            <li class="list-group-item py-3"><i class="bi bi-check-circle-fill text-success me-2"></i> SQL Server (última versión)</li>
+                            <li class="list-group-item py-3"><i class="bi bi-check-circle-fill text-success me-2"></i> .NET 11.0</li>
+                            <li class="list-group-item py-3"><i class="bi bi-check-circle-fill text-success me-2"></i> Windows 10 o 11 (verificado)</li>
+                            <li class="list-group-item py-3"><i class="bi bi-info-circle-fill text-primary me-2"></i> Opcional: Docker, Redis, Azure Data Studio</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- Call to Action -->
-    <div class="text-center">
-        <h3 style="color: var(--primary);">¿Listo para gestionar tu inventario?</h3>
+    <div class="text-center border-top pt-5">
+        <h3>¿Listo para gestionar tu inventario?</h3>
         <p class="text-muted">Explora la documentación completa o inicia sesión para comenzar.</p>
-        <a href="https://docs.microsoft.com/aspnet/core" class="btn btn-primary" target="_blank">
-            <i class="bi bi-book nav-icon"></i> Documentación Completa
-        </a>
-        <a asp-controller="Auth" asp-action="Register" class="btn btn-secondary ms-2">
-            <i class="bi bi-person-plus nav-icon"></i> Registrarse
-        </a>
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+            <a href="https://docs.microsoft.com/aspnet/core" class="btn btn-outline-primary" target="_blank" rel="noopener">
+                <i class="bi bi-book nav-icon"></i> Documentación Completa
+            </a>
+            <a asp-controller="Auth" asp-action="Register" class="btn btn-secondary">
+                <i class="bi bi-person-plus nav-icon"></i> Registrarse
+            </a>
+        </div>
     </div>
 </div>

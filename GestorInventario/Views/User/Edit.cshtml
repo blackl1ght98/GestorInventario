@@ -1,4 +1,4 @@
-﻿@using GestorInventario.ViewModels.Users
+@using GestorInventario.ViewModels.Users
 
 
 @model EditUserFormViewModel
@@ -10,116 +10,103 @@
 <div class="container my-5">
     <div class="row justify-content-center">
         <div class="col-12 col-md-8 col-lg-6">
-            <div class="card border-0 shadow-sm" style="border-radius: 1rem;">
-                <div class="card-body p-5">
-                    <h3 class="text-center mb-4 fw-bold" style="color: var(--primary);">Editar Usuario</h3>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <h1 class="h3 text-center mb-4 fw-bold text-primary">Editar Usuario</h1>
+
                     <!-- Mensaje de éxito o advertencia de cambio de email -->
-                    @if (TempData["SuccessMessage"] != null)
-                    {
-                        <div class="alert alert-info alert-dismissible fade show mb-4" role="alert">
-                            <i class="bi bi-info-circle-fill me-2"></i> @TempData["SuccessMessage"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                        </div>
-                    }
-                    <form asp-action="Edit" asp-controller="Admin" method="post">
-                       
+                    @* SuccessMessage y ErrorMessage los muestra el layout (_Alerts). *@
+
+                    @* El POST de edición vive en UserController, no en un controlador "Admin". *@
+                    <form asp-action="Edit" asp-controller="User" method="post">
                         <input type="hidden" asp-for="Id" />
                         <input type="hidden" asp-for="EsEdicionPropia" />
 
                         <!-- Email -->
                         <div class="mb-4">
                             <div class="input-group">
-                                <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                    <i class="bi bi-envelope" style="color: var(--secondary);"></i>
+                                <span class="input-group-text input-icon">
+                                    <i class="bi bi-envelope"></i>
                                 </span>
-                                <input type="email" class="form-control form-control-lg" id="Email" asp-for="Email" placeholder="Correo Electrónico"  />
+                                <input type="email" class="form-control form-control-lg" id="Email" asp-for="Email" placeholder="Correo Electrónico" />
                             </div>
-                            <span asp-validation-for="Email" class="text-danger"></span>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
                         </div>
 
                         <!-- Nombre Completo -->
                         <div class="mb-4">
                             <div class="input-group">
-                                <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                    <i class="bi bi-person" style="color: var(--secondary);"></i>
+                                <span class="input-group-text input-icon">
+                                    <i class="bi bi-person"></i>
                                 </span>
-                                <input type="text" class="form-control form-control-lg" id="NombreCompleto" asp-for="NombreCompleto" placeholder="Nombre Completo"  />
+                                <input type="text" class="form-control form-control-lg" id="NombreCompleto" asp-for="NombreCompleto" placeholder="Nombre Completo" />
                             </div>
-                            <span asp-validation-for="NombreCompleto" class="text-danger"></span>
+                            <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
                         </div>
 
                         <!-- Fecha de Nacimiento -->
                         <div class="mb-4">
                             <div class="input-group">
-                                <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                    <i class="bi bi-calendar" style="color: var(--secondary);"></i>
+                                <span class="input-group-text input-icon">
+                                    <i class="bi bi-calendar"></i>
                                 </span>
-                                <input type="date" class="form-control form-control-lg" id="FechaNacimiento" asp-for="FechaNacimiento"  />
+                                <input type="date" class="form-control form-control-lg" id="FechaNacimiento" asp-for="FechaNacimiento" />
                             </div>
-                            <span asp-validation-for="FechaNacimiento" class="text-danger"></span>
+                            <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
                         </div>
 
                         <!-- Teléfono -->
                         <div class="mb-4">
                             <div class="input-group">
-                                <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                    <i class="bi bi-telephone" style="color: var(--secondary);"></i>
+                                <span class="input-group-text input-icon">
+                                    <i class="bi bi-telephone"></i>
                                 </span>
-                                <input type="text" class="form-control form-control-lg" id="Telefono" asp-for="Telefono" placeholder="Teléfono"  />
+                                <input type="text" class="form-control form-control-lg" id="Telefono" asp-for="Telefono" placeholder="Teléfono" />
                             </div>
-                            <span asp-validation-for="Telefono" class="text-danger"></span>
+                            <span asp-validation-for="Telefono" class="text-danger small"></span>
                         </div>
 
                         <!-- Dirección -->
                         <div class="mb-4">
                             <div class="input-group">
-                                <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                    <i class="bi bi-geo-alt" style="color: var(--secondary);"></i>
+                                <span class="input-group-text input-icon">
+                                    <i class="bi bi-geo-alt"></i>
                                 </span>
-                                <input type="text" class="form-control form-control-lg" id="Direccion" asp-for="Direccion" placeholder="Dirección"  />
+                                <input type="text" class="form-control form-control-lg" id="Direccion" asp-for="Direccion" placeholder="Dirección" />
                             </div>
-                            <span asp-validation-for="Direccion" class="text-danger"></span>
+                            <span asp-validation-for="Direccion" class="text-danger small"></span>
                         </div>
 
                         <!-- Ciudad -->
                         <div class="mb-4">
                             <div class="input-group">
-                                <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                    <i class="bi bi-building" style="color: var(--secondary);"></i>
+                                <span class="input-group-text input-icon">
+                                    <i class="bi bi-building"></i>
                                 </span>
-                                <input type="text" class="form-control form-control-lg" id="Ciudad" asp-for="Ciudad" placeholder="Ciudad"  />
+                                <input type="text" class="form-control form-control-lg" id="Ciudad" asp-for="Ciudad" placeholder="Ciudad" />
                             </div>
-                            <span asp-validation-for="Ciudad" class="text-danger"></span>
+                            <span asp-validation-for="Ciudad" class="text-danger small"></span>
                         </div>
 
                         <!-- Código Postal -->
                         <div class="mb-4">
                             <div class="input-group">
-                                <span class="input-group-text" style="background-color: var(--background); border-color: var(--secondary);">
-                                    <i class="bi bi-mailbox" style="color: var(--secondary);"></i>
+                                <span class="input-group-text input-icon">
+                                    <i class="bi bi-mailbox"></i>
                                 </span>
-                                <input type="text" class="form-control form-control-lg" id="CodigoPostal" asp-for="CodigoPostal" placeholder="Código Postal"  />
+                                <input type="text" class="form-control form-control-lg" id="CodigoPostal" asp-for="CodigoPostal" placeholder="Código Postal" />
                             </div>
-                            <span asp-validation-for="CodigoPostal" class="text-danger"></span>
+                            <span asp-validation-for="CodigoPostal" class="text-danger small"></span>
                         </div>
 
-                   
-
                         <!-- Mensaje de error -->
-                        @if (TempData["ErrorMessage"] != null)
-                        {
-                            <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
-                                @TempData["ErrorMessage"]
-                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-                            </div>
-                        }
 
                         <!-- Botones -->
-                        <div class="d-flex justify-content-between">
-                            <button type="submit" class="btn btn-primary btn-lg">
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-primary btn-lg flex-grow-1">
                                 <i class="bi bi-save nav-icon"></i> Guardar Cambios
                             </button>
-                            <a asp-action="Index" asp-controller="User" class="btn btn-outline-secondary btn-lg">
+                            <a asp-action="Index" asp-controller="User" class="btn btn-outline-secondary btn-lg flex-grow-1">
                                 <i class="bi bi-arrow-left nav-icon"></i> Cancelar
                             </a>
                         </div>
@@ -129,4 +116,3 @@
         </div>
     </div>
 </div>
-

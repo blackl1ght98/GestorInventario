@@ -22,7 +22,14 @@
                                 <p class="mb-0">
                                     <i class="bi bi-person text-muted me-2"></i>
                                     <strong>Usuario asignado:</strong>
-                                    @(Model.NombreUsuario ?? "<span class='text-muted'>Sin usuario</span>")
+                                    @if (string.IsNullOrEmpty(Model.NombreUsuario))
+                                    {
+                                        <span class="text-muted">Sin usuario</span>
+                                    }
+                                    else
+                                    {
+                                        @Model.NombreUsuario
+                                    }
                                 </p>
                             </div>
 

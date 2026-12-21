@@ -244,6 +244,8 @@ namespace GestorInventario.Controllers.UserController
                 {
                     return View(userVM);
                 }
+                // El layout (_Alerts) la muestra y la consume en la página siguiente,
+                // así que no puede colarse en vistas de otros módulos.
                 TempData["SuccessMessage"] = result.Message;
               
                 return RedirectToAction(nameof(Edit));
