@@ -5,6 +5,6 @@ namespace GestorInventario.Application.Interfaces.Services
 {
     public interface INotificationService
     {
-        Task<OperationResult<string>> CrearNotificacion( string titulo, string mensaje, TipoNotificacion tipo);
+        Task<OperationResult<string>> CrearNotificacionAsync( string titulo, string mensaje, TipoNotificacion tipo);
     }
 }

@@ -42,7 +42,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                 new[] { AppContext.BaseDirectory, environment.ContentRootPath },
                 EmailViewExtensions.ViewFileNames.ToArray());
 
-        public async Task<bool> BuildEmail(string correo, string subject, EmailView view, object model)
+        public async Task<bool> BuildEmailAsync(string correo, string subject, EmailView view, object model)
         {
             var email = new MimeMessage();
             var username = _environmentConfig.EmailUser;

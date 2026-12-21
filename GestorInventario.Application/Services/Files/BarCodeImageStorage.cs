@@ -12,6 +12,6 @@ namespace GestorInventario.Application.Services.Files
             _gestor = gestor;
         }
         public async Task<string> SaveAsync(byte[] bytes, string extension, string folder)
-       => await _gestor.GuardarArchivo(bytes, extension, folder);
+       => await _gestor.GuardarArchivoAsync(bytes, extension, folder);
     }
 }

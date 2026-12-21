@@ -81,7 +81,7 @@ namespace GestorInventario.Application.Services.BackgroundServices
                     {
                         try
                         {
-                            var enviado = await _emailService.SendEmailAsyncLowStock(
+                            var enviado = await _emailService.SendLowStockEmailAsync(
                                 new EmailDto { ToEmail = email },
                                 lowStockData);
 

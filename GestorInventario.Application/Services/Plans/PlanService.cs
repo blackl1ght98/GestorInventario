@@ -146,7 +146,7 @@ namespace GestorInventario.Application.Services.Plans
             }
 
             // Obtener los detalles del plan desde PayPal para verificar la moneda
-            var planDetails = await _paypalSubscriptionService.ObtenerDetallesPlan(request.PlanId);
+            var planDetails = await _paypalSubscriptionService.ObtenerDetallesPlanAsync(request.PlanId);
             if (!planDetails.Success || planDetails.Data == null)
                 return OperationResult<string>.Fail(planDetails.Message);
 

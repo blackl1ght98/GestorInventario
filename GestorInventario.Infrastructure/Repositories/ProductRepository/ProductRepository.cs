@@ -17,7 +17,7 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
         public IQueryable<Productos> ObtenerTodosLosProductos() =>
             _context.Productos.ConProveedor().OrderBy(p => p.Id);
 
-        public async Task<bool> ObtenerCodigoUPC(string code) => await _context.Productos.AnyAsync(p => p.CodigoBarras == code);
+        public async Task<bool> ObtenerCodigoUPCAsync(string code) => await _context.Productos.AnyAsync(p => p.CodigoBarras == code);
 
         public async Task<OperationResult<Productos>> AgregarProductoAsync(Productos producto) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(producto), producto);
@@ -25,7 +25,7 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
         public async Task<bool> ExisteNombreProductoAsync(string nombre) =>
             await _context.Productos.AnyAsync(x => x.NombreProducto == nombre);
 
-        public async Task<List<Proveedores>> ObtenerProveedores() =>
+        public async Task<List<Proveedores>> ObtenerProveedoresAsync() =>
             await _context.Proveedores.ConUsuario(incluirUsuario: false).ToListAsync();
 
         public async Task<Productos> ObtenerProductoPorIdAsync(int id) =>
@@ -41,7 +41,7 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
                 .ThenInclude(dp => dp.Pedido)
                 .FirstOrDefaultAsync(m => m.Id == Id);
 
-        public async Task<DetallePedido> ObtenerDetallesCarrito(int idCarrito, int idProducto) =>
+        public async Task<DetallePedido> ObtenerDetallesCarritoAsync(int idCarrito, int idProducto) =>
             await _context.DetallePedido
                 .DelPedido(idCarrito)
                 .FirstOrDefaultAsync(d => d.ProductoId == idProducto);

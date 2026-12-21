@@ -33,7 +33,7 @@ public class PedidoService : IPedidoService
         _userRepository = userRepository;
     }
 
-    public async Task<OperationResult<string>> EliminarPedido(int id)
+    public async Task<OperationResult<string>> EliminarPedidoAsync(int id)
     {
         var pedido = await _pedidoRepository.ObtenerPedidoParaEliminarAsync(id);
         if (pedido == null)
@@ -191,7 +191,7 @@ public class PedidoService : IPedidoService
             "Captura registrada y pedido marcado como pagado; pendiente de sincronización con PayPal.");
     }
 
-    public async Task<OperationResult<string>> AddInfoTrackingOrder(int pedidoId, string tracking, string carrier)
+    public async Task<OperationResult<string>> AgregarInfoTrackingAsync(int pedidoId, string tracking, string carrier)
     {
         var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
         if (pedido == null)
@@ -222,7 +222,7 @@ public class PedidoService : IPedidoService
      
         var capturas = await _pedidoRepository.ObtenerCapturasPorPedidoAsync(id);
         var paymentId = capturas.FirstOrDefault()?.PaymentId;
-        var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+        var pedidoUsuario = await _userRepository.ObtenerUsuarioPorIdAsync(pedido.IdUsuario);
 
         var dto = DetalleOrdenMapper.ToDto(pedido, detalles, paymentId, pedidoUsuario);
 

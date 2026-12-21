@@ -83,7 +83,7 @@ namespace GestorInventario.Application.Services.User
                 {
                     if (!esPrimerUsuario)
                     {
-                        var correo = await _emailService.SendEmailAsyncRegister(
+                        var correo = await _emailService.SendRegisterEmailAsync(
                             new EmailDto { ToEmail = model.Email }, usuario.Id);
                         if (!correo.IsSuccess)
                             _logger.LogWarning("No se pudo enviar el email de confirmación");
@@ -94,7 +94,7 @@ namespace GestorInventario.Application.Services.User
 
         public async Task<OperationResult<string>> EditarUsuarioAsync(EditUserDto dto)
         {
-            var resultado = await _userRepository.ObtenerUsuarioPorId(dto.Id);
+            var resultado = await _userRepository.ObtenerUsuarioPorIdAsync(dto.Id);
             if (resultado is null)
                 return OperationResult<string>.Fail();
 
@@ -130,7 +130,7 @@ namespace GestorInventario.Application.Services.User
                     if (cambioEmail)
                     {
                         // Pasamos el nuevo correo al servicio de envío de emails
-                        var correo = await _emailService.SendEmailAsyncConfirmEmail(
+                        var correo = await _emailService.SendConfirmEmailAsync(
                             new EmailDto { ToEmail = dto.Email }, resultado.Id);
 
                         if (!correo.Success)
@@ -231,7 +231,7 @@ namespace GestorInventario.Application.Services.User
         private async Task<OperationResult<Usuarios>> ValidarTokenConfirmacionAsync(
             int usuarioId, string token, string tipoToken, Func<Usuarios, bool> yaValidado)
         {
-            var usuario = await _userRepository.ObtenerUsuarioPorId(usuarioId);
+            var usuario = await _userRepository.ObtenerUsuarioPorIdAsync(usuarioId);
             if (usuario is null)
             {
                 _logger.LogWarning("Intento de confirmar un usuario inexistente con ID {UserId}", usuarioId);
@@ -265,7 +265,7 @@ namespace GestorInventario.Application.Services.User
 
         public async Task<OperationResult<string>> CambiarEstadoUsuarioAsync(int id, bool activar)
         {
-            var usuario = await _userRepository.ObtenerUsuarioPorId(id);
+            var usuario = await _userRepository.ObtenerUsuarioPorIdAsync(id);
             if (usuario == null) return OperationResult<string>.Fail();
 
             usuario.BajaUsuario = !activar;

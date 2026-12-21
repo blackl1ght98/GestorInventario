@@ -124,7 +124,7 @@ namespace GestorInventario.Controllers.PedidosControllers
 
                 if ( pedido.Message.Contains("El carrito"))
                 {
-                    await _notificationService.CrearNotificacion("Carrito Vacio",
+                    await _notificationService.CrearNotificacionAsync("Carrito Vacio",
                         "No se puede mostrar el detalle porque el carrito está vacío.", TipoNotificacion.Error);
                   
                 }

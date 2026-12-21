@@ -87,7 +87,7 @@ public class ResendConfirmationBackgroundService : BackgroundService
                             continue;
 
                         // Enviar nuevo enlace de confirmación.
-                        var resultado = await emailService.SendEmailAsyncRegister(
+                        var resultado = await emailService.SendRegisterEmailAsync(
                             new EmailDto { ToEmail = usuario.Email }, usuario.Id);
 
                         if (resultado.Success)

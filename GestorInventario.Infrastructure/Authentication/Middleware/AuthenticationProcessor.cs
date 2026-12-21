@@ -177,7 +177,7 @@ public class AuthenticationProcessor : IAuthenticationProcessor
             return true;
         }
 
-        var user = await _userRepository.ObtenerUsuarioPorId(userId);
+        var user = await _userRepository.ObtenerUsuarioPorIdAsync(userId);
         if (user is null || user.BajaUsuario || !user.ConfirmacionEmail)
         {
             _logger.LogWarning("Renovación rechazada: usuario {UserId} inexistente, dado de baja o sin confirmar", userId);

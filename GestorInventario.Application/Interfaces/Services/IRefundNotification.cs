@@ -5,6 +5,6 @@ namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IRefundNotification
     {
-        Task<OperationResult<string>> EnviarEmailNotificacionRembolso(int pedidoId, IEnumerable<int> detalleIdsReembolsados, decimal montoReembolsado, string motivo);
+        Task<OperationResult<string>> EnviarEmailNotificacionRembolsoAsync(int pedidoId, IEnumerable<int> detalleIdsReembolsados, decimal montoReembolsado, string motivo);
     }
 }

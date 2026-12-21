@@ -26,7 +26,7 @@ namespace GestorInventario.Application.Services.Authentication
                 return OperationResult<string>.Fail("El correo electronico no existe");
             }
 
-            var usuario = await _userRepository.ObtenerEmail(email);
+            var usuario = await _userRepository.ObtenerEmailAsync(email);
             if (usuario == null)
                 return OperationResult<string>.Fail();
 

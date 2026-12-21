@@ -22,7 +22,7 @@ namespace GestorInventario.Application.Services.Authentication
 
         public async Task<OperationResult<TokenResponseDto>> GenerarTokenAsync(int usuarioId)
         {
-            var usuarioDB = await _userRepository.ObtenerUsuarioPorId(usuarioId);
+            var usuarioDB = await _userRepository.ObtenerUsuarioPorIdAsync(usuarioId);
             if (usuarioDB is null)
                 return OperationResult<TokenResponseDto>.Fail();
 

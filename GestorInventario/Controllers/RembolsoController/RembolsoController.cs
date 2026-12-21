@@ -105,7 +105,7 @@ namespace GestorInventario.Controllers.RembolsoController
                 _background.Enqueue(async (sp, ct) =>
                 {
                     var notificar = sp.GetRequiredService<IRefundNotification>();
-                    await notificar.EnviarEmailNotificacionRembolso(
+                    await notificar.EnviarEmailNotificacionRembolsoAsync(
                         finalResult.PedidoId,
                         finalResult.DetallesIds,
                         finalResult.AmountRefunded,
@@ -144,7 +144,7 @@ namespace GestorInventario.Controllers.RembolsoController
                 _background.Enqueue(async (sp, ct) =>
                 {
                     var notificar = sp.GetRequiredService<IRefundNotification>();
-                    await notificar.EnviarEmailNotificacionRembolso(
+                    await notificar.EnviarEmailNotificacionRembolsoAsync(
                         datos.pedidoId,
                         new[] { datos.detalleId },
                         total,

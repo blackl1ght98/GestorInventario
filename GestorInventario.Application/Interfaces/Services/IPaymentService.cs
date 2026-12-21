@@ -6,14 +6,14 @@ namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IPaymentService
     {
-        Task<OperationResult<string>> Pagar(string moneda, int userId);
+        Task<OperationResult<string>> PagarAsync(string moneda, int userId);
 
-        Task<OperationResult<string>> ProcesarRembolso(
+        Task<OperationResult<string>> ProcesarRembolsoAsync(
             PayPalOrderDetailsDto detalles,
             int usuarioActual,
             RefundFormDto form,
             int pedidoId,
             string emailCliente);      
-        Task<OperationResult<string>> ReintentarPago(int pedidoId);
+        Task<OperationResult<string>> ReintentarPagoAsync(int pedidoId);
     }
 }

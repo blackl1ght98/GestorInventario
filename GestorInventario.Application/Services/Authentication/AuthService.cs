@@ -46,7 +46,7 @@ namespace GestorInventario.Application.Services.Authentication
                     "El email y/o la contraseña son incorrectos.");
             }
 
-            var login = await _userRepository.ObtenerEmail(model.Email);
+            var login = await _userRepository.ObtenerEmailAsync(model.Email);
             if (login == null)
             {
                 return OperationResult<(int usuarioId, string email)>.Fail(
@@ -92,7 +92,7 @@ namespace GestorInventario.Application.Services.Authentication
 
             // Validar al usuario antes de consumir el código: un userId forjado
             // no debe poder borrar el código de otro usuario.
-            var user = await _userRepository.ObtenerUsuarioPorId(id);
+            var user = await _userRepository.ObtenerUsuarioPorIdAsync(id);
             if (user is null)
                 return OperationResult<int>.Fail();
 
@@ -187,7 +187,7 @@ namespace GestorInventario.Application.Services.Authentication
             if (userId <= 0)
                 return OperationResult<Usuarios>.Fail("El usuario no es valido");
 
-            var usuario = await _userRepository.ObtenerUsuarioPorId(userId);
+            var usuario = await _userRepository.ObtenerUsuarioPorIdAsync(userId);
             if (usuario == null)
                 return OperationResult<Usuarios>.Fail();
 
@@ -213,14 +213,14 @@ namespace GestorInventario.Application.Services.Authentication
             return OperationResult<Usuarios>.Ok(usuario);
         }
 
-        public async Task<OperationResult<string>> ChangePassword(string passwordAnterior, string passwordActual)
+        public async Task<OperationResult<string>> ChangePasswordAsync(string passwordAnterior, string passwordActual)
         {
             var errorContraseña = PasswordPolicy.Validate(passwordActual);
             if (errorContraseña is not null)
                 return OperationResult<string>.Fail(errorContraseña);
 
             var usuarioId = _currentUserAccesor.GetCurrentUserId();
-            var usuarioDB = await _userRepository.ObtenerUsuarioPorId(usuarioId);
+            var usuarioDB = await _userRepository.ObtenerUsuarioPorIdAsync(usuarioId);
             if (usuarioDB == null)
             {
                 return OperationResult<string>.Fail();
@@ -243,7 +243,7 @@ namespace GestorInventario.Application.Services.Authentication
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
 
-        public async Task<OperationResult<RestorePasswordDto>> PrepareRestorePassModel(int userId, string token)
+        public async Task<OperationResult<RestorePasswordDto>> PrepareRestorePassModelAsync(int userId, string token)
         {
             try
             {
@@ -271,13 +271,13 @@ namespace GestorInventario.Application.Services.Authentication
                 return OperationResult<string>.Fail(
                     "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
 
-            var user = await _userRepository.ObtenerEmail(email);
+            var user = await _userRepository.ObtenerEmailAsync(email);
 
             if (user == null)
                 return OperationResult<string>.Fail(
                     "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
 
-            var userEmail = await _emailService.SendEmailAsyncResetPassword(new EmailDto
+            var userEmail = await _emailService.SendPasswordResetEmailAsync(new EmailDto
             {
                 ToEmail = email
             }, user.Id);

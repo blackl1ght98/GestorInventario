@@ -11,7 +11,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
         IQueryable<Pedidos> ObtenerPedidoUsuario(int userId);     
         Task<Pedidos?> ObtenerPedidoPorIdAsync(int id);
         Task<Pedidos?> ObtenerPedidoPendienteUsuarioAsync(int usuarioId);
-        Task<Pedidos?> ObtenerNumeroPedido(string numPedido);
+        Task<Pedidos?> ObtenerNumeroPedidoAsync(string numPedido);
         Task<List<DetallePedido>> ObtenerDetallesConProductoAsync(int pedidoId);
         Task<List<DetallePedido>> ObtenerDetallesPorPedidoAsync(int pedidoId);
         Task<DetallePedido?> ObtenerDetalleParaReembolsoAsync(int detallePedidoId);

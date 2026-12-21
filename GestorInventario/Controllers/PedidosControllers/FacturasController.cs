@@ -67,7 +67,7 @@ namespace GestorInventario.Controllers.PedidosControllers
 
 
             var emailDto = new EmailDto { ToEmail = emailDestinatario };
-            await _emailService.SendEmailAsyncFactura(emailDto, id);
+            await _emailService.SendInvoiceEmailAsync(emailDto, id);
             TempData["SuccessMessage"] = "Factura enviada por email correctamente.";
             return RedirectToAction("Index", "Pedidos");
             

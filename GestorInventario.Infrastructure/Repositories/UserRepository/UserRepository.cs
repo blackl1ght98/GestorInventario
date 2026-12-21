@@ -72,14 +72,14 @@ namespace GestorInventario.Infrastructure.Repositories.UserRepository
             return usuario;
         }
     
-        public async Task<Usuarios?> ObtenerUsuarioPorId(int id)
+        public async Task<Usuarios?> ObtenerUsuarioPorIdAsync(int id)
         {
             var usuario = await _context.Usuarios.AsTracking()
                 .Include(x => x.IdRolNavigation)
                 .FirstOrDefaultAsync(x => x.Id == id);
             return usuario;
         }  
-        public async Task<Usuarios?> ObtenerEmail(string email) =>
+        public async Task<Usuarios?> ObtenerEmailAsync(string email) =>
             await ObtenerPorEmailConRolAsync(email);
         public async Task<bool> AnyAsync() => await _context.Usuarios.AnyAsync();
         public async Task<List<Usuarios>> ObtenerUsuariosAsync() =>

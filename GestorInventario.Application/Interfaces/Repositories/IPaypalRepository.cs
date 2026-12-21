@@ -6,7 +6,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
     public interface IPaypalRepository
     {
         //Consultas
-        Task<List<SubscriptionDetails>> ObtenerSuscripcionesActivas(string planId);
+        Task<List<SubscriptionDetails>> ObtenerSuscripcionesActivasAsync(string planId);
         IQueryable<SubscriptionDetails> ObtenerSubscripciones();
         IQueryable<UserSubscription> ObtenerSubscripcionesUsuario(int usuarioId);
         Task<PlanDetails?> ObtenerPlanPorIdAsync(string planId);
@@ -18,7 +18,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
         IQueryable<LogRembolso> ObtenerRembolsos();
         Task<LogRembolso?> ObtenerLogRembolsoAsync(int pedidoId);
         List<string> ObtenerCategorias();
-        Task<PayPalPaymentDetails?> ObtenerDetallePagoPorId(string paymentId);
+        Task<PayPalPaymentDetails?> ObtenerDetallePagoPorIdAsync(string paymentId);
         //Operaciones
         Task<OperationResult<PlanDetails>> AgregarPlanAsync(PlanDetails plan);
         Task<OperationResult<LogRembolso>> AgregarRembolsoAsync(LogRembolso rembolso);

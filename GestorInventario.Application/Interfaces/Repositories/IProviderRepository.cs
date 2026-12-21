@@ -7,9 +7,9 @@ namespace GestorInventario.Application.Interfaces.Repositories
     {
         //Consultas
         IQueryable<Proveedores> ObtenerProveedores();
-        Task<Proveedores> ObtenerProveedorId(int id);
-        Task<Proveedores> ObtenerProveedoresConProductos(int Id);
-        Task<Proveedores> ObtenerProveedorNombre(string nombreProveedor);
+        Task<Proveedores> ObtenerProveedorIdAsync(int id);
+        Task<Proveedores> ObtenerProveedoresConProductosAsync(int Id);
+        Task<Proveedores> ObtenerProveedorNombreAsync(string nombreProveedor);
         //Operaciones
  
     

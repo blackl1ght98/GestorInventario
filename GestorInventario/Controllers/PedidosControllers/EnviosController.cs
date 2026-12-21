@@ -68,7 +68,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                 }
 
                 // 4. Guardar resultado en base de datos
-                await _pedidoService.AddInfoTrackingOrder(
+                await _pedidoService.AgregarInfoTrackingAsync(
                     envio.PedidoId,
                     result.Data,//->  numero de seguimiento
                  

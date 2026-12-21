@@ -111,7 +111,7 @@ namespace GestorInventario.Controllers.RoleController
             try
             {
                 var usuario = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _unitOfWork.UserRepository.ObtenerUsuarioPorId(request.Id));
+                    _unitOfWork.UserRepository.ObtenerUsuarioPorIdAsync(request.Id));
 
                 if (usuario == null)
                 {

@@ -184,7 +184,7 @@ namespace GestorInventario.Controllers.UserController
 
                
                 var usuario = await _policyExecutor.ExecutePolicyAsync(
-                    () => _unitOfWork.UserRepository.ObtenerUsuarioPorId(usuarioAEditarId));
+                    () => _unitOfWork.UserRepository.ObtenerUsuarioPorIdAsync(usuarioAEditarId));
 
                 if ( usuario == null)
                 {
@@ -264,7 +264,7 @@ namespace GestorInventario.Controllers.UserController
         {
             try
             {
-                var usuario = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuarioPorId(id));
+                var usuario = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuarioPorIdAsync(id));
                 if (usuario == null)
                 {
                     _logger.LogWarning("Solicitud de borrado con usuario inexistente {RequestedUserId} por {UserId}",

@@ -6,10 +6,10 @@ namespace GestorInventario.Application.Interfaces.Services
     public interface ICarritoService
     {
         Task EliminarCarritoActivoAsync();
-        Task<OperationResult<int>> CrearCarritoUsuario(int userId);
-        Task<OperationResult<string>> Incremento(int id);
-        Task<OperationResult<string>> AgregarProductoAlCarrito(AddProductShopCartDto productoDto);
-        Task<OperationResult<string>> Decremento(int id);
-        Task<OperationResult<string>> EliminarProductoCarrito(int id);
+        Task<OperationResult<int>> ObtenerOCrearCarritoUsuarioAsync(int userId);
+        Task<OperationResult<string>> IncrementarCantidadAsync(int id);
+        Task<OperationResult<string>> AgregarProductoAlCarritoAsync(AddProductShopCartDto productoDto);
+        Task<OperationResult<string>> DecrementarCantidadAsync(int id);
+        Task<OperationResult<string>> EliminarProductoCarritoAsync(int id);
     }
 }

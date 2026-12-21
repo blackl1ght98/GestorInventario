@@ -51,11 +51,11 @@ public class ShopCartTest
         _mockCarrito.Setup(c => c.ObtenerCarritoUsuarioAsync(1)).ReturnsAsync(carrito);
         _mockCarrito.Setup(c => c.ObtenerItemsDelCarritoAsync(10))
             .ReturnsAsync(new List<DetallePedido>());
-        _mockOrder.Setup(o => o.EliminarPedido(10)).ReturnsAsync(OperationResult<string>.Ok());
+        _mockOrder.Setup(o => o.EliminarPedidoAsync(10)).ReturnsAsync(OperationResult<string>.Ok());
 
         await _sut.EliminarCarritoActivoAsync();
 
-        _mockOrder.Verify(o => o.EliminarPedido(10), Times.Once);
+        _mockOrder.Verify(o => o.EliminarPedidoAsync(10), Times.Once);
         _mockLogger.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
@@ -89,7 +89,7 @@ public class ShopCartTest
         await _sut.EliminarCarritoActivoAsync();
 
         _mockCarrito.Verify(c => c.ObtenerItemsDelCarritoAsync(It.IsAny<int>()), Times.Never);
-        _mockOrder.Verify(o => o.EliminarPedido(It.IsAny<int>()), Times.Never);
+        _mockOrder.Verify(o => o.EliminarPedidoAsync(It.IsAny<int>()), Times.Never);
         _mockLogger.Verify(x => x.Log(
             LogLevel.Debug,
             It.IsAny<EventId>(),
@@ -108,7 +108,7 @@ public class ShopCartTest
 
         await _sut.EliminarCarritoActivoAsync();
 
-        _mockOrder.Verify(o => o.EliminarPedido(It.IsAny<int>()), Times.Never);
+        _mockOrder.Verify(o => o.EliminarPedidoAsync(It.IsAny<int>()), Times.Never);
         _mockLogger.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
@@ -134,7 +134,7 @@ public class ShopCartTest
             It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
     }
 
-    // ---------------------------------------------------------- CrearCarritoUsuario
+    // ---------------------------------------------------------- ObtenerOCrearCarritoUsuarioAsync
 
     [Fact]
     public async Task CrearCarritoUsuario_CarritoExistente_DevuelveOkSinCrearNuevo()
@@ -142,7 +142,7 @@ public class ShopCartTest
         var carrito = Carrito();
         _mockCarrito.Setup(c => c.ObtenerCarritoUsuarioAsync(1)).ReturnsAsync(carrito);
 
-        var resultado = await _sut.CrearCarritoUsuario(1);
+        var resultado = await _sut.ObtenerOCrearCarritoUsuarioAsync(1);
 
         Assert.True(resultado.Success);
         Assert.Equal(10, resultado.Data);
@@ -156,7 +156,7 @@ public class ShopCartTest
         _mockPedido.Setup(p => p.AgregarPedidoAsync(It.IsAny<Pedidos>()))
             .ReturnsAsync(OperationResult<Pedidos>.Ok("Guardado"));
 
-        var resultado = await _sut.CrearCarritoUsuario(2);
+        var resultado = await _sut.ObtenerOCrearCarritoUsuarioAsync(2);
 
         Assert.True(resultado.Success);
         _mockPedido.Verify(p => p.AgregarPedidoAsync(It.Is<Pedidos>(ped =>
@@ -170,7 +170,7 @@ public class ShopCartTest
         _mockCarrito.Setup(c => c.ObtenerCarritoUsuarioAsync(3))
             .ThrowsAsync(new Exception("BD caída"));
 
-        var resultado = await _sut.CrearCarritoUsuario(3);
+        var resultado = await _sut.ObtenerOCrearCarritoUsuarioAsync(3);
 
         Assert.False(resultado.Success);
         Assert.Equal("Error al crear el carrito", resultado.Message);
@@ -182,7 +182,7 @@ public class ShopCartTest
             It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
     }
 
-    // ------------------------------------------------------------------- Incremento
+    // ------------------------------------------------------------------- IncrementarCantidadAsync
 
     [Fact]
     public async Task Incremento_ItemExiste_ConStock_IncrementaCantidadYReduceStock()
@@ -196,10 +196,10 @@ public class ShopCartTest
         _mockProducto.Setup(p => p.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.Incremento(1);
+        var resultado = await _sut.IncrementarCantidadAsync(1);
 
         Assert.True(resultado.Success);
-        Assert.Equal("Incremento realizado con exito", resultado.Message);
+        Assert.Equal("IncrementarCantidadAsync realizado con exito", resultado.Message);
         Assert.Equal(3, detalle.Cantidad);
         Assert.Equal(9, producto.Cantidad);
     }
@@ -212,14 +212,14 @@ public class ShopCartTest
         _mockCarrito.Setup(c => c.ObtenerItemDelCarritoAsync(1, It.IsAny<int>())).ReturnsAsync(detalle);
         _mockProducto.Setup(p => p.ObtenerProductoPorIdAsync(5)).ReturnsAsync(producto);
 
-        var resultado = await _sut.Incremento(1);
+        var resultado = await _sut.IncrementarCantidadAsync(1);
 
         Assert.False(resultado.Success);
         Assert.Contains("Inventario insuficiente", resultado.Message);
         _mockProducto.Verify(p => p.ActualizarProductoAsync(It.IsAny<Productos>()), Times.Never);
     }
 
-    // ------------------------------------------------------------------ Decremento
+    // ------------------------------------------------------------------ DecrementarCantidadAsync
 
     [Fact]
     public async Task Decremento_CantidadMayorA1_DecrementaYDevuelveStock()
@@ -233,7 +233,7 @@ public class ShopCartTest
         _mockProducto.Setup(p => p.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.Decremento(1);
+        var resultado = await _sut.DecrementarCantidadAsync(1);
 
         Assert.True(resultado.Success);
         Assert.Equal(2, detalle.Cantidad);
@@ -253,20 +253,20 @@ public class ShopCartTest
         _mockProducto.Setup(p => p.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.Decremento(1);
+        var resultado = await _sut.DecrementarCantidadAsync(1);
 
         Assert.True(resultado.Success);
         Assert.Equal(11, producto.Cantidad);
         _mockPedido.Verify(p => p.EliminarDetallePedidoAsync(detalle), Times.Once);
     }
 
-    // -------------------------------------------------------- AgregarProductoAlCarrito
+    // -------------------------------------------------------- AgregarProductoAlCarritoAsync
 
     [Fact]
     public async Task AgregarProductoAlCarrito_CantidadInvalida_DevuelveFail()
     {
         var dto = new AddProductShopCartDto { IdProducto = 1, Cantidad = 0, UsuarioId = 1 };
-        var resultado = await _sut.AgregarProductoAlCarrito(dto);
+        var resultado = await _sut.AgregarProductoAlCarritoAsync(dto);
 
         Assert.False(resultado.Success);
         Assert.Equal("La cantidad debe ser mayor a cero.", resultado.Message);
@@ -279,7 +279,7 @@ public class ShopCartTest
             .ReturnsAsync(new Productos { Id = 1, Cantidad = 2 });
 
         var dto = new AddProductShopCartDto { IdProducto = 1, Cantidad = 5, UsuarioId = 1 };
-        var resultado = await _sut.AgregarProductoAlCarrito(dto);
+        var resultado = await _sut.AgregarProductoAlCarritoAsync(dto);
 
         Assert.False(resultado.Success);
         Assert.Contains("No hay suficientes productos en stock", resultado.Message);
@@ -292,14 +292,14 @@ public class ShopCartTest
         var producto = new Productos { Id = 5, Cantidad = 10 };
         _mockCarrito.Setup(c => c.ObtenerCarritoUsuarioAsync(1)).ReturnsAsync(carrito);
         _mockProducto.Setup(p => p.ObtenerProductoPorIdAsync(5)).ReturnsAsync(producto);
-        _mockProducto.Setup(p => p.ObtenerDetallesCarrito(10, 5)).ReturnsAsync((DetallePedido)null!);
+        _mockProducto.Setup(p => p.ObtenerDetallesCarritoAsync(10, 5)).ReturnsAsync((DetallePedido)null!);
         _mockPedido.Setup(p => p.AgregarDetallePedidoAsync(It.IsAny<DetallePedido>()))
             .ReturnsAsync(OperationResult<DetallePedido>.Ok());
         _mockProducto.Setup(p => p.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
         var dto = new AddProductShopCartDto { IdProducto = 5, Cantidad = 2, UsuarioId = 1 };
-        var resultado = await _sut.AgregarProductoAlCarrito(dto);
+        var resultado = await _sut.AgregarProductoAlCarritoAsync(dto);
 
         Assert.True(resultado.Success);
         Assert.Equal("Producto agregado con exito", resultado.Message);
@@ -316,14 +316,14 @@ public class ShopCartTest
         var detalle = new DetallePedido { Id = 1, PedidoId = 10, ProductoId = 5, Cantidad = 2 };
         _mockCarrito.Setup(c => c.ObtenerCarritoUsuarioAsync(1)).ReturnsAsync(carrito);
         _mockProducto.Setup(p => p.ObtenerProductoPorIdAsync(5)).ReturnsAsync(producto);
-        _mockProducto.Setup(p => p.ObtenerDetallesCarrito(10, 5)).ReturnsAsync(detalle);
+        _mockProducto.Setup(p => p.ObtenerDetallesCarritoAsync(10, 5)).ReturnsAsync(detalle);
         _mockPedido.Setup(p => p.ActualizarDetallePedidoAsync(detalle))
             .ReturnsAsync(OperationResult<DetallePedido>.Ok());
         _mockProducto.Setup(p => p.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
         var dto = new AddProductShopCartDto { IdProducto = 5, Cantidad = 3, UsuarioId = 1 };
-        var resultado = await _sut.AgregarProductoAlCarrito(dto);
+        var resultado = await _sut.AgregarProductoAlCarritoAsync(dto);
 
         Assert.True(resultado.Success);
         Assert.Equal(5, detalle.Cantidad);
@@ -332,7 +332,7 @@ public class ShopCartTest
         _mockPedido.Verify(p => p.ActualizarDetallePedidoAsync(detalle), Times.Once);
     }
 
-    // ------------------------------------------------------------ EliminarProductoCarrito
+    // ------------------------------------------------------------ EliminarProductoCarritoAsync
 
     [Fact]
     public async Task EliminarProductoCarrito_DetalleNoExiste_DevuelveFail()
@@ -340,7 +340,7 @@ public class ShopCartTest
         _mockCarrito.Setup(c => c.ObtenerItemDelCarritoAsync(99, It.IsAny<int>()))
             .ReturnsAsync((DetallePedido?)null);
 
-        var resultado = await _sut.EliminarProductoCarrito(99);
+        var resultado = await _sut.EliminarProductoCarritoAsync(99);
 
         Assert.False(resultado.Success);
         _mockPedido.Verify(
@@ -359,7 +359,7 @@ public class ShopCartTest
         _mockPedido.Setup(p => p.EliminarDetallePedidoAsync(detalle))
             .ReturnsAsync(OperationResult<DetallePedido>.Ok());
 
-        var resultado = await _sut.EliminarProductoCarrito(1);
+        var resultado = await _sut.EliminarProductoCarritoAsync(1);
 
         Assert.True(resultado.Success);
         Assert.Equal("Eliminacion exitosa del producto", resultado.Message);

@@ -108,7 +108,7 @@ namespace GestorInventario.Application.Services.Refunds
                     nota: $"Reembolso parcial pedido #{pedidoCompleto.Id} - {request.Motivo}")
                 .BindAsync(async reembolso =>
                 {
-                    var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+                    var pedidoUsuario = await _userRepository.ObtenerUsuarioPorIdAsync(pedido.IdUsuario);
                     if (pedidoUsuario is null)
                         return OperationResult<(int, int, decimal, string)>.Fail(
                             "No se encontró el usuario del pedido.");
@@ -325,7 +325,7 @@ namespace GestorInventario.Application.Services.Refunds
             // 3/4. Obtener usuario, registro previo y datos del cliente.
             var usuarioActual = _currentUserAccesor.GetCurrentUserId();
             var rembolsoExistente = await _paypalRepository.ObtenerRembolsoPorNumeroPedidoAsync(pedido.NumeroPedido);
-            var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+            var pedidoUsuario = await _userRepository.ObtenerUsuarioPorIdAsync(pedido.IdUsuario);
             if (pedidoUsuario is null)
                 return OperationResult<string>.Fail("No se encontró el usuario del pedido.");
 
@@ -369,7 +369,7 @@ namespace GestorInventario.Application.Services.Refunds
         public async Task<OperationResult<string>> RefundFormAsync(RefundFormDto form)
         {
             // 1/4. Validar pedido por número (trae capturas incluidas).
-            var pedido = await _pedidoRepository.ObtenerNumeroPedido(form.NumeroPedido);
+            var pedido = await _pedidoRepository.ObtenerNumeroPedidoAsync(form.NumeroPedido);
 
             if (pedido == null)
             {
@@ -412,7 +412,7 @@ namespace GestorInventario.Application.Services.Refunds
             // 4/4. Delegar en PaymentService: orquesta reembolso en PayPal y persistencia.
             var detalles = detallespago.Unwrap();
 
-            var resultado = await _paymentService.ProcesarRembolso(
+            var resultado = await _paymentService.ProcesarRembolsoAsync(
                 detalles,
                 usuarioActual,
                 form,

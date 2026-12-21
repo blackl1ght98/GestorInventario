@@ -59,7 +59,7 @@ public class UserServiceTests
             CodigoPostal = "28001"
         };
 
-        _users.Setup(r => r.ObtenerUsuarioPorId(1)).ReturnsAsync(usuario);
+        _users.Setup(r => r.ObtenerUsuarioPorIdAsync(1)).ReturnsAsync(usuario);
         _users.Setup(r => r.ActualizarUsuarioAsync(It.IsAny<Usuarios>()))
             .ReturnsAsync(OperationResult<string>.Ok(string.Empty, "Edicion realizada con exito"));
 
@@ -76,7 +76,7 @@ public class UserServiceTests
             u.Ciudad == "Ciudad nueva" &&
             u.CodigoPostal == "28001")), Times.Once);
 
-        _email.Verify(e => e.SendEmailAsyncConfirmEmail(
+        _email.Verify(e => e.SendConfirmEmailAsync(
             It.IsAny<EmailDto>(), It.IsAny<int>()), Times.Never);
     }
 }

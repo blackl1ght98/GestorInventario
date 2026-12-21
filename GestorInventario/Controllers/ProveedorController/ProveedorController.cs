@@ -116,7 +116,7 @@ namespace GestorInventario.Controllers.ProveedorController
                     Direccion = model.Direccion,
                     IdUsuario = model.IdUsuario,
                 };
-                var proveedor = await _policyExecutor.ExecutePolicyAsync(() => _providerService.CrearProveedor(dto));
+                var proveedor = await _policyExecutor.ExecutePolicyAsync(() => _providerService.CrearProveedorAsync(dto));
                 if (!proveedor.IsSuccess)
                 {
                     TempData["ErrorMessage"] = proveedor.Message;
@@ -141,7 +141,7 @@ namespace GestorInventario.Controllers.ProveedorController
             {
                 
 
-                var proveedor = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.ProviderRepository.ObtenerProveedorId(id));
+                var proveedor = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.ProviderRepository.ObtenerProveedorIdAsync(id));
                 if (proveedor == null)
                 {
                     _logger.LogInformation("Proveedor no encontrado");
@@ -173,7 +173,7 @@ namespace GestorInventario.Controllers.ProveedorController
             {
              
                
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EliminarProveedor(Id));
+                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EliminarProveedorAsync(Id));
                 if (success.Success)
                 {
                     TempData["SuccessMessage"] = "Los datos se han eliminado con éxito.";
@@ -202,7 +202,7 @@ namespace GestorInventario.Controllers.ProveedorController
 
                 var usuarios = new SelectList(listaUsuarios, "Id", "NombreCompleto");
 
-                var proveedor = await _unitOfWork.ProviderRepository.ObtenerProveedorId(id);
+                var proveedor = await _unitOfWork.ProviderRepository.ObtenerProveedorIdAsync(id);
                 if(proveedor == null)
                 {
                     _logger.LogInformation("Proveedor no encontrado");
@@ -256,7 +256,7 @@ namespace GestorInventario.Controllers.ProveedorController
                     IdUsuario = model.IdUsuario
 
                 };
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EditarProveedor(dto));
+                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EditarProveedorAsync(dto));
 
                 if (success.Success)
                 {

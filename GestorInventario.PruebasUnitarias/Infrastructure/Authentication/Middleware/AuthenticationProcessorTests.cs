@@ -114,7 +114,7 @@ public class AuthenticationProcessorTests
         Assert.Null(context.User.Identity?.Name);
         _keyProviderMock.Verify(p => p.GetKeyAsync(
             It.IsAny<JwtSecurityToken>(), It.IsAny<TokenPurpose>()), Times.Never);
-        _userRepositoryMock.Verify(r => r.ObtenerUsuarioPorId(It.IsAny<int>()), Times.Never);
+        _userRepositoryMock.Verify(r => r.ObtenerUsuarioPorIdAsync(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class AuthenticationProcessorTests
         var nuevoRefresh = CrearToken("7", DateTime.UtcNow.AddHours(24),
             proposito: JwtTokenConstants.RefreshPurpose);
 
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(new Usuarios
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(new Usuarios
         {
             Id = 7,
             Email = "user@test.com",
@@ -211,7 +211,7 @@ public class AuthenticationProcessorTests
         var accessExpirado = CrearToken("7", DateTime.UtcNow.AddMinutes(-10));
         var refresh = CrearToken("7", DateTime.UtcNow.AddHours(1),
             proposito: JwtTokenConstants.RefreshPurpose);
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(new Usuarios
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(new Usuarios
         {
             Id = 7,
             Email = "user@test.com",
@@ -236,7 +236,7 @@ public class AuthenticationProcessorTests
         var accessExpirado = CrearToken("7", DateTime.UtcNow.AddMinutes(-10));
         var refreshSinJti = CrearToken("7", DateTime.UtcNow.AddHours(1), jti: "42",
             proposito: JwtTokenConstants.RefreshPurpose);
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(new Usuarios
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(new Usuarios
         {
             Id = 7,
             Email = "user@test.com",
@@ -265,7 +265,7 @@ public class AuthenticationProcessorTests
         var setCookie = context.Response.Headers["Set-Cookie"].ToString();
         Assert.Contains("auth=", setCookie);
         Assert.Contains("refreshToken=", setCookie);
-        _userRepositoryMock.Verify(r => r.ObtenerUsuarioPorId(It.IsAny<int>()), Times.Never);
+        _userRepositoryMock.Verify(r => r.ObtenerUsuarioPorIdAsync(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public class AuthenticationProcessorTests
     {
         var refreshValido = CrearToken("99", DateTime.UtcNow.AddHours(1),
             proposito: JwtTokenConstants.RefreshPurpose);
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(99)).ReturnsAsync((Usuarios?)null);
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorIdAsync(99)).ReturnsAsync((Usuarios?)null);
         var context = ContextoConCookies(("refreshToken", refreshValido));
 
         Assert.False(await Ejecutar(_sut, context));
@@ -301,7 +301,7 @@ public class AuthenticationProcessorTests
         var accessExpirado = CrearToken("7", DateTime.UtcNow.AddMinutes(-10));
         var refresh = CrearToken("7", DateTime.UtcNow.AddHours(1),
             proposito: JwtTokenConstants.RefreshPurpose);
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(new Usuarios
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(new Usuarios
         {
             Id = 7,
             Email = "user@test.com",

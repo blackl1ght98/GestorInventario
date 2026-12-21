@@ -112,7 +112,7 @@ public class ProductoServiceTests
             p.Imagen == "/imagenes/foto_optimizada.jpg")), Times.Once);
     }
 
-    // ------------------------------------------------------------ EditarProducto
+    // ------------------------------------------------------------ EditarProductoAsync
 
     [Fact]
     public async Task EditarProducto_ProductoNoExiste_DevuelveFail()
@@ -149,7 +149,7 @@ public class ProductoServiceTests
         Assert.Equal("/imagenes/vieja.jpg", producto.Imagen);
         _mockImageOptimizer.Verify(i => i.OptimizeAndSaveImageAsync(
             It.IsAny<byte[]>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
-        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class ProductoServiceTests
 
         Assert.True(resultado.Success);
         Assert.Equal("/imagenes/nueva_optimizada.jpg", producto.Imagen);
-        _mockArchivos.Verify(a => a.BorrarArchivo("vieja.jpg", CarpetasContenido.Imagenes), Times.Once);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync("vieja.jpg", CarpetasContenido.Imagenes), Times.Once);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class ProductoServiceTests
 
         await _sut.EditarProductoAsync(dto, usuarioId: 1);
 
-        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     // ------------------------------------------------------------ EliminarProducto
@@ -230,8 +230,8 @@ public class ProductoServiceTests
         var resultado = await _sut.EliminarProductoAsync(1);
 
         Assert.True(resultado.Success);
-        _mockArchivos.Verify(a => a.BorrarArchivo("producto1.jpg", CarpetasContenido.Imagenes), Times.Once);
-        _mockArchivos.Verify(a => a.BorrarArchivo("code1.png", "barcodes"), Times.Once);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync("producto1.jpg", CarpetasContenido.Imagenes), Times.Once);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync("code1.png", "barcodes"), Times.Once);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class ProductoServiceTests
         var resultado = await _sut.EliminarProductoAsync(2);
 
         Assert.True(resultado.Success);
-        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public class ProductoServiceTests
         var resultado = await _sut.EliminarProductoAsync(3);
 
         Assert.True(resultado.Success);
-        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
@@ -287,6 +287,6 @@ public class ProductoServiceTests
 
         await _sut.EliminarProductoAsync(4);
 
-        _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _mockArchivos.Verify(a => a.BorrarArchivoAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 }

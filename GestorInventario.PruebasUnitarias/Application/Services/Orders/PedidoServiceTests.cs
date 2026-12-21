@@ -60,7 +60,7 @@ public class PedidoServiceTests
             .Setup(r => r.ObtenerPedidoParaEliminarAsync(42))
             .ReturnsAsync(pedido);
 
-        var resultado = await _sut.EliminarPedido(42);
+        var resultado = await _sut.EliminarPedidoAsync(42);
 
         Assert.True(resultado.Success);
         _mockOrderRepository.Verify(
@@ -82,7 +82,7 @@ public class PedidoServiceTests
             .Setup(r => r.ObtenerPedidoParaEliminarAsync(42))
             .ReturnsAsync(pedido);
 
-        var resultado = await _sut.EliminarPedido(42);
+        var resultado = await _sut.EliminarPedidoAsync(42);
 
         Assert.False(resultado.Success);
         _mockOrderRepository.Verify(
@@ -96,7 +96,7 @@ public class PedidoServiceTests
             .Setup(r => r.ObtenerPedidoParaEliminarAsync(42))
             .ReturnsAsync((Pedidos?)null);
 
-        var resultado = await _sut.EliminarPedido(42);
+        var resultado = await _sut.EliminarPedidoAsync(42);
 
         Assert.False(resultado.Success);
         _mockOrderRepository.Verify(

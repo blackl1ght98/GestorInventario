@@ -38,7 +38,7 @@ public class AuthServiceTests
         _currentUser.Setup(c => c.GetClientIpAddress()).Returns("127.0.0.1");
         _cache.Setup(c => c.GetStringAsync("MFA_Attempts_127.0.0.1_7")).ReturnsAsync((string?)null);
         _cache.Setup(c => c.GetStringAsync("MFA_7")).ReturnsAsync("123456");
-        _users.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(new Usuarios { Id = 7 });
+        _users.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(new Usuarios { Id = 7 });
 
         var resultado = await _sut.CompletarMfaAsync("7", "123456");
 
@@ -51,7 +51,7 @@ public class AuthServiceTests
     [Fact]
     public async Task SetNewPasswordAsync_TokenInvalido_ConsultaUsuarioUnaSolaVez()
     {
-        _users.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(new Usuarios
+        _users.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(new Usuarios
         {
             Id = 7,
             EmailVerificationToken = "token-correcto",
@@ -67,7 +67,7 @@ public class AuthServiceTests
         });
 
         Assert.False(resultado.Success);
-        _users.Verify(r => r.ObtenerUsuarioPorId(7), Times.Once);
+        _users.Verify(r => r.ObtenerUsuarioPorIdAsync(7), Times.Once);
         _hash.Verify(h => h.Hash(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
     }
 
@@ -85,7 +85,7 @@ public class AuthServiceTests
                 : null,
             TemporaryPassword = "hash-temp"
         };
-        _users.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(usuario);
+        _users.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(usuario);
 
         var resultado = await _sut.SetNewPasswordAsync(new SetNewPasswordDto
         {
@@ -118,7 +118,7 @@ public class AuthServiceTests
             TemporaryPassword = "hash-temp",
             ResetTokenSalt = salt
         };
-        _users.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(usuario);
+        _users.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(usuario);
         _hash.Setup(h => h.Hash("temp", salt)).Returns(new HashResult { Hash = "hash-temp", Salt = salt });
         _hash.Setup(h => h.Hash("Nueva123!")).Returns(new HashResult { Hash = "hash-nueva", Salt = salt });
 

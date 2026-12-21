@@ -43,7 +43,7 @@
         </div>
 
         <div class="card-footer bg-light border-0 text-end">
-            <form asp-action="EliminarProductoCarrito" method="post" class="d-inline">
+            <form asp-action="EliminarProductoCarritoAsync" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@Model.IdDetallePedido" />
                 <button type="submit" class="btn btn-outline-danger btn-sm">

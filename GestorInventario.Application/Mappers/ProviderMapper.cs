@@ -5,7 +5,7 @@ namespace GestorInventario.Application.Mappers;
 
 public static class ProviderMapper
 {
-    public static Proveedores CrearProveedor(CrearProveedorDto model)
+    public static Proveedores ToEntity(CrearProveedorDto model)
     {
         return new Proveedores
         {
@@ -16,7 +16,7 @@ public static class ProviderMapper
         };
     }
 
-    public static void EditarProveedor(Proveedores proveedor, EditarProveedorDto model)
+    public static void AplicarCambios(Proveedores proveedor, EditarProveedorDto model)
     {
         proveedor.NombreProveedor = model.NombreProveedor;
         proveedor.Contacto = model.Contacto;

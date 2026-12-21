@@ -6,14 +6,14 @@ namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IPedidoService
     {
-        Task<OperationResult<string>> EliminarPedido(int Id);
+        Task<OperationResult<string>> EliminarPedidoAsync(int Id);
 
         Task<OperationResult<string>> SincronizarDetallePagoAsync(string id, int pedidoId);
     
         Task<OperationResult<int>> RegistrarCapturaYMarcarPedidoPagadoAsync(
             PaymentCapturedDto capture, string paymentId);
 
-        Task<OperationResult<string>> AddInfoTrackingOrder(int pedidoId, string tracking, string carrier);
+        Task<OperationResult<string>> AgregarInfoTrackingAsync(int pedidoId, string tracking, string carrier);
         Task<OperationResult<PedidoDetalleDto>> ObtenerDetallesPedidoAsync(int id);
     }
 }

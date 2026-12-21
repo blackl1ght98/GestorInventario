@@ -142,7 +142,7 @@ namespace GestorInventario.Application.Services.Producto
             if (seGeneroNuevaImagen && !string.IsNullOrEmpty(imagenAnterior))
             {
                 string fileName = Path.GetFileName(imagenAnterior);
-                await _gestorArchivos.BorrarArchivo(fileName, CarpetasContenido.Imagenes);
+                await _gestorArchivos.BorrarArchivoAsync(fileName, CarpetasContenido.Imagenes);
             }
 
             _logger.LogInformation(
@@ -174,8 +174,8 @@ namespace GestorInventario.Application.Services.Producto
             {
                 string fileName = Path.GetFileName(producto.Imagen);
                 string codigoBarras = Path.GetFileName(producto.CodigoBarrasImagen);
-                await _gestorArchivos.BorrarArchivo(fileName, CarpetasContenido.Imagenes);
-                await _gestorArchivos.BorrarArchivo(codigoBarras, CarpetasContenido.Barcodes);
+                await _gestorArchivos.BorrarArchivoAsync(fileName, CarpetasContenido.Imagenes);
+                await _gestorArchivos.BorrarArchivoAsync(codigoBarras, CarpetasContenido.Barcodes);
             }
 
             _logger.LogInformation("Producto con ID {Id} eliminado correctamente.", id);

@@ -57,7 +57,7 @@ namespace GestorInventario.Controllers.CarritoController
                 if (carrito == null)
                 {
                     var carritoUsuario = await _policyExecutor.ExecutePolicyAsync(
-                        () => _carritoService.CrearCarritoUsuario(usuarioId)
+                        () => _carritoService.ObtenerOCrearCarritoUsuarioAsync(usuarioId)
                     );
 
                     if (!carritoUsuario.Success)
@@ -129,7 +129,7 @@ namespace GestorInventario.Controllers.CarritoController
             {
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
 
-                var resultado = await _policyExecutor.ExecutePolicyAsync(() => _paymentService.Pagar(monedaSeleccionada, usuarioId));
+                var resultado = await _policyExecutor.ExecutePolicyAsync(() => _paymentService.PagarAsync(monedaSeleccionada, usuarioId));
                 if (resultado.Success)
                 {
                     return Redirect(resultado.Data);
@@ -155,7 +155,7 @@ namespace GestorInventario.Controllers.CarritoController
        
         public async Task<ActionResult> Incrementar(int id)
         {
-            var resultado= await _carritoService.Incremento(id);
+            var resultado= await _carritoService.IncrementarCantidadAsync(id);
             if (resultado.Success)
             {
                 return RedirectToAction(nameof(Index));
@@ -174,7 +174,7 @@ namespace GestorInventario.Controllers.CarritoController
         {
            
 
-            var resultado= await _carritoService.Decremento(id);
+            var resultado= await _carritoService.DecrementarCantidadAsync(id);
             if (resultado.Success)
             {
                 return RedirectToAction("Index");
@@ -190,12 +190,12 @@ namespace GestorInventario.Controllers.CarritoController
         [HttpPost]
         [Authorize]
         
-        public async Task<IActionResult> EliminarProductoCarrito(int id)
+        public async Task<IActionResult> EliminarProductoCarritoAsync(int id)
         {
             try
             {
                
-                var resultado = await _carritoService.EliminarProductoCarrito(id);
+                var resultado = await _carritoService.EliminarProductoCarritoAsync(id);
                 if (resultado.Success)
                 {
                     return RedirectToAction("Index");
@@ -230,7 +230,7 @@ namespace GestorInventario.Controllers.CarritoController
                     UsuarioId =  usuarioId,
 
                 };
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _carritoService.AgregarProductoAlCarrito(dto));
+                var success = await _policyExecutor.ExecutePolicyAsync(() => _carritoService.AgregarProductoAlCarritoAsync(dto));
                 if (!success.Success)
                 {
                     TempData["ErrorMessage"] = success.Message;

@@ -17,10 +17,10 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
         {
             _context = context;          
         }
-        public async Task<PayPalPaymentDetails?> ObtenerDetallePagoPorId(string paymentId) =>
+        public async Task<PayPalPaymentDetails?> ObtenerDetallePagoPorIdAsync(string paymentId) =>
             await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos: true)
                 .FirstOrDefaultAsync(x => x.Id == paymentId);
-        public async Task<List<SubscriptionDetails>> ObtenerSuscripcionesActivas(string planId)
+        public async Task<List<SubscriptionDetails>> ObtenerSuscripcionesActivasAsync(string planId)
         {
             return await _context.SubscriptionDetails
                 .Where(s => s.PlanId == planId && s.Status != EstadoSuscripcion.CANCELLED.ToString())

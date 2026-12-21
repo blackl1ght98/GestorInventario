@@ -60,7 +60,7 @@ public class PaymentServiceTests
             NumeroPedido = "PED-10"
         });
 
-        var resultado = await _sut.ReintentarPago(10);
+        var resultado = await _sut.ReintentarPagoAsync(10);
 
         Assert.False(resultado.Success);
         Assert.Equal("No puedes pagar un pedido ya cancelado", resultado.Message);
@@ -98,14 +98,14 @@ public class PaymentServiceTests
         _paypal.Setup(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()))
             .Callback<LogRembolso>(r => guardado = r)
             .ReturnsAsync(OperationResult<LogRembolso>.Ok(new LogRembolso()));
-        _email.Setup(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()))
+        _email.Setup(e => e.EnviarEmailSolicitudRembolsoAsync(It.IsAny<EmailReembolsoAprobadoDto>()))
             .ReturnsAsync(OperationResult<string>.Ok("Enviado"));
 
-        var resultado = await _sut.ProcesarRembolso(detalles, 1, Refund(), 10, "cliente@test.com");
+        var resultado = await _sut.ProcesarRembolsoAsync(detalles, 1, Refund(), 10, "cliente@test.com");
 
         Assert.True(resultado.Success);
         _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Once);
-        _email.Verify(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Once);
+        _email.Verify(e => e.EnviarEmailSolicitudRembolsoAsync(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Once);
 
         // El importe de la solicitud no debe quedar a 0: cobrado (20.70) - ya reembolsado (10).
         Assert.NotNull(guardado);
@@ -124,11 +124,11 @@ public class PaymentServiceTests
             Items = new List<PayPalItemDto>()
         };
 
-        var resultado = await _sut.ProcesarRembolso(detalles, 1, Refund(), 10, "cliente@test.com");
+        var resultado = await _sut.ProcesarRembolsoAsync(detalles, 1, Refund(), 10, "cliente@test.com");
 
         Assert.False(resultado.Success);
         Assert.Equal("No se puede procesar el rembolso sin productos asociados", resultado.Message);
         _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Never);
-        _email.Verify(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Never);
+        _email.Verify(e => e.EnviarEmailSolicitudRembolsoAsync(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Never);
     }
 }

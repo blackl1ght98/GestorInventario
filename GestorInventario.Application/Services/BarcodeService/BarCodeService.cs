@@ -92,7 +92,7 @@ namespace GestorInventario.Application.Services.BarcodeService
                     attempt, nombreTipo, code);
 
                 // Verificar unicidad
-                var existe = await _productRepository.ObtenerCodigoUPC(code);
+                var existe = await _productRepository.ObtenerCodigoUPCAsync(code);
                 if (!existe)
                 {
                     _logger.LogInformation("Código {Tipo} único generado: {Code}", nombreTipo, code);

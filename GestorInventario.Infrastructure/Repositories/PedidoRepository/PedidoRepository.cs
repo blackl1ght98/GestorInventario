@@ -20,7 +20,7 @@ namespace GestorInventario.Infrastructure.Repositories.PedidoRepository
             _context = context;
         }
 
-        public async Task<Pedidos?> ObtenerNumeroPedido(string numPedido) =>
+        public async Task<Pedidos?> ObtenerNumeroPedidoAsync(string numPedido) =>
             await _context.Pedidos.Include(x => x.PayPalPaymentCaptures)
                 .FirstOrDefaultAsync(p => p.NumeroPedido == numPedido);
 

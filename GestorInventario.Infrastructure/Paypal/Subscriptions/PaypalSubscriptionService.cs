@@ -184,7 +184,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Obtener detalles del plan
 
-        public async Task<OperationResult<PlanDetailsDto>> ObtenerDetallesPlan(string id)
+        public async Task<OperationResult<PlanDetailsDto>> ObtenerDetallesPlanAsync(string id)
         {
             if (string.IsNullOrEmpty(id))
                 return OperationResult<PlanDetailsDto>.Fail("El ID del plan es requerido.");
@@ -322,7 +322,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Editar product vinculado a un plan
 
-        public async Task<OperationResult<string>> EditarProducto(string id, string name, string description)
+        public async Task<OperationResult<string>> EditarProductoAsync(string id, string name, string description)
         {
             try
             {
@@ -385,7 +385,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             CultureHelper.SetInvariantCulture();
             try
             {
-                var responseBody = await ObtenerDetallesPlan(planId);
+                var responseBody = await ObtenerDetallesPlanAsync(planId);
                 if (!responseBody.Success)
                     return OperationResult<PlanPriceUpdateResultDto>.Fail(
                         "Ocurrió un error al obtener el plan. Inténtelo de nuevo más tarde.");
@@ -538,7 +538,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Suscribirse a un plan
 
-        public async Task<OperationResult<string>> Subscribirse(string id, string returnUrl, string cancelUrl,
+        public async Task<OperationResult<string>> SubscribirseAsync(string id, string returnUrl, string cancelUrl,
             string planName)
         {
             try
@@ -598,7 +598,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Obtener detalles de la suscripción
 
-        public async Task<OperationResult<PaypalSubscriptionDto>> ObtenerDetallesSuscripcion(string subscriptionId)
+        public async Task<OperationResult<PaypalSubscriptionDto>> ObtenerDetallesSuscripcionAsync(string subscriptionId)
         {
             try
             {
@@ -635,7 +635,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 if (!respuesta.Success)
                     return OperationResult<(string, string)>.Fail(respuesta.Message);
 
-                return await ObtenerDetallesPlan(planId)
+                return await ObtenerDetallesPlanAsync(planId)
                     .Bind(plan => OperationResult<(string, string)>.Ok(
                         (planId, plan.Status), "Plan desactivado con exito"));
             }
@@ -661,7 +661,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 if (!respuesta.Success)
                     return OperationResult<(string, string)>.Fail(respuesta.Message);
 
-                return await ObtenerDetallesPlan(planId)
+                return await ObtenerDetallesPlanAsync(planId)
                     .Bind(detalles => OperationResult<(string, string)>.Ok(
                         (planId, detalles.Status), "Plan activado con éxito"));
             }
@@ -693,7 +693,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 if (!respuesta.Success)
                     return OperationResult<(string, EstadoSuscripcion)>.Fail(respuesta.Message);
 
-                return await ObtenerDetallesSuscripcion(subscriptionId)
+                return await ObtenerDetallesSuscripcionAsync(subscriptionId)
                     .Bind(detalles => OperationResult<(string, EstadoSuscripcion)>.Ok(
                         (subscriptionId, detalles.Status), "Suscripción cancelada exitosamente"));
             }
@@ -722,7 +722,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 if (!respuesta.Success)
                     return OperationResult<(string, EstadoSuscripcion)>.Fail(respuesta.Message);
 
-                return await ObtenerDetallesSuscripcion(subscriptionId)
+                return await ObtenerDetallesSuscripcionAsync(subscriptionId)
                     .Bind(details => OperationResult<(string, EstadoSuscripcion)>.Ok(
                         (subscriptionId, details.Status), "Subscripcion suspendida con éxito"));
             }
@@ -756,7 +756,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
                 // 2. Obtener los detalles para confirmar el estado actual.
                 // Bind propaga el fallo con su mensaje, sin lanzar excepciones.
-                return await ObtenerDetallesSuscripcion(subscriptionId)
+                return await ObtenerDetallesSuscripcionAsync(subscriptionId)
                     .Bind(details => OperationResult<(string, EstadoSuscripcion)>.Ok(
                         (subscriptionId, details.Status), "Suscripción activada con éxito"));
             }

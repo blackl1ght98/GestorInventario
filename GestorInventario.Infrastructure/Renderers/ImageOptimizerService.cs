@@ -17,7 +17,7 @@ namespace GestorInventario.Infrastructure.Renderers
             _environment = environment;
         }
 
-        public async Task<Stream> ProcessImageOnDemand(string imagePath, int? width = null, int? height = null,
+        public async Task<Stream> ProcessImageOnDemandAsync(string imagePath, int? width = null, int? height = null,
             int quality = 50, bool isLcpCandidate = false)
         {
             try

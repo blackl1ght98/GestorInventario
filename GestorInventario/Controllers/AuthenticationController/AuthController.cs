@@ -111,7 +111,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                     _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos(),
                     _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
                 var userId = result.Data.Id;
-                var crearCarrito = await _carritoService.CrearCarritoUsuario(userId);
+                var crearCarrito = await _carritoService.ObtenerOCrearCarritoUsuarioAsync(userId);
                 if (!crearCarrito.Success)
                 {
                     return RedirectToAction("Error", "Home");
@@ -173,7 +173,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
             AuthCookieWriter.BorrarMfa(Response);
 
-            await _carritoService.CrearCarritoUsuario(result.Data);
+            await _carritoService.ObtenerOCrearCarritoUsuarioAsync(result.Data);
 
             return RedirectToAction("Index", "Home");
         }
@@ -235,7 +235,7 @@ namespace GestorInventario.Controllers.AuthenticationController
         [HttpGet("auth/restore-password/{UserId}/{Token}")]
         public async Task<IActionResult> RestorePassword(int UserId, string Token)
         {
-            var modelo = await _authService.PrepareRestorePassModel(UserId, Token);
+            var modelo = await _authService.PrepareRestorePassModelAsync(UserId, Token);
             if (!modelo.Success || modelo.Data == null)
                 return RedirectToAction("Error", "Home");
 
@@ -311,7 +311,7 @@ namespace GestorInventario.Controllers.AuthenticationController
         {
             var resultado =
                 await _policyExecutor.ExecutePolicyAsync(() =>
-                    _authService.ChangePassword(passwordAnterior, passwordActual));
+                    _authService.ChangePasswordAsync(passwordAnterior, passwordActual));
             if (resultado.Success)
             {
                 if (User.IsAdministrador())

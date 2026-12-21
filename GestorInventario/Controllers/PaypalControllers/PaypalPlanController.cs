@@ -182,7 +182,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                         model.IntervalUnit,
                         model.HasTrialPeriod ? model.TrialPeriodDays : 0,
                         model.HasTrialPeriod ? model.TrialAmount : 0.00m
-                    )).BindAsync(async planId => await _paypalSubscriptionService.ObtenerDetallesPlan(planId))
+                    )).BindAsync(async planId => await _paypalSubscriptionService.ObtenerDetallesPlanAsync(planId))
                     .BindAsync(async detallesPlan =>
                         await _planService.GuardarDetallesPlanAsync(detallesPlan.Id, detallesPlan));
 
@@ -209,7 +209,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             try
             {
-                var activeSubscriptions = await _unitOfWork.PaypalRepository.ObtenerSuscripcionesActivas(id);
+                var activeSubscriptions = await _unitOfWork.PaypalRepository.ObtenerSuscripcionesActivasAsync(id);
                 var userSubscriptions = await _unitOfWork.PaypalRepository.ObtenerUsuariosSuscritosAlPlanAsync(id);
                 if (activeSubscriptions.Any() || userSubscriptions.Any())
                 {

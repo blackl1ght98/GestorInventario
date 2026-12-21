@@ -50,7 +50,7 @@ public class MfaLoginStrategyTest
         Assert.Equal("Credenciales incorrectas", resultado.Message);
         _cacheMock.Verify(c => c.SetStringAsync(
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TimeSpan?>()), Times.Never);
-        _emailServiceMock.Verify(e => e.SendMfaCodeEmail(
+        _emailServiceMock.Verify(e => e.SendMfaCodeEmailAsync(
             It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 
@@ -73,7 +73,7 @@ public class MfaLoginStrategyTest
                 TimeSpan.FromMinutes(5)),
             Times.Once);
 
-        _emailServiceMock.Verify(e => e.SendMfaCodeEmail(
+        _emailServiceMock.Verify(e => e.SendMfaCodeEmailAsync(
                 "test@test.com",
                 It.Is<string>(codigo => codigo.Length == 6 && codigo.All(char.IsDigit))),
             Times.Once);

@@ -63,7 +63,7 @@ public class PayPalServiceErrorTests
     {
         var sut = CrearSut(new FakePayPalClient { Codigo = 404, Cuerpo = "no existe" });
 
-        var resultado = await sut.ObtenerDetallesPlan("PLAN-1");
+        var resultado = await sut.ObtenerDetallesPlanAsync("PLAN-1");
 
         Assert.False(resultado.Success);
         Assert.Equal("Error al obtener los detalles del plan: 404 - no existe", resultado.Message);
@@ -74,7 +74,7 @@ public class PayPalServiceErrorTests
     {
         var sut = CrearSut(new FakePayPalClient());
 
-        var resultado = await sut.Subscribirse("PLAN-1", "https://retorno", "https://cancelar", "Plan");
+        var resultado = await sut.SubscribirseAsync("PLAN-1", "https://retorno", "https://cancelar", "Plan");
 
         Assert.False(resultado.Success);
         Assert.Equal("Error al subscribirse: 400 - {\"name\":\"ERROR_DE_PAYPAL\"}", resultado.Message);

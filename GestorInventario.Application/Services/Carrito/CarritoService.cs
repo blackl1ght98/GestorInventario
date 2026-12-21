@@ -61,7 +61,7 @@ namespace GestorInventario.Application.Services.Carrito
                 }
 
                 // 3. Eliminar 
-                await _pedidoService.EliminarPedido(carritoActivo.Id);
+                await _pedidoService.EliminarPedidoAsync(carritoActivo.Id);
 
                 _logger.LogInformation("Carrito activo vacío eliminado para el usuario {UsuarioId}", usuarioId);
             }
@@ -72,7 +72,7 @@ namespace GestorInventario.Application.Services.Carrito
         }
 
         // Método para crear un carrito si no existe
-        public async Task<OperationResult<int>> CrearCarritoUsuario(int userId)
+        public async Task<OperationResult<int>> ObtenerOCrearCarritoUsuarioAsync(int userId)
         {
             try
             {
@@ -94,7 +94,7 @@ namespace GestorInventario.Application.Services.Carrito
             }
         }
 
-        public async Task<OperationResult<string>> Incremento(int id)
+        public async Task<OperationResult<string>> IncrementarCantidadAsync(int id)
         {
             // El ítem solo se carga si pertenece al carrito del usuario autenticado (anti-IDOR).
             var detalle = await _carritoRepository.ObtenerItemDelCarritoAsync(
@@ -120,10 +120,10 @@ namespace GestorInventario.Application.Services.Carrito
             detalle.Cantidad++;
             await _pedidoRepository.ActualizarDetallePedidoAsync(detalle);
 
-            return OperationResult<string>.Ok("Incremento realizado con exito");
+            return OperationResult<string>.Ok("IncrementarCantidadAsync realizado con exito");
         }
 
-        public async Task<OperationResult<string>> AgregarProductoAlCarrito(AddProductShopCartDto productoDto)
+        public async Task<OperationResult<string>> AgregarProductoAlCarritoAsync(AddProductShopCartDto productoDto)
         {
             if (productoDto.Cantidad <= 0)
             {
@@ -141,14 +141,14 @@ namespace GestorInventario.Application.Services.Carrito
                 return OperationResult<string>.Fail("No hay suficientes productos en stock.");
             }
 
-            var carritoResult = await CrearCarritoUsuario(productoDto.UsuarioId);
+            var carritoResult = await ObtenerOCrearCarritoUsuarioAsync(productoDto.UsuarioId);
             if (!carritoResult.IsSuccess)
             {
                 return OperationResult<string>.Fail("Error al gestionar el carrito");
             }
 
             var carritoId = carritoResult.Unwrap();
-            var detalleExistente = await _productRepository.ObtenerDetallesCarrito(carritoId, productoDto.IdProducto);
+            var detalleExistente = await _productRepository.ObtenerDetallesCarritoAsync(carritoId, productoDto.IdProducto);
 
             if (detalleExistente != null)
             {
@@ -168,7 +168,7 @@ namespace GestorInventario.Application.Services.Carrito
             return OperationResult<string>.Ok("Producto agregado con exito");
         }
 
-        public async Task<OperationResult<string>> Decremento(int id)
+        public async Task<OperationResult<string>> DecrementarCantidadAsync(int id)
         {
             // El ítem solo se carga si pertenece al carrito del usuario autenticado (anti-IDOR).
             var detalle = await _carritoRepository.ObtenerItemDelCarritoAsync(
@@ -201,12 +201,12 @@ namespace GestorInventario.Application.Services.Carrito
                 await _pedidoRepository.ActualizarDetallePedidoAsync(detalle);
             }
 
-            return OperationResult<string>.Ok("Decremento realizado con exito");
+            return OperationResult<string>.Ok("DecrementarCantidadAsync realizado con exito");
         }
 
-        public async Task<OperationResult<string>> EliminarProductoCarrito(int id)
+        public async Task<OperationResult<string>> EliminarProductoCarritoAsync(int id)
         {
-            // Igual que en Incremento/Decremento: restringido al carrito del usuario (anti-IDOR).
+            // Igual que en IncrementarCantidadAsync/DecrementarCantidadAsync: restringido al carrito del usuario (anti-IDOR).
             var detalle = await _carritoRepository.ObtenerItemDelCarritoAsync(
                 id, _currentUserAccessor.GetCurrentUserId());
             if (detalle == null)

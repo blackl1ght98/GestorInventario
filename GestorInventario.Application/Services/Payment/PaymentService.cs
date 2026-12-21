@@ -43,7 +43,7 @@ namespace GestorInventario.Application.Services.Payment
             _paypalRepository = paypal;
         }
 
-        public async Task<OperationResult<string>> Pagar(string moneda, int userId)
+        public async Task<OperationResult<string>> PagarAsync(string moneda, int userId)
         {
             // 1. Info usuario
             var result = await ValidarUsuarioYObtenerInfo(userId);
@@ -98,7 +98,7 @@ namespace GestorInventario.Application.Services.Payment
             return OperationResult<string>.Ok(approvalUrl.Data, "redirigiendo...");
         }
 
-        public async Task<OperationResult<string>> ReintentarPago(int pedidoId)
+        public async Task<OperationResult<string>> ReintentarPagoAsync(int pedidoId)
         {
             var pedido = await _unitOfWork.PedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
             if (pedido == null)
@@ -149,7 +149,7 @@ namespace GestorInventario.Application.Services.Payment
 
         private async Task<OperationResult<DatosContactoCheckoutDto>> ValidarUsuarioYObtenerInfo(int usuarioId)
         {
-            var usuarioActual = await _unitOfWork.UserRepository.ObtenerUsuarioPorId(usuarioId);
+            var usuarioActual = await _unitOfWork.UserRepository.ObtenerUsuarioPorIdAsync(usuarioId);
             if (usuarioActual == null)
             {
                 return OperationResult<DatosContactoCheckoutDto>.Fail();
@@ -320,7 +320,7 @@ namespace GestorInventario.Application.Services.Payment
             }
         }
 
-        public async Task<OperationResult<string>> ProcesarRembolso(
+        public async Task<OperationResult<string>> ProcesarRembolsoAsync(
             PayPalOrderDetailsDto detalles,
             int usuarioActual,
             RefundFormDto form,
@@ -417,7 +417,7 @@ namespace GestorInventario.Application.Services.Payment
                 MotivoRembolso = rembolso.MotivoRembolso,
                 Productos = mapeo
             };
-            var enviado = await _emailService.EnviarEmailSolicitudRembolso(emailRembolso);
+            var enviado = await _emailService.EnviarEmailSolicitudRembolsoAsync(emailRembolso);
             if (!enviado.Success)
                 _logger.LogWarning("No se pudo enviar el email de reembolso: {Error}", enviado.Message);
 

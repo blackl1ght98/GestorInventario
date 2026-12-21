@@ -34,7 +34,7 @@ public class CartCleanupService : ICartCleanupService
             ct.ThrowIfCancellationRequested();
             try
             {
-                var resultado = await _pedidoService.EliminarPedido(carrito.Id);
+                var resultado = await _pedidoService.EliminarPedidoAsync(carrito.Id);
                 if (resultado.Success)
                     totalRecuperados++;
             }

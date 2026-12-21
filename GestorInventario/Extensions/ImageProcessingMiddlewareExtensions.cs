@@ -74,7 +74,7 @@ namespace GestorInventario.Extensions
             var height = GetQueryIntValue(query, "height");
             var quality = GetQueryIntValue(query, "quality") ?? DefaultQuality;
 
-            var processedImage = await imageService.ProcessImageOnDemand(
+            var processedImage = await imageService.ProcessImageOnDemandAsync(
                 context.Request.Path, width, height, quality);
 
             if (processedImage is null)

@@ -7,11 +7,11 @@ namespace GestorInventario.Application.Interfaces.Repositories
     {
         //Consultas
         IQueryable<Productos> ObtenerTodosLosProductos();
-        Task<List<Proveedores>> ObtenerProveedores();
+        Task<List<Proveedores>> ObtenerProveedoresAsync();
         Task<Productos> ObtenerProductoPorIdAsync(int id);
         Task<List<Productos>> ObtenerProductosPorIdsAsync(IEnumerable<int> ids);
-        Task<bool> ObtenerCodigoUPC(string code);
-        Task<DetallePedido> ObtenerDetallesCarrito(int idCarrito, int idProducto);
+        Task<bool> ObtenerCodigoUPCAsync(string code);
+        Task<DetallePedido> ObtenerDetallesCarritoAsync(int idCarrito, int idProducto);
         Task<Productos> ObtenerProductoCompletoAsync(int Id);
         Task<bool> ExisteNombreProductoAsync(string nombre);
         //Operaciones

@@ -4,6 +4,6 @@ namespace GestorInventario.Application.Interfaces.EmailServices
 {
     public interface IBaseEmail
     {
-        Task<bool> BuildEmail(string correo, string subject, EmailView view, object model);
+        Task<bool> BuildEmailAsync(string correo, string subject, EmailView view, object model);
     }
 }

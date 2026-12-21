@@ -32,7 +32,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
 
 
 
-        public async Task<OperationResult<string>> EnviarEmailNotificacionRembolso(
+        public async Task<OperationResult<string>> EnviarEmailNotificacionRembolsoAsync(
       int pedidoId, IEnumerable<int> detalleIdsReembolsados, decimal montoReembolsado, string motivo)
         {
             try
@@ -46,7 +46,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
                 }
 
                 pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
-                var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+                var pedidoUsuario = await _userRepository.ObtenerUsuarioPorIdAsync(pedido.IdUsuario);
                 if (pedidoUsuario is null)
                 {
                     _logger.LogWarning("No se encontró el usuario {UsuarioId} del pedido {PedidoId}",
@@ -98,7 +98,7 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
                     EsReembolsoTotal = detallesReembolsados.Count == pedido.DetallePedido.Count
                 };
 
-                await _emailService.EnviarNotificacionReembolsoAsync(correo);
+                await _emailService.EnviarNotificacionRembolsoAsync(correo);
 
                 return OperationResult<string>.Ok("Correo de notificación de reembolso enviado correctamente");
             }

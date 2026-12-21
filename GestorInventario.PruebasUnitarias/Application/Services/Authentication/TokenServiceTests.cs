@@ -29,7 +29,7 @@ public class TokenServiceTests
     [Fact]
     public async Task GenerarToken_UsuarioNoExiste_DevuelveFail()
     {
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(99)).ReturnsAsync((Usuarios?)null);
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorIdAsync(99)).ReturnsAsync((Usuarios?)null);
 
         var resultado = await _sut.GenerarTokenAsync(99);
 
@@ -42,7 +42,7 @@ public class TokenServiceTests
     public async Task GenerarToken_UsuarioExiste_GeneraAccessYRefreshYDevuelveRespuesta()
     {
         var usuario = Usuario();
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(7)).ReturnsAsync(usuario);
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorIdAsync(7)).ReturnsAsync(usuario);
         _generatorMock.Setup(g => g.GenerateAccessTokenAsync(It.IsAny<TokenUserClaimsDto>()))
             .ReturnsAsync("access-token");
         _generatorMock.Setup(g => g.GenerateRefreshTokenAsync(It.IsAny<TokenUserClaimsDto>()))

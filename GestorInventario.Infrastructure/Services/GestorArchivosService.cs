@@ -15,7 +15,7 @@ namespace GestorInventario.Infrastructure.Services
           
         }
 
-        public Task BorrarArchivo(string ruta, string carpeta)
+        public Task BorrarArchivoAsync(string ruta, string carpeta)
         {
             if (ruta != null)
             {
@@ -33,7 +33,7 @@ namespace GestorInventario.Infrastructure.Services
 
 
 
-        public async Task<string> GuardarArchivo(byte[] contenido, string extension, string carpeta)
+        public async Task<string> GuardarArchivoAsync(byte[] contenido, string extension, string carpeta)
         {
             var nombreArchivo = $"{Guid.NewGuid()}{extension}";
 

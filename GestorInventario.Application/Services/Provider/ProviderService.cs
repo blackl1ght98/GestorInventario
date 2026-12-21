@@ -16,15 +16,15 @@ public class ProviderService : IProviderService
         _repository = repository;
     }
 
-    public async Task<OperationResult<string>> CrearProveedor(CrearProveedorDto model)
+    public async Task<OperationResult<string>> CrearProveedorAsync(CrearProveedorDto model)
     {
-        var existingProvider = await _repository.ObtenerProveedorNombre(model.NombreProveedor);
+        var existingProvider = await _repository.ObtenerProveedorNombreAsync(model.NombreProveedor);
         if (existingProvider != null)
         {
             return OperationResult<string>.Fail("Ya existe un proveedor registrado con ese nombre");
         }
 
-        var proveedor = ProviderMapper.CrearProveedor(model);
+        var proveedor = ProviderMapper.ToEntity(model);
         var guardado = await _repository.AddAsync(proveedor);
         if (!guardado.Success)
             return OperationResult<string>.Fail(guardado.Message);
@@ -32,15 +32,15 @@ public class ProviderService : IProviderService
         return OperationResult<string>.Ok("Proveedor creado con exito");
     }
 
-    public async Task<OperationResult<string>> EditarProveedor(EditarProveedorDto model)
+    public async Task<OperationResult<string>> EditarProveedorAsync(EditarProveedorDto model)
     {
-        var proveedor = await _repository.ObtenerProveedorId(model.Id);
+        var proveedor = await _repository.ObtenerProveedorIdAsync(model.Id);
         if (proveedor == null)
         {
             return OperationResult<string>.Fail();
         }
 
-        ProviderMapper.EditarProveedor(proveedor, model);
+        ProviderMapper.AplicarCambios(proveedor, model);
         var guardado = await _repository.UpdateAsync(proveedor);
         if (!guardado.Success)
             return OperationResult<string>.Fail(guardado.Message);
@@ -48,9 +48,9 @@ public class ProviderService : IProviderService
         return OperationResult<string>.Ok("Proveedor editado con éxito");
     }
 
-    public async Task<OperationResult<string>> EliminarProveedor(int Id)
+    public async Task<OperationResult<string>> EliminarProveedorAsync(int Id)
     {
-        var proveedor = await _repository.ObtenerProveedoresConProductos(Id);
+        var proveedor = await _repository.ObtenerProveedoresConProductosAsync(Id);
         if (proveedor == null)
         {
             return OperationResult<string>.Fail();

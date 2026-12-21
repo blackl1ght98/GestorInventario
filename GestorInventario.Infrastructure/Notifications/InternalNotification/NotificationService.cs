@@ -19,7 +19,7 @@ namespace GestorInventario.Infrastructure.Notifications.InternalNotification
             
         }
         
-        public async Task<OperationResult<string>> CrearNotificacion(string titulo, string mensaje, TipoNotificacion tipo)
+        public async Task<OperationResult<string>> CrearNotificacionAsync(string titulo, string mensaje, TipoNotificacion tipo)
         {
             
             var notificacion = new Notificacion

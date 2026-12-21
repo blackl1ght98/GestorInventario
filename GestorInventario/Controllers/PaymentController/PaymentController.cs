@@ -107,7 +107,7 @@ namespace GestorInventario.Controllers.PaymentController
             try
             {
                 var resultado =
-                    await _policyExecutor.ExecutePolicyAsync(() => _paymentService.ReintentarPago(pedidoId));
+                    await _policyExecutor.ExecutePolicyAsync(() => _paymentService.ReintentarPagoAsync(pedidoId));
                 if (resultado.Success)
                 {
                     return Redirect(resultado.Data);
@@ -184,7 +184,7 @@ namespace GestorInventario.Controllers.PaymentController
                 else
                 {
                     _logger.LogInformation("Sincronización completada para pago {PaymentId}", paymentId);
-                    await _notificationService.CrearNotificacion(
+                    await _notificationService.CrearNotificacionAsync(
                          "Sincronizacion completada", "Sincronizacion completada con exito",
                         TipoNotificacion.Info);
                 }
@@ -202,7 +202,7 @@ namespace GestorInventario.Controllers.PaymentController
         [Authorize]
         public async Task<IActionResult> DetallesPagoEjecutado(string paymentId)
         {
-            var paypalDetail = await _paypalRepository.ObtenerDetallePagoPorId(paymentId);
+            var paypalDetail = await _paypalRepository.ObtenerDetallePagoPorIdAsync(paymentId);
 
             if (paypalDetail == null)
             {

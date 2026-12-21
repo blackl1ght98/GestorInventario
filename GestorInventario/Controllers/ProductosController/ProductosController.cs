@@ -71,7 +71,7 @@ namespace GestorInventario.Controllers.ProductosController
                 }
                 // Obtener proveedores
                 var proveedores =
-                    await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedores());
+                    await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedoresAsync());
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     productos,
                     paginacion,
@@ -110,8 +110,8 @@ namespace GestorInventario.Controllers.ProductosController
             try
             {
                 ViewData["Productos"] =
-                    new SelectList(await _productRepository.ObtenerProveedores(), "Id", "NombreProveedor");
-                var proveedores = await _productRepository.ObtenerProveedores();
+                    new SelectList(await _productRepository.ObtenerProveedoresAsync(), "Id", "NombreProveedor");
+                var proveedores = await _productRepository.ObtenerProveedoresAsync();
                 var model = new ProductFormViewModel
                 {
                     NombreProducto = "",
@@ -139,7 +139,7 @@ namespace GestorInventario.Controllers.ProductosController
         public async Task<IActionResult> Create(ProductFormViewModel model)
         {
             // Recargamos siempre la lista de proveedores para que no se pierda el dropdown
-            var proveedores = await _productRepository.ObtenerProveedores();
+            var proveedores = await _productRepository.ObtenerProveedoresAsync();
             model.Proveedores = proveedores.ToSelectList(
                 u => u.Id,
                 u => u.NombreProveedor,
@@ -270,7 +270,7 @@ namespace GestorInventario.Controllers.ProductosController
 
                 ViewData["Productos"] =
                     new SelectList(
-                        await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedores()), "Id",
+                        await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedoresAsync()), "Id",
                         "NombreProveedor");
                 ProductFormViewModel viewModel = new ProductFormViewModel()
                 {

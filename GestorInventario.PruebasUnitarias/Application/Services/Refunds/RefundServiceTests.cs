@@ -69,7 +69,7 @@ public class RefundServiceTests
         _mockOrder.Setup(r => r.ObtenerDetalleParaReembolsoAsync(1)).ReturnsAsync(detalle);
         _mockOrder.Setup(r => r.ObtenerPedidoPorIdAsync(10)).ReturnsAsync(pedido);
         _mockCurrentUser.Setup(x => x.GetCurrentUserId()).Returns(1);
-        _mockUser.Setup(r => r.ObtenerUsuarioPorId(1)).ReturnsAsync(new Usuarios
+        _mockUser.Setup(r => r.ObtenerUsuarioPorIdAsync(1)).ReturnsAsync(new Usuarios
         {
             Id = 1,
             NombreCompleto = "Cliente",

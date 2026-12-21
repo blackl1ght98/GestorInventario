@@ -53,7 +53,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             try
             {
                 var approvalUrl =
-                    await _paypalSubscriptionService.Subscribirse(plan_id, returnUrl, cancelUrl, planName);
+                    await _paypalSubscriptionService.SubscribirseAsync(plan_id, returnUrl, cancelUrl, planName);
                 if (!approvalUrl.Success)
                 {
                     return RedirectToAction("Index", "Home");
@@ -83,7 +83,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
 
                 var subscriptionDetails = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paypalSubscriptionService.ObtenerDetallesSuscripcion(subscription_id));
+                    _paypalSubscriptionService.ObtenerDetallesSuscripcionAsync(subscription_id));
                 if (!subscriptionDetails.Success)
                 {
                     TempData["ErrorMessage"] = "No se pudieron obtener los detalles de la suscripción desde PayPal.";
@@ -229,7 +229,7 @@ namespace GestorInventario.Controllers.PaypalControllers
 
                 // 1. Obtener datos frescos de PayPal (con política de reintentos)
                 var subscriptionDetails = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paypalSubscriptionService.ObtenerDetallesSuscripcion(id));
+                    _paypalSubscriptionService.ObtenerDetallesSuscripcionAsync(id));
 
                 if (!subscriptionDetails.Success)
                 {

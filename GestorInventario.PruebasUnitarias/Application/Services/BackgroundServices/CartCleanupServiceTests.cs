@@ -67,7 +67,7 @@ public class CartCleanupServiceTests
         var resultado = await _sut.CleanupAbandonedCartsAsync(CancellationToken.None);
 
         Assert.Equal(0, resultado);
-        _mockOrderService.Verify(o => o.EliminarPedido(It.IsAny<int>()), Times.Never);
+        _mockOrderService.Verify(o => o.EliminarPedidoAsync(It.IsAny<int>()), Times.Never);
        
     }
 
@@ -80,19 +80,19 @@ public class CartCleanupServiceTests
             .Setup(c => c.ObtenerCarritosAbandonadosAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<Pedidos> { carrito });
         _mockOrderService
-            .Setup(o => o.EliminarPedido(60))
+            .Setup(o => o.EliminarPedidoAsync(60))
             .ReturnsAsync(OperationResult<string>.Ok("Carrito eliminado"));
 
         var resultado = await _sut.CleanupAbandonedCartsAsync(CancellationToken.None);
 
         Assert.Equal(1, resultado);
-        _mockOrderService.Verify(o => o.EliminarPedido(60), Times.Once);
+        _mockOrderService.Verify(o => o.EliminarPedidoAsync(60), Times.Once);
     }
 
     [Fact]
     public async Task CleanupAbandonedCartsAsync_EliminarPedidoFalla_NoSeCuentaYNoTocaNada()
     {
-        // Si EliminarPedido devuelve Fail, la limpieza no debe contar el
+        // Si EliminarPedidoAsync devuelve Fail, la limpieza no debe contar el
         // carrito ni tocar stock por su cuenta.
         var carrito = Carrito(70);
 
@@ -100,13 +100,13 @@ public class CartCleanupServiceTests
             .Setup(c => c.ObtenerCarritosAbandonadosAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<Pedidos> { carrito });
         _mockOrderService
-            .Setup(o => o.EliminarPedido(70))
+            .Setup(o => o.EliminarPedidoAsync(70))
             .ReturnsAsync(OperationResult<string>.Fail("No se puede eliminar un pedido con historial"));
 
         var resultado = await _sut.CleanupAbandonedCartsAsync(CancellationToken.None);
 
         Assert.Equal(0, resultado);
-        _mockOrderService.Verify(o => o.EliminarPedido(70), Times.Once);
+        _mockOrderService.Verify(o => o.EliminarPedidoAsync(70), Times.Once);
     }
 
     [Fact]
@@ -119,16 +119,16 @@ public class CartCleanupServiceTests
             .Setup(c => c.ObtenerCarritosAbandonadosAsync(It.IsAny<DateTime>()))
             .ReturnsAsync(new List<Pedidos> { carrito1, carrito2 });
         _mockOrderService
-            .Setup(o => o.EliminarPedido(80))
+            .Setup(o => o.EliminarPedidoAsync(80))
             .ThrowsAsync(new InvalidOperationException("fallo simulado"));
         _mockOrderService
-            .Setup(o => o.EliminarPedido(81))
+            .Setup(o => o.EliminarPedidoAsync(81))
             .ReturnsAsync(OperationResult<string>.Ok("Carrito eliminado"));
 
         var resultado = await _sut.CleanupAbandonedCartsAsync(CancellationToken.None);
 
         Assert.Equal(1, resultado);
-        _mockOrderService.Verify(o => o.EliminarPedido(80), Times.Once);
-        _mockOrderService.Verify(o => o.EliminarPedido(81), Times.Once);
+        _mockOrderService.Verify(o => o.EliminarPedidoAsync(80), Times.Once);
+        _mockOrderService.Verify(o => o.EliminarPedidoAsync(81), Times.Once);
     }
 }

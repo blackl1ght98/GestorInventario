@@ -4,7 +4,7 @@ namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IImageOptimizerService
     {
-        Task<Stream> ProcessImageOnDemand(string imagePath, int? width = null, int? height = null, int quality = 50, bool isLcpCandidate = false);
+        Task<Stream> ProcessImageOnDemandAsync(string imagePath, int? width = null, int? height = null, int quality = 50, bool isLcpCandidate = false);
         Task<string> OptimizeAndSaveImageAsync(
          byte[] imageBytes,
          string originalFileName,

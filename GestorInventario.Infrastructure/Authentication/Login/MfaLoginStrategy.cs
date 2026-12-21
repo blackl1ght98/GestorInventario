@@ -34,7 +34,7 @@ namespace GestorInventario.Infrastructure.Authentication.Login
 
             string mfaCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             await _cache.SetStringAsync($"MFA_{user.Data.usuarioId}", mfaCode, TimeSpan.FromMinutes(5));
-            await _emailService.SendMfaCodeEmail(user.Data.email, mfaCode);
+            await _emailService.SendMfaCodeEmailAsync(user.Data.email, mfaCode);
 
             var response = new AuthResultDto
             {

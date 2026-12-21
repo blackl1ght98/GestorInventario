@@ -5,7 +5,7 @@ namespace GestorInventario.Application.Interfaces.Services;
 
 public interface IProviderService
 {
-    Task<OperationResult<string>> CrearProveedor(CrearProveedorDto model);
-    Task<OperationResult<string>> EditarProveedor(EditarProveedorDto model);
-    Task<OperationResult<string>> EliminarProveedor(int Id);
+    Task<OperationResult<string>> CrearProveedorAsync(CrearProveedorDto model);
+    Task<OperationResult<string>> EditarProveedorAsync(EditarProveedorDto model);
+    Task<OperationResult<string>> EliminarProveedorAsync(int Id);
 }
