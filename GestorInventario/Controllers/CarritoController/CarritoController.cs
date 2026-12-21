@@ -49,7 +49,7 @@ namespace GestorInventario.Controllers.CarritoController
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
                 int carritoId;
                 var carrito = await _policyExecutor.ExecutePolicyAsync(
-                    () => _carritoRepository.ObtenerCarritoUsuario(usuarioId)
+                    () => _carritoRepository.ObtenerCarritoUsuarioAsync(usuarioId)
                 );
 
 
@@ -73,7 +73,7 @@ namespace GestorInventario.Controllers.CarritoController
                 }
 
                 var itemsDelCarrito = _policyExecutor.ExecutePolicy(
-                    () => _carritoRepository.ObtenerItemsConDetalles(carritoId)
+                    () => _carritoRepository.ObtenerItemsConProductoYProveedor(carritoId)
                 );
                 var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
                     _paginationService.PaginarAsync(itemsDelCarrito, paginacion)
@@ -81,7 +81,7 @@ namespace GestorInventario.Controllers.CarritoController
                 var subtotal = paginationResult.Items.Sum(item => item.Producto.Precio * (item.Cantidad));
                 var impuestos = subtotal * 0.21m;        
                 var resultadoMonedas = await _policyExecutor.ExecutePolicyAsync(
-                    () => _carritoRepository.ObtenerMoneda()
+                    () => _carritoRepository.ObtenerMonedasAsync()
                 );
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     itemsDelCarrito,

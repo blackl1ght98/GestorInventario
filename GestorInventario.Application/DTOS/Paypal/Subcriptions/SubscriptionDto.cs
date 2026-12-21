@@ -2,35 +2,34 @@
 
 namespace GestorInventario.Application.DTOS.Paypal.Subcriptions;
 
-public class SubscriptionDto
+public record SubscriptionDto
 {
     // Datos básicos
-    public string SubscriptionId { get; set; }
-    public string PlanId { get; set; }
-    public EstadoSuscripcion Status { get; set; }
-    public string SubscriberName { get; set; }
-    public string SubscriberEmail { get; set; }
-    public string PayerId { get; set; }
+    public string SubscriptionId { get; init; } = string.Empty;
+    public string PlanId { get; init; } = string.Empty;
+    public EstadoSuscripcion Status { get; init; }
+    public string SubscriberName { get; init; } = string.Empty;
+    public string SubscriberEmail { get; init; } = string.Empty;
+    public string PayerId { get; init; } = string.Empty;
 
     // Fechas ya calculadas
-    public DateTime StartDate { get; set; }
-    public DateTime StatusUpdateDate { get; set; }
-    public DateTime? NextBillingTime { get; set; }
-    public DateTime? LastPaymentTime { get; set; }
-    public DateTime FinalPaymentTime { get; set; }
+    public DateTime StartDate { get; init; }
+    public DateTime StatusUpdateDate { get; init; }
+    public DateTime? NextBillingTime { get; init; }
+    public DateTime? LastPaymentTime { get; init; }
+    public DateTime FinalPaymentTime { get; init; }
 
     // Facturación
-    public decimal? OutstandingBalance { get; set; }
-    public string? OutstandingCurrency { get; set; }
-    public decimal? LastPaymentAmount { get; set; }
-    public string? LastPaymentCurrency { get; set; }
+    public decimal? OutstandingBalance { get; init; }
+    public string? OutstandingCurrency { get; init; }
+    public decimal? LastPaymentAmount { get; init; }
+    public string? LastPaymentCurrency { get; init; }
 
     // Ciclos ya calculados
-    public int TrialDays { get; set; }
-    public int? CyclesCompleted { get; set; }
-    public int? CyclesRemaining { get; set; }
-    public int? TotalCycles { get; set; }
-    public bool MostrarCiclos { get; set; }
-    public bool EnPeriodoPrueba { get; set; }
-  
+    public int TrialDays { get; init; }
+    public int? CyclesCompleted { get; init; }
+    public int? CyclesRemaining { get; init; }
+    public int? TotalCycles { get; init; }
+    public bool MostrarCiclos { get; init; }
+    public bool EnPeriodoPrueba { get; init; }
 }

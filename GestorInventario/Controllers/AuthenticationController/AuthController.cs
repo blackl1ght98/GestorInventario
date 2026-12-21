@@ -98,7 +98,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 }
 
                 // 3. Si NO requiere MFA, generamos tokens directamente
-                var tokenResponse = await _tokenService.GenerarToken(result.Data.Id);
+                var tokenResponse = await _tokenService.GenerarTokenAsync(result.Data.Id);
                 if (!tokenResponse.Success)
                 {
                     _logger.LogError("Error al generar el token para el usuario {UserId}: {Reason}",
@@ -159,7 +159,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return View(); 
             }
 
-            var tokenResponse = await _tokenService.GenerarToken(result.Data);
+            var tokenResponse = await _tokenService.GenerarTokenAsync(result.Data);
             if (!tokenResponse.Success)
             {
                 _logger.LogError("Error al generar el token"+tokenResponse.Message);

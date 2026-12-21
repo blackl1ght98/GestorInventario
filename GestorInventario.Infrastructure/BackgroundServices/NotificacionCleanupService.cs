@@ -43,7 +43,7 @@ namespace GestorInventario.Infrastructure.BackgroundServices
                    
                     var cutoff = DateTime.UtcNow.AddDays(-1);
                     int eliminadas = await repository
-                        .EliminarNotificacionesAntiguas(cutoff);
+                        .EliminarNotificacionesAntiguasAsync(cutoff);
 
                     if (eliminadas > 0)
                     {

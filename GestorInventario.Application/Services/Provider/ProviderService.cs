@@ -25,21 +25,25 @@ public class ProviderService : IProviderService
         }
 
         var proveedor = ProviderMapper.CrearProveedor(model);
-        await _repository.AddAsync(proveedor);
+        var guardado = await _repository.AddAsync(proveedor);
+        if (!guardado.Success)
+            return OperationResult<string>.Fail(guardado.Message);
 
         return OperationResult<string>.Ok("Proveedor creado con exito");
     }
 
-    public async Task<OperationResult<string>> EditarProveedor(EditarProveedorDto model, int Id)
+    public async Task<OperationResult<string>> EditarProveedor(EditarProveedorDto model)
     {
-        var proveedor = await _repository.ObtenerProveedorId(Id);
+        var proveedor = await _repository.ObtenerProveedorId(model.Id);
         if (proveedor == null)
         {
             return OperationResult<string>.Fail();
         }
 
         ProviderMapper.EditarProveedor(proveedor, model);
-        await _repository.UpdateAsync(proveedor);
+        var guardado = await _repository.UpdateAsync(proveedor);
+        if (!guardado.Success)
+            return OperationResult<string>.Fail(guardado.Message);
 
         return OperationResult<string>.Ok("Proveedor editado con éxito");
     }

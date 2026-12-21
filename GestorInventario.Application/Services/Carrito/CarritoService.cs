@@ -42,7 +42,7 @@ namespace GestorInventario.Application.Services.Carrito
             try
             {
                 // 1. Obtener el carrito activo del usuario (debería ser solo uno)
-                var carritoActivo = await _carritoRepository.ObtenerCarritoUsuario(usuarioId);
+                var carritoActivo = await _carritoRepository.ObtenerCarritoUsuarioAsync(usuarioId);
 
                 if (carritoActivo == null)
                 {
@@ -51,7 +51,7 @@ namespace GestorInventario.Application.Services.Carrito
                 }
 
                 // 2. Verificar si tiene items
-                var items = await _carritoRepository.ObtenerItemsDelCarritoUsuario(carritoActivo.Id);
+                var items = await _carritoRepository.ObtenerItemsDelCarritoAsync(carritoActivo.Id);
 
                 if (items.Any())
                 {
@@ -76,7 +76,7 @@ namespace GestorInventario.Application.Services.Carrito
         {
             try
             {
-                var carrito = await _carritoRepository.ObtenerCarritoUsuario(userId);
+                var carrito = await _carritoRepository.ObtenerCarritoUsuarioAsync(userId);
 
                 if (carrito == null)
                 {
@@ -96,7 +96,9 @@ namespace GestorInventario.Application.Services.Carrito
 
         public async Task<OperationResult<string>> Incremento(int id)
         {
-            var detalle = await _carritoRepository.ItemsDelCarrito(id);
+            // El ítem solo se carga si pertenece al carrito del usuario autenticado (anti-IDOR).
+            var detalle = await _carritoRepository.ObtenerItemDelCarritoAsync(
+                id, _currentUserAccessor.GetCurrentUserId());
 
             if (detalle == null)
             {
@@ -168,7 +170,9 @@ namespace GestorInventario.Application.Services.Carrito
 
         public async Task<OperationResult<string>> Decremento(int id)
         {
-            var detalle = await _carritoRepository.ItemsDelCarrito(id);
+            // El ítem solo se carga si pertenece al carrito del usuario autenticado (anti-IDOR).
+            var detalle = await _carritoRepository.ObtenerItemDelCarritoAsync(
+                id, _currentUserAccessor.GetCurrentUserId());
 
             if (detalle == null)
             {
@@ -202,7 +206,9 @@ namespace GestorInventario.Application.Services.Carrito
 
         public async Task<OperationResult<string>> EliminarProductoCarrito(int id)
         {
-            var detalle = await _pedidoRepository.ObtenerDetallePorIdAsync(id);
+            // Igual que en Incremento/Decremento: restringido al carrito del usuario (anti-IDOR).
+            var detalle = await _carritoRepository.ObtenerItemDelCarritoAsync(
+                id, _currentUserAccessor.GetCurrentUserId());
             if (detalle == null)
             {
                 return OperationResult<string>.Fail();

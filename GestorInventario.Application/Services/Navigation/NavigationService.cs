@@ -1,4 +1,5 @@
-﻿using GestorInventario.Application.DTOS.Navigation;
+﻿using GestorInventario.Application.Constants;
+using GestorInventario.Application.DTOS.Navigation;
 using GestorInventario.Application.Interfaces.Web;
 
 namespace GestorInventario.Application.Services.Navigation;
@@ -22,7 +23,7 @@ public class NavigationService : INavigationService
 
         return new List<MenuItemDto>
         {
-            new() { Controller = "Home", Action = "DashBoard", Text = "Dashboard", Title = "Página principal", Icon = "bi-house" }
+            new() { Controller = NavigationRoutes.Home, Action = NavigationRoutes.DashBoard, Text = "Dashboard", Title = "Página principal", Icon = "bi-house" }
         };
     }
 
@@ -33,8 +34,8 @@ public class NavigationService : INavigationService
 
         return new List<MenuItemDto>
         {
-            new() { Controller = "User", Action = "Index", Text = "Panel de Administración", Title = "Panel de administración" },
-            new() { Controller = "Role", Action = "ObtenerRoles", Text = "Roles", Title = "Gestionar roles" },
+            new() { Controller = NavigationRoutes.User, Action = NavigationRoutes.Index, Text = "Panel de Administración", Title = "Panel de administración" },
+            new() { Controller = NavigationRoutes.Role, Action = NavigationRoutes.ObtenerRoles, Text = "Roles", Title = "Gestionar roles" },
         };
     }
 
@@ -45,13 +46,13 @@ public class NavigationService : INavigationService
 
         var items = new List<MenuItemDto>
         {
-            new() { Controller = "Pedidos", Action = "Index", Text = "Pedidos", Icon = "bi-cart", Title = "Ver pedidos" }
+            new() { Controller = NavigationRoutes.Pedidos, Action = NavigationRoutes.Index, Text = "Pedidos", Icon = "bi-cart", Title = "Ver pedidos" }
         };
 
         if (IsAdmin)
         {
-            items.Insert(0, new() { Controller = "Proveedor", Action = "Index", Text = "Proveedores", Icon = "bi-truck", Title = "Gestionar proveedores" });
-            items.Insert(1, new() { Controller = "Rembolso", Action = "Index", Text = "Rembolsos", Icon = "bi-cart", Title = "Ver pedidos" });
+            items.Insert(0, new() { Controller = NavigationRoutes.Proveedor, Action = NavigationRoutes.Index, Text = "Proveedores", Icon = "bi-truck", Title = "Gestionar proveedores" });
+            items.Insert(1, new() { Controller = NavigationRoutes.Rembolso, Action = NavigationRoutes.Index, Text = "Rembolsos", Icon = "bi-cart", Title = "Gestionar reembolsos" });
         }
 
         return items;
@@ -64,7 +65,7 @@ public class NavigationService : INavigationService
 
         return new List<MenuItemDto>
         {
-            new() { Controller = "Productos", Action = "Index", Text = "Productos", Icon = "bi-box", Title = "Ver productos" }
+            new() { Controller = NavigationRoutes.Productos, Action = NavigationRoutes.Index, Text = "Productos", Icon = "bi-box", Title = "Ver productos" }
         };
     }
 
@@ -75,8 +76,8 @@ public class NavigationService : INavigationService
 
         return new List<MenuItemDto>
         {
-            new() { Controller = "Rembolso", Action = "FormularioRembolso", Text = "Formulario rembolso", Icon = "bi-cash", Title = "Gestionar reembolsos" },
-            new() { Controller = "Carrito", Action = "Index", Text = "Carrito", Icon = "bi-cart3", Title = "Ver carrito" }
+            new() { Controller = NavigationRoutes.Rembolso, Action = NavigationRoutes.FormularioRembolso, Text = "Formulario rembolso", Icon = "bi-cash", Title = "Gestionar reembolsos" },
+            new() { Controller = NavigationRoutes.Carrito, Action = NavigationRoutes.Index, Text = "Carrito", Icon = "bi-cart3", Title = "Ver carrito" }
         };
     }
 
@@ -86,14 +87,14 @@ public class NavigationService : INavigationService
 
         var items = new List<MenuItemDto>
         {
-            new() { Controller = "PaypalPlan", Action = "MostrarPlanes", Text = "Planes PayPal" },
-            new() { Controller = "PaypalSubscription", Action = "ObtenerSuscripcionUsuario", Text = "Suscripción Usuario" }
+            new() { Controller = NavigationRoutes.PaypalPlan, Action = NavigationRoutes.MostrarPlanes, Text = "Planes PayPal" },
+            new() { Controller = NavigationRoutes.PaypalSubscription, Action = NavigationRoutes.ObtenerSuscripcionUsuario, Text = "Suscripción Usuario" }
         };
 
         if (IsAdmin)
         {
-            items.Insert(0, new() { Controller = "PaypalProduct", Action = "MostrarProductos", Text = "Productos PayPal" });
-            items.Insert(1, new() { Controller = "PaypalSubscription", Action = "TodasSuscripciones", Text = "Suscriptores" });
+            items.Insert(0, new() { Controller = NavigationRoutes.PaypalProduct, Action = NavigationRoutes.MostrarProductos, Text = "Productos PayPal" });
+            items.Insert(1, new() { Controller = NavigationRoutes.PaypalSubscription, Action = NavigationRoutes.TodasSuscripciones, Text = "Suscriptores" });
         }
 
         return items;
@@ -105,9 +106,9 @@ public class NavigationService : INavigationService
 
         return new List<MenuItemDto>
         {
-            new() { Controller = "Auth", Action = "Logout", Text = "Cerrar sesión" },
-            new() { Controller = "User", Action = "Edit", Text = "Actualizar Perfil" },
-            new() { Controller = "Auth", Action = "ChangePassword", Text = "Cambiar Contraseña" }
+            new() { Controller = NavigationRoutes.Auth, Action = NavigationRoutes.Logout, Text = "Cerrar sesión" },
+            new() { Controller = NavigationRoutes.User, Action = NavigationRoutes.Edit, Text = "Actualizar Perfil" },
+            new() { Controller = NavigationRoutes.Auth, Action = NavigationRoutes.ChangePassword, Text = "Cambiar Contraseña" }
         };
     }
   
@@ -117,7 +118,7 @@ public class NavigationService : INavigationService
 
         return new List<MenuItemDto>
         {
-            new() { Controller = "Auth", Action = "Login", Text = "Iniciar sesión", Title = "Iniciar sesión" }
+            new() { Controller = NavigationRoutes.Auth, Action = NavigationRoutes.Login, Text = "Iniciar sesión", Title = "Iniciar sesión" }
         };
     }
 }

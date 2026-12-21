@@ -8,7 +8,7 @@ namespace GestorInventario.Application.Services.Common
     public static class PaypalRefundCalculator
     {
         
-        public static OperationResult<RefundCalculadorDto> CalcularMontoDisponibleYEstado(
+        public static OperationResult<ResultadoCalculoRembolsoDto> CalcularMontoDisponibleYEstado(
             PayPalOrderDetailsDto order,
             decimal montoSolicitado,
             string currency)
@@ -30,7 +30,7 @@ namespace GestorInventario.Application.Services.Common
 
                 if (availableAmount <= 0)
                 {
-                    return OperationResult<RefundCalculadorDto>.Fail(
+                    return OperationResult<ResultadoCalculoRembolsoDto>.Fail(
                         $"No hay fondos disponibles. Bruto: {grossAmount}, Ya reembolsado: {refundedAmount}");
                 }
 
@@ -38,7 +38,7 @@ namespace GestorInventario.Application.Services.Common
 
                 if (finalRefundAmount < montoSolicitado)
                 {
-                    return OperationResult<RefundCalculadorDto>.Fail(
+                    return OperationResult<ResultadoCalculoRembolsoDto>.Fail(
                         $"Monto solicitado ({montoSolicitado}) excede disponible ({availableAmount}).");
                 }
 
@@ -46,7 +46,7 @@ namespace GestorInventario.Application.Services.Common
                     ? "REFUNDED"
                     : "PARTIALLY_REFUNDED";
 
-                return OperationResult<RefundCalculadorDto>.Ok(new RefundCalculadorDto
+                return OperationResult<ResultadoCalculoRembolsoDto>.Ok(new ResultadoCalculoRembolsoDto
                 {
                     MontoDisponible = availableAmount,
                     MontoReembolso = finalRefundAmount,
@@ -55,11 +55,11 @@ namespace GestorInventario.Application.Services.Common
             }
             catch (InvalidOperationException ex)
             {
-                return OperationResult<RefundCalculadorDto>.Fail(ex.Message);
+                return OperationResult<ResultadoCalculoRembolsoDto>.Fail(ex.Message);
             }
             catch (Exception ex)
             {
-                return OperationResult<RefundCalculadorDto>.Fail($"Error inesperado: {ex.Message}");
+                return OperationResult<ResultadoCalculoRembolsoDto>.Fail($"Error inesperado: {ex.Message}");
             }
         }
     }

@@ -8,7 +8,7 @@ namespace GestorInventario.Mappers;
     public static class OrderMapper
     {
         // Mapea la orden completa
-        public static OrderDetailsViewmodel ToViewModel(this DetallePedidoDto dto)
+        public static OrderDetailsViewmodel ToViewModel(this PedidoDetalleDto dto)
         {
             if (dto == null) return null;
 
@@ -25,13 +25,13 @@ namespace GestorInventario.Mappers;
                 TotalIva = dto.TotalIva,
                 GranTotal = dto.Total,
                 // Mapeamos la lista usando el otro método de extensión
-                DetallePedido = dto.DetallePedidoDtos?.Select(d => d.ToViewModel()).ToList()
+                DetallePedido = dto.Lineas?.Select(d => d.ToViewModel()).ToList()
                                 ?? new List<DetallePedidoLineaViewModel>()
             };
         }
 
         // Mapea cada línea del detalle
-        public static DetallePedidoLineaViewModel ToViewModel(this DetalleProductoDto dto)
+        public static DetallePedidoLineaViewModel ToViewModel(this LineaPedidoDto dto)
         {
             if (dto == null) return null;
 

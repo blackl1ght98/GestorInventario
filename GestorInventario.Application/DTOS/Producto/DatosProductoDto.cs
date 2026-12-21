@@ -1,6 +1,10 @@
 ﻿namespace GestorInventario.Application.DTOS.Producto;
 
-public class CrearProductoDto
+/// <summary>
+/// Datos ya completos del producto (código de barras, fechas e imagen resuelta)
+/// que ProductoMapper usa para construir la entidad. No es la entrada de la API web.
+/// </summary>
+public class DatosProductoDto
 {
     public string NombreProducto { get; set; }
     public string DescripcionProducto { get; set; }

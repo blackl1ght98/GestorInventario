@@ -30,17 +30,23 @@ public static class PlanPageMapper
                         IntervalUnit = c.Frequency.IntervalUnit,
                         IntervalCount = c.Frequency.IntervalCount
                     },
-                    PricingScheme = new CatalogPlanPricingSchemeDto
-                    {
-                        Version = c.PricingScheme.Version,
-                        CreateTime = c.PricingScheme.CreateTime,
-                        UpdateTime = c.PricingScheme.UpdateTime,
-                        FixedPrice = new PlanMoneyDto
+                    // El resto del código trata estos objetos como opcionales:
+                    // propagamos null en vez de desreferenciar sin control.
+                    PricingScheme = c.PricingScheme == null
+                        ? null
+                        : new CatalogPlanPricingSchemeDto
                         {
-                            CurrencyCode = c.PricingScheme.FixedPrice.CurrencyCode,
-                            Value = c.PricingScheme.FixedPrice.Value
+                            Version = c.PricingScheme.Version,
+                            CreateTime = c.PricingScheme.CreateTime,
+                            UpdateTime = c.PricingScheme.UpdateTime,
+                            FixedPrice = c.PricingScheme.FixedPrice == null
+                                ? null
+                                : new PlanMoneyDto
+                                {
+                                    CurrencyCode = c.PricingScheme.FixedPrice.CurrencyCode,
+                                    Value = c.PricingScheme.FixedPrice.Value
+                                }
                         }
-                    }
                 })
                 .ToList()
                 ?? new List<CatalogPlanBillingCycleDto>(),

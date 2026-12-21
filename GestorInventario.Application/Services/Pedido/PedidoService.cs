@@ -6,6 +6,8 @@ using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Mappers;
 using GestorInventario.Domain.enums.Pedido;
+using GestorInventario.Domain.Models;
+
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
@@ -37,8 +39,7 @@ public class PedidoService : IPedidoService
         if (pedido == null)
             return OperationResult<string>.Fail();
 
-        // Para eliminar, el pedido tiene que estar en estado Carrito y no
-        // tener capturas de PayPal. En cualquier otro caso no se toca nada.
+        
         if (pedido.EstadoPedido == EstadoPedido.Carrito.ToString()
             && !pedido.PayPalPaymentCaptures.Any())
         {
@@ -59,7 +60,7 @@ public class PedidoService : IPedidoService
 
         var detalles = detallesPayPal.Unwrap();
 
-        var detalleBD = await _paymentRepository.ObtenerDetallesPago(id);
+        var detalleBD = await _paymentRepository.ObtenerDetallesPagoAsync(id, incluirReembolsos: true);
         if (detalleBD == null)
         {
             return OperationResult<string>.Fail();
@@ -71,7 +72,11 @@ public class PedidoService : IPedidoService
         {
             var envio = PayPalPaymentMapper.ToShipping(detalles.Shipping, detalleBD);
             if (envio != null)
-                await _paymentRepository.AgregarInfoEnvioAsync(envio);
+            {
+                var guardado = await _paymentRepository.AgregarInfoEnvioAsync(envio);
+                if (!guardado.Success)
+                    return OperationResult<string>.Fail(guardado.Message);
+            }
         }
         // Capturas: solo las que aún no están en BD
         if (detalles.Captures != null && detalles.Captures.Any())
@@ -86,7 +91,9 @@ public class PedidoService : IPedidoService
                     continue;
 
                 var paypalCapture = PayPalPaymentMapper.ToCapture(capture, detalleBD.Id, pedidoId);
-                await _paymentRepository.AgregarCaptureAsync(paypalCapture);
+                var guardado = await _paymentRepository.AgregarCaptureAsync(paypalCapture);
+                if (!guardado.Success)
+                    return OperationResult<string>.Fail(guardado.Message);
             }
         }
 
@@ -103,7 +110,9 @@ public class PedidoService : IPedidoService
                     continue;
 
                 var paypalRefund = PayPalPaymentMapper.ToRefund(refund, detalleBD.Id, pedidoId);
-                await _paymentRepository.AgregarRefundAsync(paypalRefund);
+                var guardado = await _paymentRepository.AgregarRefundAsync(paypalRefund);
+                if (!guardado.Success)
+                    return OperationResult<string>.Fail(guardado.Message);
             }
         }
 
@@ -120,12 +129,16 @@ public class PedidoService : IPedidoService
                     continue;
 
                 var paymentItem = PayPalPaymentMapper.ToItem(item, detalleBD.Id);
-                await _paymentRepository.AgregarPagoItemAsync(paymentItem);
+                var guardado = await _paymentRepository.AgregarPagoItemAsync(paymentItem);
+                if (!guardado.Success)
+                    return OperationResult<string>.Fail(guardado.Message);
             }
         }
 
    
-        await _paymentRepository.ActualizarDetallePagoAsync(detalleBD);
+        var actualizado = await _paymentRepository.ActualizarDetallePagoAsync(detalleBD);
+        if (!actualizado.Success)
+            return OperationResult<string>.Fail(actualizado.Message);
 
         return OperationResult<string>.Ok("Sincronizacion exitosa");
     }
@@ -153,20 +166,26 @@ public class PedidoService : IPedidoService
         }
 
 
-        var paymentDetail = await _paymentRepository.ObtenerDetallesPago(paymentId);
+        var paymentDetail = await _paymentRepository.ObtenerDetallesPagoAsync(paymentId, incluirReembolsos: true);
 
         if (paymentDetail == null)
         {
             paymentDetail = PayPalPaymentFactory.CrearDetallePagoPendiente(capture, paymentId, pedido);
-            await _paymentRepository.AgregarDetallePagoAsync(paymentDetail);
+            var guardadoDetalle = await _paymentRepository.AgregarDetallePagoAsync(paymentDetail);
+            if (!guardadoDetalle.Success)
+                return OperationResult<int>.Fail(guardadoDetalle.Message);
         }
 
         var capturePayment = PayPalPaymentFactory.CrearCapturaConfirmacion(capture, paymentId, pedido.Id);
-        await _paymentRepository.AgregarCaptureAsync(capturePayment);
+        var guardadoCaptura = await _paymentRepository.AgregarCaptureAsync(capturePayment);
+        if (!guardadoCaptura.Success)
+            return OperationResult<int>.Fail(guardadoCaptura.Message);
 
         PedidosFactory.AplicarPagoConfirmado(pedido, capture);
 
-        await _pedidoRepository.ActualizarPedidoAsync(pedido);
+        var guardadoPedido = await _pedidoRepository.ActualizarPedidoAsync(pedido);
+        if (!guardadoPedido.Success)
+            return OperationResult<int>.Fail(guardadoPedido.Message);
 
         return OperationResult<int>.Ok(pedido.Id,
             "Captura registrada y pedido marcado como pagado; pendiente de sincronización con PayPal.");
@@ -179,22 +198,25 @@ public class PedidoService : IPedidoService
             return OperationResult<string>.Fail();
 
         PedidosFactory.AplicarInfoTracking(pedido, tracking, carrier);
-        await _pedidoRepository.ActualizarPedidoAsync(pedido);
+        var guardado = await _pedidoRepository.ActualizarPedidoAsync(pedido);
+        if (!guardado.Success)
+            return OperationResult<string>.Fail(guardado.Message);
+
         return OperationResult<string>.Ok("Informacion agregada");
     }
 
-    public async Task<OperationResult<DetallePedidoDto>> GetOrderDetailsAsync(int id)
+    public async Task<OperationResult<PedidoDetalleDto>> ObtenerDetallesPedidoAsync(int id)
     {
         var pedido = await _pedidoRepository.ObtenerPedidoConProductoAsync(id);
         if (pedido == null)
         {
-            return OperationResult<DetallePedidoDto>.Fail();
+            return OperationResult<PedidoDetalleDto>.Fail();
         }
-        
-        var detalles = pedido.DetallePedido?.ToList() ;
+
+        var detalles = pedido.DetallePedido?.ToList() ?? new List<DetallePedido>();
         if (pedido.EsCarrito && !detalles.Any())
         {
-            return OperationResult<DetallePedidoDto>.Fail("El carrito está vacío.");
+            return OperationResult<PedidoDetalleDto>.Fail("El carrito está vacío.");
         }
 
      
@@ -204,6 +226,6 @@ public class PedidoService : IPedidoService
 
         var dto = DetalleOrdenMapper.ToDto(pedido, detalles, paymentId, pedidoUsuario);
 
-        return OperationResult<DetallePedidoDto>.Ok(dto);
+        return OperationResult<PedidoDetalleDto>.Ok(dto);
     }
 }

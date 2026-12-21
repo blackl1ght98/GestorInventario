@@ -29,27 +29,10 @@ public static class UserMapper
 
     public static TokenUserClaimsDto MapToTokenClaims(Usuarios usuario) => new()
     {
-        usuarioId = usuario.Id,
-        nombreRol = usuario.IdRolNavigation?.Nombre ?? string.Empty,
-        userEmail = usuario.Email
+        UsuarioId = usuario.Id,
+        NombreRol = usuario.IdRolNavigation?.Nombre ?? string.Empty,
+        UserEmail = usuario.Email
     };
-
-    public static EditUserDto MapToDto(Usuarios dto)
-    {
-       
-        return new EditUserDto
-        {
-            Email = dto.Email,
-            NombreCompleto = dto.NombreCompleto,
-            FechaNacimiento = dto.FechaNacimiento ,
-            Telefono = dto.Telefono ?? string.Empty,
-            Direccion = dto.Direccion,
-            Ciudad = dto.Ciudad,
-            CodigoPostal = dto.CodigoPostal,
-        };
-
-    }
-
-   
+    
    
 }

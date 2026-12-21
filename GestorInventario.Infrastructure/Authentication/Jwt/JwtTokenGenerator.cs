@@ -43,7 +43,7 @@ public class JwtTokenGenerator:IJwtTokenGenerator
         // El jti debe sobrevivir al ClockSkew: ValidateLifetime acepta el refresh
         // durante esos minutos después de exp, y el store no debe verlo como reuso.
         await _refreshTokenStore.RegisterAsync(
-            usuario.usuarioId, jti, TimeSpan.FromHours(horas) + JwtTokenConstants.ClockSkew);
+            usuario.UsuarioId, jti, TimeSpan.FromHours(horas) + JwtTokenConstants.ClockSkew);
         return token;
     }
 

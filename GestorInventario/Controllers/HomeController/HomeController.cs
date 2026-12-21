@@ -35,7 +35,7 @@ namespace GestorInventario.Controllers.HomeController
             var vm = new DashboardViewModel
             {
                 PedidosPagados = resumen.PedidosPagados,
-                PedidosDevueltos = resumen.PedidosDevueltos,
+                PedidosReembolsados = resumen.PedidosReembolsados,
                 PedidosEntregados = resumen.PedidosEntregados,
                 PedidosCancelados = resumen.PedidosCancelados,
                 PedidosHoy = resumen.PedidosHoy,

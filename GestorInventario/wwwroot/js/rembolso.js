@@ -70,13 +70,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(errorMsg);
             }
 
-            // 3. Reembolso OK -> encadenamos la sincronización
-            const syncResponse = await fetch(`/Payment/SincronizarJs?paymentId=${paymentId}&pedidoId=${pedidoId}`, {
-                method: 'GET'
-            });
+            // 3. Reembolso OK -> encadenamos la sincronización solo si hay paymentId
+            //    (la vista de reembolsos no lo expone; un reembolso no lo modifica).
+            if (paymentId) {
+                const syncResponse = await fetch(`/Payment/SincronizarJs?paymentId=${paymentId}&pedidoId=${pedidoId}`, {
+                    method: 'GET'
+                });
 
-            if (!syncResponse.ok) {
-                console.warn('El reembolso se realizó, pero la sincronización falló.');
+                if (!syncResponse.ok) {
+                    console.warn('El reembolso se realizó, pero la sincronización falló.');
+                }
             }
 
             // ✅ ÉXITO

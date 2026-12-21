@@ -4,7 +4,7 @@ namespace GestorInventario.Application.DTOS.Checkout
 {
     public class CheckoutDto
     {       
-        public required List<ItemModelDto> Items { get; set; }
+        public required List<CheckoutItemDto> Items { get; set; }
         public required decimal TotalAmount { get; set; }      
         public required string ReturnUrl { get; set; }
         public required string CancelUrl { get; set; }

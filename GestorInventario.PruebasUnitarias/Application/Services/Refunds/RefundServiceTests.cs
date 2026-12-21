@@ -278,7 +278,7 @@ public class RefundServiceTests
         _mockPaypalOrder.Setup(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"))
             .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Fail("Order no encontrado"));
 
-        var resultado = await _sut.EjecutarReembolsoTotalAsync(new RefundFullDto
+        var resultado = await _sut.EjecutarReembolsoTotalAsync(new RefundTotalRequestDto
         {
             PedidoId = 10,
             Currency = "EUR"

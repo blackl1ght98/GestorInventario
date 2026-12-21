@@ -9,7 +9,7 @@
         <div class="small mt-1">Sin notificaciones</div>
     </div>
 }
-else if (!Model.Items.All(n => n.Leida))
+else if (Model.Items.All(n => n.Leida))
 {
     <div class="text-center text-muted py-4">
         <i class="bi bi-check2-all"></i>

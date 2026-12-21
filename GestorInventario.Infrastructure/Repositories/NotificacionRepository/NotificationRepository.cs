@@ -15,16 +15,16 @@ namespace GestorInventario.Infrastructure.Repositories.NotificacionRepository
         {
             _context = context;
         }
-        public async Task<OperationResult<Notificacion>> CrearNotificacion(Notificacion notificacion) =>
-            await _context.ExecuteWriteMessageAsync<Notificacion>(
+        public async Task<OperationResult<string>> CrearNotificacionAsync(Notificacion notificacion) =>
+            await _context.ExecuteWriteMessageAsync<string>(
                 () => _context.AddEntityAsync(notificacion), "Notificacion agregada con exito");
        
         public IQueryable<Notificacion> ObtenerNotificaciones(int usuarioId)
         {
-            var notificaciones = _context.Notificacion.Include(x => x.Usuario).Where(u=>u.UsuarioId==usuarioId).OrderByDescending(x=>x.FechaCreacion).AsQueryable();
+            var notificaciones = _context.Notificacion.Where(u=>u.UsuarioId==usuarioId).OrderByDescending(x=>x.FechaCreacion).AsQueryable();
             return notificaciones;
         }
-        public async Task<OperationResult<string>> MarcarNotificacionComoLeida(int id) =>
+        public async Task<OperationResult<string>> MarcarNotificacionComoLeidaAsync(int id) =>
             await _context.ExecuteFindAndUpdateAsync<Notificacion>(
                 new object[] { id },
                 async notificacion =>
@@ -33,22 +33,21 @@ namespace GestorInventario.Infrastructure.Repositories.NotificacionRepository
                     await _context.UpdateEntityAsync(notificacion);
                 },
                 "Notificacion marcada con exito");
-        public async Task<OperationResult<string>> MarcarTodasNotificacionesComoLeidas(int usuarioId)
+        public async Task<OperationResult<string>> MarcarTodasNotificacionesComoLeidasAsync(int usuarioId)
         {
             return await _context.ExecuteInTransactionAsync(async () =>
             {
-                // Una sola query SQL: UPDATE Notificacions SET Leida = 1 WHERE UsuarioId = @p0 AND Leida = 0
+                
                 int filasAfectadas = await _context.Notificacion
                     .Where(n => n.UsuarioId == usuarioId && !n.Leida)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(n => n.Leida, true));
-                       
-
+                
                 return OperationResult<string>.Ok(
                     $"{filasAfectadas} notificación(es) marcada(s) como leídas.");
             });
         }
-        public async Task<int> EliminarNotificacionesAntiguas(DateTime cutoff)
+        public async Task<int> EliminarNotificacionesAntiguasAsync(DateTime cutoff)
         {
             return await _context.Notificacion
                 .Where(n => n.FechaCreacion < cutoff)

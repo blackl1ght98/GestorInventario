@@ -47,6 +47,12 @@ namespace GestorInventario.Infrastructure.Notifications.SendNotification.Email
 
                 pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
                 var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+                if (pedidoUsuario is null)
+                {
+                    _logger.LogWarning("No se encontró el usuario {UsuarioId} del pedido {PedidoId}",
+                        pedido.IdUsuario, pedidoId);
+                    return OperationResult<string>.Fail("Usuario del pedido no encontrado");
+                }
 
                 var usuarioPedido = pedidoUsuario.Email ?? "Email no disponible";
                 var nombreCliente = pedidoUsuario.NombreCompleto ?? "Cliente";

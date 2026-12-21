@@ -24,7 +24,11 @@ namespace GestorInventario.Application.Services.Authentication
                 return OperationResult<AuthResultDto>.Fail("El email y/o la contraseña son incorrectos.");
             }
 
-            return await _resolver.Resolve(user.IdRolNavigation.Nombre).AuthenticateAsync(credencialesUsuario);
+            var estrategia = _resolver.Resolve(user.IdRolNavigation.Nombre);
+            if (!estrategia.Success)
+                return OperationResult<AuthResultDto>.Fail(estrategia.Message);
+
+            return await estrategia.Data!.AuthenticateAsync(credencialesUsuario);
         }
     }
 }

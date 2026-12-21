@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
+﻿
 using GestorInventario.Application.DTOS.Paypal.Subcriptions;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
@@ -25,6 +25,9 @@ namespace GestorInventario.Application.Services.Subscription
             try
             {
                 var plan = await _paypalRepository.ObtenerPlanPorIdAsync(planId);
+                if (plan is null)
+                    throw new InvalidOperationException(
+                        $"No se encontró el plan '{planId}' en la base de datos.");
 
                 var detallesSuscripcion = SubscriptionMappers.MapPayPalSubscriptionToEntity(
                     subscriptionDetails,
@@ -32,43 +35,8 @@ namespace GestorInventario.Application.Services.Subscription
 
                 var existingSubscription = await _paypalRepository
                     .ObtenerSubscriptionIdAsync(subscriptionDetails.Id);
-                int trialIntervalCount = detallesSuscripcion.TrialIntervalCount ?? 0;
-                int trialTotalCycles = detallesSuscripcion.TrialTotalCycles ?? 0;
-                int trialDays = trialIntervalCount > 0 ? trialIntervalCount * trialTotalCycles : 0;
-
-                // Lógica de negocio: Determinar si está en período de prueba activo
-                bool enPeriodoPruebaActivo =
-                    detallesSuscripcion.Status.ToEstadoSuscripcion() == EstadoSuscripcion.ACTIVE &&
-                    detallesSuscripcion.NextBillingTime.HasValue &&
-                    DateTime.UtcNow < detallesSuscripcion.NextBillingTime.Value &&
-                    detallesSuscripcion.LastPaymentTime <= new DateTime(1900, 1, 1);
-                var dto = new SubscriptionDto
-                {
-                    SubscriberName = detallesSuscripcion.SubscriberName,
-                    SubscriptionId = detallesSuscripcion.SubscriptionId,
-                    PlanId = plan.Id,
-                    CyclesCompleted = detallesSuscripcion.CyclesCompleted,
-                    CyclesRemaining = detallesSuscripcion.CyclesRemaining,
-                    Status = subscriptionDetails.Status,
-                    SubscriberEmail = detallesSuscripcion.SubscriberEmail,
-                    PayerId = detallesSuscripcion.PayerId,
-                    StartDate = detallesSuscripcion.StartTime,
-                    EnPeriodoPrueba = enPeriodoPruebaActivo,
-                    FinalPaymentTime = detallesSuscripcion.FinalPaymentTime,
-                    LastPaymentAmount = detallesSuscripcion.LastPaymentAmount,
-                    LastPaymentCurrency = detallesSuscripcion.LastPaymentCurrency,
-                    LastPaymentTime = detallesSuscripcion.LastPaymentTime,
-                    MostrarCiclos = detallesSuscripcion.CyclesCompleted > 0 ||
-                                    detallesSuscripcion.CyclesRemaining > 0 ||
-                                    detallesSuscripcion.TotalCycles > 0 ||
-                                    trialDays > 0,
-                    NextBillingTime = detallesSuscripcion.NextBillingTime,
-                    OutstandingBalance = detallesSuscripcion.OutstandingBalance,
-                    OutstandingCurrency = detallesSuscripcion.OutstandingCurrency,
-                    StatusUpdateDate = detallesSuscripcion.StatusUpdateTime,
-                    TotalCycles = detallesSuscripcion.TotalCycles,
-                    TrialDays = trialDays
-                };
+                
+                var dto = SubscriptionMappers.MapToDto(detallesSuscripcion,subscriptionDetails,plan.Id);
                 if (existingSubscription is null)
                 {
                     await _paypalRepository.AgregarDetallesSubscripcionAsync(detallesSuscripcion);
@@ -103,7 +71,7 @@ namespace GestorInventario.Application.Services.Subscription
         {
             // Verificar si la relación ya existe
             var existingRelation =
-                await _paypalRepository.ObtenerSubscricionUsuarioAsync(subscriptionDto.UserId,
+                await _paypalRepository.ObtenerSuscripcionUsuarioAsync(subscriptionDto.UserId,
                     subscriptionDto.SubscriptionId);
 
             if (existingRelation == null)

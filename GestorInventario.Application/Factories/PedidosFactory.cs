@@ -1,7 +1,7 @@
+using System.Security.Cryptography;
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Paypal.Orders;
 using GestorInventario.Application.DTOS.Pedido;
-using GestorInventario.Application.Services.Common;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
 
@@ -14,7 +14,7 @@ public static class PedidosFactory
         return new Pedidos
         {
             IdUsuario = userId,
-            NumeroPedido = GenerarNumPedido.GenerarNumeroPedido(),
+            NumeroPedido = GenerarNumeroPedido(),
             FechaPedido = DateTime.UtcNow,
             EstadoPedido = EstadoPedido.Carrito.ToString(),
             EsCarrito = true,
@@ -35,12 +35,12 @@ public static class PedidosFactory
     
 
     
-    public static Pedidos CrearPedidoDesdeCarrito(int carritoId, ConvertirCarritoToPedido carrito)
+    public static Pedidos CrearPedidoDesdeCarrito(PedidoDesdeCarritoDto carrito)
     {
         return new Pedidos
         {
-            Id = carritoId,
-            NumeroPedido = GenerarNumPedido.GenerarNumeroPedido(),
+            Id = carrito.Id,
+            NumeroPedido = GenerarNumeroPedido(),
             FechaPedido = DateTime.UtcNow,
             EstadoPedido = EstadoPedido.Pendiente.ToString(),
             EsCarrito = false,
@@ -64,5 +64,11 @@ public static class PedidosFactory
         pedido.TrackingNumber = tracking;
         pedido.UrlTracking = "URL NO ESPECIFICADA";
         pedido.Transportista = carrier;
+    }
+
+    private static string GenerarNumeroPedido()
+    {
+        const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        return RandomNumberGenerator.GetString(chars, 10);
     }
 }

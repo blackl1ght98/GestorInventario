@@ -15,7 +15,7 @@ namespace GestorInventario.Domain.enums.Pedido
         [Display(Name = "Pendiente de pago")]
         Pendiente,
 
-        [Display(Name = "Rembolsado")]
+        [Display(Name = "Reembolso parcial")]
         RembolsoParcial,
         Rembolsado,
         [Display(Name = "Carrito")]

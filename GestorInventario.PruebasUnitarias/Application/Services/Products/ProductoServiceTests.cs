@@ -40,7 +40,7 @@ public class ProductoServiceTests
                 new BarcodeResultDto { Code = "ABC123", ImagePath = "/img/bar.png" }));
     }
 
-    private static ProductoDto NuevoDto(string nombre = "NuevoProducto") => new()
+    private static CrearProductoConImagenDto NuevoDto(string nombre = "NuevoProducto") => new()
     {
         NombreProducto = nombre,
         Descripcion = "descripcion",
@@ -65,7 +65,7 @@ public class ProductoServiceTests
         var dto = NuevoDto("ProductoExistente");
         _mockRepo.Setup(r => r.ExisteNombreProductoAsync("ProductoExistente")).ReturnsAsync(true);
 
-        var resultado = await _sut.CrearProducto(dto);
+        var resultado = await _sut.CrearProductoAsync(dto);
 
         Assert.False(resultado.Success);
         Assert.Contains("Ya hay un product con ese nombre", resultado.Message);
@@ -80,7 +80,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.AgregarProductoAsync(It.IsAny<Productos>()))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.CrearProducto(dto);
+        var resultado = await _sut.CrearProductoAsync(dto);
 
         Assert.True(resultado.Success);
         _mockRepo.Verify(r => r.AgregarProductoAsync(It.Is<Productos>(p =>
@@ -105,7 +105,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.AgregarProductoAsync(It.IsAny<Productos>()))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.CrearProducto(dto);
+        var resultado = await _sut.CrearProductoAsync(dto);
 
         Assert.True(resultado.Success);
         _mockRepo.Verify(r => r.AgregarProductoAsync(It.Is<Productos>(p =>
@@ -119,7 +119,7 @@ public class ProductoServiceTests
     {
         _mockRepo.Setup(r => r.ObtenerProductoPorIdAsync(99)).ReturnsAsync((Productos)null!);
 
-        var resultado = await _sut.EditarProducto(NuevoDtoEdicion(99), usuarioId: 1);
+        var resultado = await _sut.EditarProductoAsync(NuevoDtoEdicion(99), usuarioId: 1);
 
         Assert.False(resultado.Success);
         _mockRepo.Verify(r => r.ActualizarProductoAsync(It.IsAny<Productos>()), Times.Never);
@@ -142,7 +142,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
+        var resultado = await _sut.EditarProductoAsync(dto, usuarioId: 1);
 
         Assert.True(resultado.Success);
         Assert.Equal("ProductoEditado", producto.NombreProducto);
@@ -173,7 +173,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok());
 
-        var resultado = await _sut.EditarProducto(dto, usuarioId: 1);
+        var resultado = await _sut.EditarProductoAsync(dto, usuarioId: 1);
 
         Assert.True(resultado.Success);
         Assert.Equal("/imagenes/nueva_optimizada.jpg", producto.Imagen);
@@ -195,7 +195,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.ActualizarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Fail("Error de BD"));
 
-        await _sut.EditarProducto(dto, usuarioId: 1);
+        await _sut.EditarProductoAsync(dto, usuarioId: 1);
 
         _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
@@ -207,7 +207,7 @@ public class ProductoServiceTests
     {
         _mockRepo.Setup(r => r.ObtenerProductoCompletoAsync(99)).ReturnsAsync((Productos)null!);
 
-        var resultado = await _sut.EliminarProducto(99);
+        var resultado = await _sut.EliminarProductoAsync(99);
 
         Assert.False(resultado.Success);
         Assert.Equal("No hay productos para eliminar", resultado.Message);
@@ -227,7 +227,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok("Eliminado"));
 
-        var resultado = await _sut.EliminarProducto(1);
+        var resultado = await _sut.EliminarProductoAsync(1);
 
         Assert.True(resultado.Success);
         _mockArchivos.Verify(a => a.BorrarArchivo("producto1.jpg", CarpetasContenido.Imagenes), Times.Once);
@@ -247,7 +247,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok("Eliminado"));
 
-        var resultado = await _sut.EliminarProducto(2);
+        var resultado = await _sut.EliminarProductoAsync(2);
 
         Assert.True(resultado.Success);
         _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
@@ -266,7 +266,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Ok("Eliminado"));
 
-        var resultado = await _sut.EliminarProducto(3);
+        var resultado = await _sut.EliminarProductoAsync(3);
 
         Assert.True(resultado.Success);
         _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
@@ -285,7 +285,7 @@ public class ProductoServiceTests
         _mockRepo.Setup(r => r.EliminarProductoAsync(producto))
             .ReturnsAsync(OperationResult<Productos>.Fail("Error de BD"));
 
-        await _sut.EliminarProducto(4);
+        await _sut.EliminarProductoAsync(4);
 
         _mockArchivos.Verify(a => a.BorrarArchivo(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }

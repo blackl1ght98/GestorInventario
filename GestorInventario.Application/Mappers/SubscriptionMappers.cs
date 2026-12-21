@@ -4,6 +4,7 @@ using System.Globalization;
 
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Domain.enums.Paypal;
 
 namespace GestorInventario.Application.Mappers
 {
@@ -183,6 +184,45 @@ namespace GestorInventario.Application.Mappers
                 SubscriptionId = saveSubcriptionDto.SubscriptionId,
                 NombreSusbcriptor = saveSubcriptionDto.SubscriberName,
                 PaypalPlanId = saveSubcriptionDto.PlanId
+            };
+        }
+
+        public static SubscriptionDto MapToDto(SubscriptionDetails detallesSuscripcion,   PaypalSubscriptionDto subscription, string planId)
+        {
+            bool enPeriodoPruebaActivo =
+                detallesSuscripcion.Status.ToEstadoSuscripcion() == EstadoSuscripcion.ACTIVE &&
+                detallesSuscripcion.NextBillingTime.HasValue &&
+                DateTime.UtcNow < detallesSuscripcion.NextBillingTime.Value &&
+                detallesSuscripcion.LastPaymentTime <= new DateTime(1900, 1, 1);
+            int trialIntervalCount = detallesSuscripcion.TrialIntervalCount ?? 0;
+            int trialTotalCycles = detallesSuscripcion.TrialTotalCycles ?? 0;
+            int trialDays = trialIntervalCount > 0 ? trialIntervalCount * trialTotalCycles : 0;
+            return new SubscriptionDto
+            {
+                SubscriberName = detallesSuscripcion.SubscriberName,
+                SubscriptionId = detallesSuscripcion.SubscriptionId,
+                PlanId = planId,
+                CyclesCompleted = detallesSuscripcion.CyclesCompleted,
+                CyclesRemaining = detallesSuscripcion.CyclesRemaining,
+                Status = subscription.Status,
+                SubscriberEmail = detallesSuscripcion.SubscriberEmail,
+                PayerId = detallesSuscripcion.PayerId,
+                StartDate = detallesSuscripcion.StartTime,
+                EnPeriodoPrueba = enPeriodoPruebaActivo,
+                FinalPaymentTime = detallesSuscripcion.FinalPaymentTime,
+                LastPaymentAmount = detallesSuscripcion.LastPaymentAmount,
+                LastPaymentCurrency = detallesSuscripcion.LastPaymentCurrency,
+                LastPaymentTime = detallesSuscripcion.LastPaymentTime,
+                MostrarCiclos = detallesSuscripcion.CyclesCompleted > 0 ||
+                                detallesSuscripcion.CyclesRemaining > 0 ||
+                                detallesSuscripcion.TotalCycles > 0 ||
+                                trialDays > 0,
+                NextBillingTime = detallesSuscripcion.NextBillingTime,
+                OutstandingBalance = detallesSuscripcion.OutstandingBalance,
+                OutstandingCurrency = detallesSuscripcion.OutstandingCurrency,
+                StatusUpdateDate = detallesSuscripcion.StatusUpdateTime,
+                TotalCycles = detallesSuscripcion.TotalCycles,
+                TrialDays = trialDays
             };
         }
     }

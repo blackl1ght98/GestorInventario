@@ -27,8 +27,17 @@ namespace GestorInventario.Application.Services.Producto
             _imageOptimizerService = image;
         }
 
-        public async Task<OperationResult<string>> CrearProducto(ProductoDto model)
+        public async Task<OperationResult<string>> CrearProductoAsync(CrearProductoConImagenDto model)
         {
+            // 1/4. Validar el nombre antes de guardar la imagen en disco para no
+            // dejar archivos huérfanos si el producto se rechaza por duplicado.
+            var existeProducto = await _productRepository
+                .ExisteNombreProductoAsync(model.NombreProducto);
+            if (existeProducto)
+                return OperationResult<string>.Fail(
+                    "Ya hay un product con ese nombre, proporcione otro nombre");
+
+            // 2/4. Generar código de barras único.
             var barcodeResult = await _barCodeService.GenerateUniqueBarCodeAsync(
                 BarcodeType.EAN_13, "", true);
             if (!barcodeResult.Success)
@@ -36,7 +45,7 @@ namespace GestorInventario.Application.Services.Producto
 
             var barcode = barcodeResult.Unwrap();
 
-            var dto = new CrearProductoDto
+            var dto = new DatosProductoDto
             {
                 NombreProducto = model.NombreProducto,
                 DescripcionProducto = model.Descripcion,
@@ -52,6 +61,7 @@ namespace GestorInventario.Application.Services.Producto
             };
             var producto = ProductoMapper.CrearProducto(dto);
 
+            // 3/4. Procesar imagen (si vino archivo).
             if (model.ArchivoImagenBytes is { Length: > 0 } &&
                 !string.IsNullOrEmpty(model.ArchivoImagenNombre))
             {
@@ -70,13 +80,11 @@ namespace GestorInventario.Application.Services.Producto
                 }
             }
 
-            var existeProducto = await _productRepository
-                .ExisteNombreProductoAsync(producto.NombreProducto);
-            if (existeProducto)
-                return OperationResult<string>.Fail(
-                    "Ya hay un product con ese nombre, proporcione otro nombre");
+            // 4/4. Persistir: propagar el fallo de BD en lugar de devolver éxito falso.
+            var resultado = await _productRepository.AgregarProductoAsync(producto);
+            if (!resultado.Success)
+                return OperationResult<string>.Fail(resultado.Message);
 
-            await _productRepository.AgregarProductoAsync(producto);
             _logger.LogInformation(
                 "Producto creado exitosamente: {NombreProducto}, UpcCode: {UpcCode}",
                 producto.NombreProducto, producto.CodigoBarras);
@@ -84,21 +92,18 @@ namespace GestorInventario.Application.Services.Producto
             return OperationResult<string>.Ok("Producto creado  exitosamente");
         }
 
-        public async Task<OperationResult<string>> EditarProducto(EditarProductoDto model, int usuarioId)
+        public async Task<OperationResult<string>> EditarProductoAsync(EditarProductoDto model, int usuarioId)
         {
+            // 1/4. Cargar entidad y capturar la imagen anterior.
             var producto = await _productRepository.ObtenerProductoPorIdAsync(model.Id);
             if (producto is null)
                 return OperationResult<string>.Fail();
 
-            producto.NombreProducto = model.NombreProducto;
-            producto.FechaModificacion = DateTime.UtcNow;
-            producto.Descripcion = model.Descripcion;
-            producto.Cantidad = model.Cantidad;
-            producto.Precio = model.Precio;
-            producto.IdProveedor = model.IdProveedor;
-
             string? imagenAnterior = producto.Imagen;
             bool seGeneroNuevaImagen = false;
+
+            // 2/4. Aplicar cambios del DTO mediante el mapper (incluye FechaModificacion).
+            ProductoMapper.AplicarCambios(producto, model);
 
             if (model.ArchivoImagenBytes is { Length: > 0 } &&
                 !string.IsNullOrEmpty(model.ArchivoImagenNombre))
@@ -108,7 +113,6 @@ namespace GestorInventario.Application.Services.Producto
 
                 try
                 {
-                    // 1. Primero guarda la nueva imagen
                     producto.Imagen = await _imageOptimizerService.OptimizeAndSaveImageAsync(
                         model.ArchivoImagenBytes,
                         model.ArchivoImagenNombre,
@@ -128,12 +132,14 @@ namespace GestorInventario.Application.Services.Producto
                 }
             }
 
-            // 2. Actualiza en BD
+            // 3/4. Actualizar en BD; propagar fallo antes de borrar archivos.
             var resultado = await _productRepository.ActualizarProductoAsync(producto);
+            if (!resultado.Success)
+                return OperationResult<string>.Fail(resultado.Message);
 
-            // 3. Solo borra la imagen antigua si la BD confirmó el cambio
-            //    Y se generó una imagen nueva
-            if (resultado.Success && seGeneroNuevaImagen && !string.IsNullOrEmpty(imagenAnterior)) // ← NUEVO
+            // 4/4. Solo borrar la imagen anterior si la BD confirmó el cambio
+            //      y se generó una nueva.
+            if (seGeneroNuevaImagen && !string.IsNullOrEmpty(imagenAnterior))
             {
                 string fileName = Path.GetFileName(imagenAnterior);
                 await _gestorArchivos.BorrarArchivo(fileName, CarpetasContenido.Imagenes);
@@ -146,9 +152,10 @@ namespace GestorInventario.Application.Services.Producto
             return OperationResult<string>.Ok("Producto editado con éxito");
         }
 
-        public async Task<OperationResult<string>> EliminarProducto(int Id)
+        public async Task<OperationResult<string>> EliminarProductoAsync(int id)
         {
-            var producto = await _productRepository.ObtenerProductoCompletoAsync(Id);
+            // 1/3. Cargar producto y validar que no tenga pedidos asociados.
+            var producto = await _productRepository.ObtenerProductoCompletoAsync(id);
             if (producto == null)
                 return OperationResult<string>.Fail("No hay productos para eliminar");
             if (producto.DetallePedido.Any())
@@ -156,20 +163,22 @@ namespace GestorInventario.Application.Services.Producto
                 return OperationResult<string>.Fail("El producto tiene pedidos asociados");
             }
 
-            // 1. Elimina en BD primero
+            // 2/3. Eliminar en BD; propagar fallo antes de borrar archivos.
             var resultado = await _productRepository.EliminarProductoAsync(producto);
+            if (!resultado.Success)
+                return OperationResult<string>.Fail(resultado.Message);
 
-            // 2. Solo borra la imagen si la BD confirmó
-            if (resultado.Success && !string.IsNullOrEmpty(producto.Imagen) &&
+            // 3/3. Solo borrar archivos si la BD confirmó la eliminación.
+            if (!string.IsNullOrEmpty(producto.Imagen) &&
                 !string.IsNullOrEmpty(producto.CodigoBarrasImagen))
             {
                 string fileName = Path.GetFileName(producto.Imagen);
                 string codigoBarras = Path.GetFileName(producto.CodigoBarrasImagen);
                 await _gestorArchivos.BorrarArchivo(fileName, CarpetasContenido.Imagenes);
-                await _gestorArchivos.BorrarArchivo(codigoBarras, "barcodes");
+                await _gestorArchivos.BorrarArchivo(codigoBarras, CarpetasContenido.Barcodes);
             }
 
-            _logger.LogInformation("Producto con ID {Id} eliminado correctamente.", Id);
+            _logger.LogInformation("Producto con ID {Id} eliminado correctamente.", id);
             return OperationResult<string>.Ok("Producto eliminado con exito");
         }
     }

@@ -1,12 +1,13 @@
-﻿using GestorInventario.Application.Constants;
+﻿using System.ComponentModel.DataAnnotations;
+using GestorInventario.Application.Constants;
 using GestorInventario.Application.DTOS.Email;
 using GestorInventario.Application.DTOS.Usuario;
 using GestorInventario.Application.Interfaces.Authentication;
-using GestorInventario.Application.Interfaces.Caching;
 using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Mappers;
+using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Security;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
@@ -22,7 +23,7 @@ namespace GestorInventario.Application.Services.User
         private readonly ILogger<UserService> _logger;
         private readonly IUserRepository _userRepository;
         private readonly IRefreshTokenStore _refreshTokenStore;
-        private readonly IHybridCacheService _cache;
+        
 
         public UserService(
             IRoleRepository roleRepository,
@@ -30,8 +31,8 @@ namespace GestorInventario.Application.Services.User
             IEmailService emailService,
             IUserRepository userRepository,
             ILogger<UserService> logger,
-            IRefreshTokenStore refreshTokenStore,
-            IHybridCacheService cache)
+            IRefreshTokenStore refreshTokenStore
+          )
         {
             _roleRepository = roleRepository;
             _hashService = hashService;
@@ -39,11 +40,16 @@ namespace GestorInventario.Application.Services.User
             _logger = logger;
             _userRepository = userRepository;
             _refreshTokenStore = refreshTokenStore;
-            _cache = cache;
         }
 
         public async Task<OperationResult<string>> CrearUsuarioAsync(RegisterUserDto model)
         {
+            // El ViewModel ya valida el formato en MVC, pero el servicio también
+            // puede llamarse desde otros flujos: validar aquí como red de seguridad.
+            if (string.IsNullOrWhiteSpace(model.Email) ||
+                !new EmailAddressAttribute().IsValid(model.Email))
+                return OperationResult<string>.Fail("El correo electrónico no es válido.");
+
             if (await _userRepository.ExisteEmailAsync(model.Email))
                 return OperationResult<string>.Fail("Ya existe un usuario con este correo electrónico.");
 
@@ -86,22 +92,30 @@ namespace GestorInventario.Application.Services.User
                 });
         }
 
-        public async Task<OperationResult<string>> EditarUsuarioAsync(EditUserDto userVm)
+        public async Task<OperationResult<string>> EditarUsuarioAsync(EditUserDto dto)
         {
-            var resultado = await _userRepository.ObtenerUsuarioPorId(userVm.Id);
+            var resultado = await _userRepository.ObtenerUsuarioPorId(dto.Id);
             if (resultado is null)
                 return OperationResult<string>.Fail();
 
             string emailActual = resultado.Email;
-            bool cambioEmail = (emailActual != userVm.Email);
+            bool cambioEmail = (emailActual != dto.Email);
 
+            // Aplicar el resto de campos editables. El correo se gestiona aparte
+            // porque su cambio pasa por PendingEmail y confirmación.
+            resultado.NombreCompleto = dto.NombreCompleto;
+            resultado.FechaNacimiento = dto.FechaNacimiento ?? default;
+            resultado.Telefono = dto.Telefono;
+            resultado.Direccion = dto.Direccion;
+            resultado.Ciudad = dto.Ciudad;
+            resultado.CodigoPostal = dto.CodigoPostal;
 
             string mensajeRespuesta = "Edición realizada con éxito.";
 
             if (cambioEmail)
             {
                 // 1. Guardamos el nuevo correo en la columna PENDIENTE, no en la oficial
-                resultado.PendingEmail = userVm.Email;
+                resultado.PendingEmail = dto.Email;
                 // 2. REVERTIMOS temporalmente el Email oficial para que siga navegando con el viejo
                 resultado.Email = emailActual;
 
@@ -117,7 +131,7 @@ namespace GestorInventario.Application.Services.User
                     {
                         // Pasamos el nuevo correo al servicio de envío de emails
                         var correo = await _emailService.SendEmailAsyncConfirmEmail(
-                            new EmailDto { ToEmail = userVm.Email }, resultado.Id);
+                            new EmailDto { ToEmail = dto.Email }, resultado.Id);
 
                         if (!correo.Success)
                             _logger.LogWarning("Error al enviar correo de confirmación: {Error}", correo.Message);
@@ -168,37 +182,14 @@ namespace GestorInventario.Application.Services.User
             return OperationResult<string>.Ok("Usuario eliminado correctamente");
         }
 
-        public async Task<OperationResult<string>> ValidarRegistro(ConfirmRegistrationDto confirmar)
+        public async Task<OperationResult<string>> ValidarRegistroAsync(ConfirmarTokenDto confirmacion)
         {
-            var usuarioDb = await _userRepository.ObtenerUsuarioPorId(confirmar.UserId);
+            var validacion = await ValidarTokenConfirmacionAsync(
+                confirmacion.UserId, confirmacion.Token, "confirmación", u => u.ConfirmacionEmail);
+            if (!validacion.Success)
+                return OperationResult<string>.Fail(validacion.Message);
 
-            if (usuarioDb is null)
-            {
-                _logger.LogWarning("Intento de confirmar un usuario inexistente con ID {UserId}", confirmar.UserId);
-                return OperationResult<string>.Fail("Error al confirmar el usuario. Intentelo de nuevo mas tarde");
-            }
-
-            if (usuarioDb.ConfirmacionEmail)
-            {
-                _logger.LogInformation("Confirmación repetida para el usuario {UserId}", usuarioDb.Id);
-                return OperationResult<string>.Fail("Usuario ya validado");
-            }
-
-            if (usuarioDb.EmailVerificationToken != confirmar.Token)
-            {
-                _logger.LogWarning("Token de confirmación inválido para el usuario {UserId}", usuarioDb.Id);
-                return OperationResult<string>.Fail("Ocurrio un error al confirmar el usuario");
-            }
-
-            if (!usuarioDb.EmailVerificationTokenExpiry.HasValue || usuarioDb.EmailVerificationTokenExpiry.Value < DateTime.UtcNow)
-            {
-                _logger.LogWarning("Token de confirmación expirado para el usuario {UserId}", usuarioDb.Id);
-                usuarioDb.EmailVerificationToken = null;
-                usuarioDb.EmailVerificationTokenExpiry = null;
-                await _userRepository.ActualizarUsuarioAsync(usuarioDb);
-                return OperationResult<string>.Fail("El token de confirmación ha expirado. Solicite uno nuevo.");
-            }
-
+            var usuarioDb = validacion.Data!;
             usuarioDb.ConfirmacionEmail = true;
             usuarioDb.EmailVerificationToken = null;
             await _userRepository.ActualizarUsuarioAsync(usuarioDb);
@@ -206,40 +197,22 @@ namespace GestorInventario.Application.Services.User
             return OperationResult<string>.Ok("Validacion exitosa");
         }
 
-        public async Task<OperationResult<string>> ValidarCorreo(ConfirmEmail confirmar)
+        public async Task<OperationResult<string>> ValidarCorreoAsync(ConfirmarTokenDto confirmacion)
         {
-            var usuarioDb = await _userRepository.ObtenerUsuarioPorId(confirmar.UserId);
+            var validacion = await ValidarTokenConfirmacionAsync(
+                confirmacion.UserId, confirmacion.Token, "cambio de email",
+                u => u.ConfirmacionEmail && string.IsNullOrEmpty(u.PendingEmail));
+            if (!validacion.Success)
+                return OperationResult<string>.Fail(validacion.Message);
 
-            if (usuarioDb is null)
-            {
-                _logger.LogWarning("Intento de confirmar un usuario inexistente con ID {UserId}", confirmar.UserId);
-                return OperationResult<string>.Fail("Error al confirmar el usuario. Intentelo de nuevo mas tarde");
-            }
-
-            if (usuarioDb.ConfirmacionEmail && string.IsNullOrEmpty(usuarioDb.PendingEmail))
-            {
-                _logger.LogInformation("Confirmación repetida para el usuario {UserId}", usuarioDb.Id);
-                return OperationResult<string>.Fail("Usuario ya validado");
-            }
-
-            if (usuarioDb.EmailVerificationToken != confirmar.Token)
-            {
-                _logger.LogWarning("Token de cambio de email inválido para el usuario {UserId}", usuarioDb.Id);
-                return OperationResult<string>.Fail("Ocurrio un error al confirmar el usuario");
-            }
-
-            if (!usuarioDb.EmailVerificationTokenExpiry.HasValue || usuarioDb.EmailVerificationTokenExpiry.Value < DateTime.UtcNow)
-            {
-                _logger.LogWarning("Token de cambio de email expirado para el usuario {UserId}", usuarioDb.Id);
-                usuarioDb.EmailVerificationToken = null;
-                usuarioDb.EmailVerificationTokenExpiry = null;
-                await _userRepository.ActualizarUsuarioAsync(usuarioDb);
-                return OperationResult<string>.Fail("El token de cambio de email ha expirado. Solicite uno nuevo.");
-            }
+            var usuarioDb = validacion.Data!;
 
             // Si hay un correo pendiente de cambio, lo aplicamos oficialmente ahora
             if (!string.IsNullOrEmpty(usuarioDb.PendingEmail))
             {
+                if (await _userRepository.ExisteEmailAsync(usuarioDb.PendingEmail))
+                    return OperationResult<string>.Fail("Ya existe un usuario con este correo electrónico.");
+
                 usuarioDb.Email = usuarioDb.PendingEmail;
                 usuarioDb.PendingEmail = null;
             }
@@ -253,6 +226,40 @@ namespace GestorInventario.Application.Services.User
             _logger.LogInformation("Correo electrónico actualizado y confirmado con éxito para el usuario {UserId}",
                 usuarioDb.Id);
             return OperationResult<string>.Ok("Validacion y cambio de correo exitosos");
+        }
+
+        private async Task<OperationResult<Usuarios>> ValidarTokenConfirmacionAsync(
+            int usuarioId, string token, string tipoToken, Func<Usuarios, bool> yaValidado)
+        {
+            var usuario = await _userRepository.ObtenerUsuarioPorId(usuarioId);
+            if (usuario is null)
+            {
+                _logger.LogWarning("Intento de confirmar un usuario inexistente con ID {UserId}", usuarioId);
+                return OperationResult<Usuarios>.Fail("Error al confirmar el usuario. Intentelo de nuevo mas tarde");
+            }
+
+            if (yaValidado(usuario))
+            {
+                _logger.LogInformation("Confirmación repetida para el usuario {UserId}", usuario.Id);
+                return OperationResult<Usuarios>.Fail("Usuario ya validado");
+            }
+
+            if (usuario.EmailVerificationToken != token)
+            {
+                _logger.LogWarning("Token de {TipoToken} inválido para el usuario {UserId}", tipoToken, usuario.Id);
+                return OperationResult<Usuarios>.Fail("Ocurrio un error al confirmar el usuario");
+            }
+
+            if (!usuario.EmailVerificationTokenExpiry.HasValue || usuario.EmailVerificationTokenExpiry.Value < DateTime.UtcNow)
+            {
+                _logger.LogWarning("Token de {TipoToken} expirado para el usuario {UserId}", tipoToken, usuario.Id);
+                usuario.EmailVerificationToken = null;
+                usuario.EmailVerificationTokenExpiry = null;
+                await _userRepository.ActualizarUsuarioAsync(usuario);
+                return OperationResult<Usuarios>.Fail($"El token de {tipoToken} ha expirado. Solicite uno nuevo.");
+            }
+
+            return OperationResult<Usuarios>.Ok(usuario);
         }
 
 

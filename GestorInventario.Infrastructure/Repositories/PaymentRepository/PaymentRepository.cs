@@ -9,19 +9,15 @@ namespace GestorInventario.Infrastructure.Repositories.PaymentRepository
 {
     public class PaymentRepository:IPaymentRepository
     {
-        public readonly GestorInventarioContext _context;
+        private readonly GestorInventarioContext _context;
         public PaymentRepository(GestorInventarioContext context)
         {
             _context = context;
         }
-    //
-        public async Task<PayPalPaymentDetails> ObtenerDetallesPagoPorIDAsync(string pagoId) =>
-            await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos: false)
-                .FirstOrDefaultAsync(d => d.Id == pagoId);
-
-        public async Task<PayPalPaymentDetails> ObtenerDetallesPago(string id) =>
-            await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos: true)
-                .FirstOrDefaultAsync(x => x.Id == id);
+    
+        public async Task<PayPalPaymentDetails?> ObtenerDetallesPagoAsync(string id, bool incluirReembolsos = false) =>
+            await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos)
+                .FirstOrDefaultAsync(d => d.Id == id);
        
         public async Task<OperationResult<PayPalPaymentDetails>> AgregarDetallePagoAsync(PayPalPaymentDetails detalle) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(detalle), detalle);

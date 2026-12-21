@@ -154,7 +154,7 @@ namespace GestorInventario.Controllers.ProductosController
 
             try
             {
-                var dto = new ProductoDto
+                var dto = new CrearProductoConImagenDto
                 {
                     NombreProducto = model.NombreProducto,
                     Descripcion = model.Descripcion,
@@ -163,10 +163,9 @@ namespace GestorInventario.Controllers.ProductosController
                     IdProveedor = model.IdProveedor,
                     ArchivoImagenBytes = await FileHelper.ToBytesAsync(model.ArchivoImagen),
                     ArchivoImagenNombre = model.ArchivoImagen?.FileName,
-                    ArchivoImagenContentType = model.ArchivoImagen?.ContentType,
                 };
                 var resultado = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _productoService.CrearProducto(dto));
+                    _productoService.CrearProductoAsync(dto));
 
                 if (resultado.Success)
                 {
@@ -226,7 +225,7 @@ namespace GestorInventario.Controllers.ProductosController
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int Id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             try
             {
@@ -234,7 +233,7 @@ namespace GestorInventario.Controllers.ProductosController
                 int usuarioId;
                 if (int.TryParse(existeUsuario, out usuarioId))
                 {
-                    var success = await _policyExecutor.ExecutePolicyAsync(() => _productoService.EliminarProducto(Id));
+                    var success = await _policyExecutor.ExecutePolicyAsync(() => _productoService.EliminarProductoAsync(id));
                     if (success.Success)
                     {
                         return RedirectToAction(nameof(Index));
@@ -242,7 +241,7 @@ namespace GestorInventario.Controllers.ProductosController
                     else
                     {
                         TempData["ErrorMessage"] = success.Message;
-                        return RedirectToAction(nameof(Delete), new { id = Id });
+                        return RedirectToAction(nameof(Delete), new { id = id });
                     }
                 }
 
@@ -307,16 +306,14 @@ namespace GestorInventario.Controllers.ProductosController
                         NombreProducto = model.NombreProducto,
                         Descripcion = model.Descripcion,
                         Cantidad = model.Cantidad,
-                        Imagen = model.Imagen,
                         Precio = model.Precio,
                         IdProveedor = model.IdProveedor,
                         ArchivoImagenBytes = await FileHelper.ToBytesAsync(model.ArchivoImagen),
                         ArchivoImagenNombre = model.ArchivoImagen?.FileName,
-                        ArchivoImagenContentType = model.ArchivoImagen?.ContentType,
                     };
                     int usuarioId = _current.GetCurrentUserId();
                     var success =
-                        await _policyExecutor.ExecutePolicyAsync(() => _productoService.EditarProducto(dto, usuarioId));
+                        await _policyExecutor.ExecutePolicyAsync(() => _productoService.EditarProductoAsync(dto, usuarioId));
                     if (success.Success)
                     {
                         return RedirectToAction(nameof(Index));

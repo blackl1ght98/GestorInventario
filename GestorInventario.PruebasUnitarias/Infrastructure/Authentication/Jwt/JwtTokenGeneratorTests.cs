@@ -45,9 +45,9 @@ public class JwtTokenGeneratorTests
 
     private static TokenUserClaimsDto Usuario() => new()
     {
-        usuarioId = 42,
-        userEmail = "user@test.com",
-        nombreRol = "Administrador"
+        UsuarioId = 42,
+        UserEmail = "user@test.com",
+        NombreRol = "Administrador"
     };
 
     private static JwtSecurityToken Leer(string token) => new JwtSecurityTokenHandler().ReadJwtToken(token);

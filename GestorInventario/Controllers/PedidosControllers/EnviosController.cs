@@ -24,7 +24,7 @@ namespace GestorInventario.Controllers.PedidosControllers
         [Authorize]
         [HttpPost]
       
-        public async Task<IActionResult> AgregarInfoEnvio([FromBody] InfoEnvioDto envio)
+        public async Task<IActionResult> AgregarInfoEnvio([FromBody] RegistrarTrackingDto envio)
         {
             try
             {
@@ -46,7 +46,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                 {
                     _logger.LogWarning("Tracking rechazado: pedido {PedidoId} sin captura de PayPal", envio.PedidoId);
                  
-                    return BadRequest(new {success=true, message= "El pedido no tiene pago asociado en PayPal" });
+                    return BadRequest(new {success=false, message= "El pedido no tiene pago asociado en PayPal" });
                 }
 
                 // 2. Transformar la VERDAD de la BD al formato de PayPal

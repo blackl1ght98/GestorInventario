@@ -1,6 +1,9 @@
 ﻿namespace GestorInventario.Application.DTOS.Paypal.Refunds
 {
-    public record RefundDto
+    /// <summary>
+    /// Datos del formulario de solicitud de reembolso que envía la vista.
+    /// </summary>
+    public record RefundFormDto
     {
       
         public required string NumeroPedido { get; init; }

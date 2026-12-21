@@ -36,10 +36,11 @@ public class BarCodeServiceTests
 
         var resultado = await _sut.GenerateUniqueBarCodeAsync(BarcodeType.EAN_13, "", true);
 
-        Assert.True(resultado.Success);
+        Assert.True(resultado.Success, resultado.Message);
         Assert.Equal(13, resultado.Data!.Code.Length);
         Assert.Equal("/images/barcodes/abc.png", resultado.Data.ImagePath);
-        _mockProducto.Verify(p => p.ObtenerCodigoUPC(It.IsAny<string>()), Times.Never);
+        // El EAN-13 también se comprueba contra catálogo (unicidad).
+        _mockProducto.Verify(p => p.ObtenerCodigoUPC(It.IsAny<string>()), Times.Once);
     }
 
     [Fact]

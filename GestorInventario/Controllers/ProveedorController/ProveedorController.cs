@@ -256,7 +256,7 @@ namespace GestorInventario.Controllers.ProveedorController
                     IdUsuario = model.IdUsuario
 
                 };
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EditarProveedor(dto, Id));
+                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EditarProveedor(dto));
 
                 if (success.Success)
                 {

@@ -16,7 +16,7 @@ namespace GestorInventario.Infrastructure.Repositories.CarritoRepository
         }
 
         // Obtener el carrito del usuario (Pedidos con EsCarrito = 1)
-        public async Task<Pedidos> ObtenerCarritoUsuario(int userId) =>
+        public async Task<Pedidos> ObtenerCarritoUsuarioAsync(int userId) =>
             await _context.Pedidos
                 .FirstOrDefaultAsync(x => x.IdUsuario == userId && x.EsCarrito);
         public async Task<List<Pedidos>> ObtenerCarritosActivosAsync(int userId)=> await _context.Pedidos
@@ -25,20 +25,21 @@ namespace GestorInventario.Infrastructure.Repositories.CarritoRepository
                .ToListAsync();
 
         // Obtener ítems del carrito (DetallePedido para un Pedido con EsCarrito = 1)
-        public async Task<List<DetallePedido>> ObtenerItemsDelCarritoUsuario(int pedidoId) =>
+        public async Task<List<DetallePedido>> ObtenerItemsDelCarritoAsync(int pedidoId) =>
             await _context.DetallePedido.DelPedido(pedidoId).ToListAsync();
 
-        // Obtener un ítem específico del carrito por ID
-        public async Task<DetallePedido> ItemsDelCarrito(int id) =>
-            await _context.DetallePedido.FirstOrDefaultAsync(x => x.Id == id);
+        // Obtener un ítem específico del carrito por ID, restringido a sus carrito (evita IDOR)
+        public async Task<DetallePedido?> ObtenerItemDelCarritoAsync(int id, int usuarioId) =>
+            await _context.DetallePedido.FirstOrDefaultAsync(x =>
+                x.Id == id && x.Pedido!.IdUsuario == usuarioId && x.Pedido.EsCarrito);
 
 
         // Obtener ítems con datos relacionados (product y proveedor)
-        public IQueryable<DetallePedido> ObtenerItemsConDetalles(int pedidoId) =>
+        public IQueryable<DetallePedido> ObtenerItemsConProductoYProveedor(int pedidoId) =>
             _context.DetallePedido.DelPedido(pedidoId).ConProducto(conProveedor: true);
 
         // Obtener monedas disponibles
-        public async Task<List<Moneda>> ObtenerMoneda() =>
+        public async Task<List<Moneda>> ObtenerMonedasAsync() =>
             await _context.Moneda.ToListAsync();    
         public async Task<List<Pedidos>> ObtenerCarritosAbandonadosAsync(DateTime cutoff)
         {

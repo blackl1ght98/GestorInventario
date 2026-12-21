@@ -5,9 +5,9 @@ namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IProductoService
     {
-        Task<OperationResult<string>> CrearProducto(ProductoDto model);
-        Task<OperationResult<string>> EditarProducto(EditarProductoDto model, int usuarioId);
+        Task<OperationResult<string>> CrearProductoAsync(CrearProductoConImagenDto model);
+        Task<OperationResult<string>> EditarProductoAsync(EditarProductoDto model, int usuarioId);
 
-        Task<OperationResult<string>> EliminarProducto(int Id);
+        Task<OperationResult<string>> EliminarProductoAsync(int id);
     }
 }

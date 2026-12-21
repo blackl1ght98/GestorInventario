@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Shared.Security;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Services.Authentication
@@ -26,12 +27,18 @@ namespace GestorInventario.Application.Services.Authentication
             }
 
             var usuario = await _userRepository.ObtenerEmail(email);
-          
-            var contrasenaTemporal = GenerarContrasenaTemporal();
-            var resultadoHash = _hashService.Hash(contrasenaTemporal);
-            var fechaExpiracion = DateTime.UtcNow.AddMinutes(5);
             if (usuario == null)
                 return OperationResult<string>.Fail();
+
+            // Generar y hashear solo cuando el usuario existe.
+            var generada = GenerarContrasenaTemporal();
+            if (!generada.Success)
+                return OperationResult<string>.Fail(generada.Message);
+
+            var contrasenaTemporal = generada.Data!;
+            var resultadoHash = _hashService.Hash(contrasenaTemporal);
+            var fechaExpiracion = DateTime.UtcNow.AddMinutes(5);
+
             usuario.TemporaryPassword = resultadoHash.Hash;
             usuario.ResetTokenSalt = resultadoHash.Salt;
             usuario.FechaExpiracionContrasenaTemporal = fechaExpiracion;
@@ -42,12 +49,67 @@ namespace GestorInventario.Application.Services.Authentication
             return OperationResult<string>.Ok(contrasenaTemporal, "Restablecida");
         }
 
-        private string GenerarContrasenaTemporal()
+        private const int LongitudContrasenaTemporal = 12;
+        private const int MaxIntentosGeneracion = 10;
+
+        private const string Mayusculas = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        private const string Minusculas = "abcdefghijklmnopqrstuvwxyz";
+        private const string Digitos = "0123456789";
+        private const string Especiales = "!@#$%^&*()";
+
+        /// <summary>
+        /// Genera una contraseña temporal y la comprueba contra
+        /// <see cref="PasswordPolicy.Validate"/>, que es la fuente única de verdad:
+        /// si la política incorporase una regla nueva que la construcción actual no
+        /// cumpliese, se reintenta en lugar de devolver una contraseña inválida.
+        /// </summary>
+        private static OperationResult<string> GenerarContrasenaTemporal()
         {
-            const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()";
-            return new string(Enumerable.Range(0, 12)
-                .Select(_ => chars[RandomNumberGenerator.GetInt32(chars.Length)])
-                .ToArray());
+            for (int intento = 1; intento <= MaxIntentosGeneracion; intento++)
+            {
+                string contrasena = ConstruirContrasenaTemporal();
+                string? error = PasswordPolicy.Validate(contrasena);
+                if (error is null)
+                {
+                    // Named argument: evita la sobrecarga Ok(string message), que dejaría Data nulo.
+                    return OperationResult<string>.Ok(data: contrasena);
+                }
+            }
+
+            return OperationResult<string>.Fail(
+                "No se pudo generar una contraseña temporal válida según la política.");
+        }
+
+        /// <summary>
+        /// Construye la contraseña: una instancia de cada clase obligatoria
+        /// (mayúscula, minúscula, dígito y carácter especial), relleno con el
+        /// alfabeto completo y barajado Fisher-Yates para que las clases
+        /// obligatorias no queden siempre al principio. El azar es
+        /// criptográfico (<see cref="RandomNumberGenerator"/>).
+        /// </summary>
+        private static string ConstruirContrasenaTemporal()
+        {
+            var caracteres = new char[LongitudContrasenaTemporal];
+            int posicion = 0;
+
+            foreach (var clase in new[] { Mayusculas, Minusculas, Digitos, Especiales })
+            {
+                caracteres[posicion++] = clase[RandomNumberGenerator.GetInt32(clase.Length)];
+            }
+
+            const string alfabeto = Mayusculas + Minusculas + Digitos + Especiales;
+            for (; posicion < LongitudContrasenaTemporal; posicion++)
+            {
+                caracteres[posicion] = alfabeto[RandomNumberGenerator.GetInt32(alfabeto.Length)];
+            }
+
+            for (int i = caracteres.Length - 1; i > 0; i--)
+            {
+                int j = RandomNumberGenerator.GetInt32(i + 1);
+                (caracteres[i], caracteres[j]) = (caracteres[j], caracteres[i]);
+            }
+
+            return new string(caracteres);
         }
     }
 }

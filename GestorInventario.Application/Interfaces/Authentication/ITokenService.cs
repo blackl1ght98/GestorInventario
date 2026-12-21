@@ -6,6 +6,6 @@ namespace GestorInventario.Application.Interfaces.Authentication
 {
     public interface ITokenService
     {
-        Task<OperationResult<LoginResponseDto>> GenerarToken(int usuarioId);
+        Task<OperationResult<TokenResponseDto>> GenerarTokenAsync(int usuarioId);
     }
 }

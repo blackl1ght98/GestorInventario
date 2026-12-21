@@ -12,22 +12,22 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
 {
     public class PaypalRepository : IPaypalRepository
     {
-        public readonly GestorInventarioContext _context;    
+        private readonly GestorInventarioContext _context;    
         public PaypalRepository(GestorInventarioContext context)
         {
             _context = context;          
         }
-        public async Task<PayPalPaymentDetails> ObtenerDetallePagoPorId(string paymentId) =>
+        public async Task<PayPalPaymentDetails?> ObtenerDetallePagoPorId(string paymentId) =>
             await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos: true)
                 .FirstOrDefaultAsync(x => x.Id == paymentId);
-        public async Task<List<SubscriptionDetails>> ObtenerSuscriptcionesActivas(string planId)
+        public async Task<List<SubscriptionDetails>> ObtenerSuscripcionesActivas(string planId)
         {
             return await _context.SubscriptionDetails
                 .Where(s => s.PlanId == planId && s.Status != EstadoSuscripcion.CANCELLED.ToString())
                 .ToListAsync();
         }
         
-        public async Task<PlanDetails> ObtenerPlanPorIdAsync(string planId) =>
+        public async Task<PlanDetails?> ObtenerPlanPorIdAsync(string planId) =>
             await _context.PlanDetails.FirstOrDefaultAsync(p => p.PaypalPlanId == planId);
 
        
@@ -43,11 +43,11 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
             return _context.LogRembolso.OrderBy(l=>l.FechaCreacion).AsQueryable();
         }
 
-        public async Task<LogRembolso> ObtenerLogRembolsoAsync(int pedidoId)
+        public async Task<LogRembolso?> ObtenerLogRembolsoAsync(int pedidoId)
         {
             return await _context.LogRembolso.FirstOrDefaultAsync(x=>x.PedidoId==pedidoId);
         }
-        public async Task<List<UserSubscription>> ObtenerSusbcripcionesUsuario(string planId)
+        public async Task<List<UserSubscription>> ObtenerUsuariosSuscritosAlPlanAsync(string planId)
         {
             return await _context.UserSubscription
                 .Where(us => us.PaypalPlanId == planId)
@@ -66,9 +66,9 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
                    .Where(x => x.UserId == usuarioId);
             return queryable;
         }
-        public async Task<LogRembolso> ObtenRembolsoAsync(string numeroPedido) => await _context.LogRembolso.FirstOrDefaultAsync(x => x.NumeroPedido == numeroPedido);
-        public async Task<SubscriptionDetails> ObtenerSubscriptionIdAsync(string subscriptionId) => await _context.SubscriptionDetails.FirstOrDefaultAsync(s => s.SubscriptionId == subscriptionId);
-        public async Task<UserSubscription> ObtenerSubscricionUsuarioAsync(int userId, string subscriptionId) => await _context.UserSubscription.FirstOrDefaultAsync(us => us.UserId == userId && us.SubscriptionId == subscriptionId);
+        public async Task<LogRembolso?> ObtenerRembolsoPorNumeroPedidoAsync(string numeroPedido) => await _context.LogRembolso.FirstOrDefaultAsync(x => x.NumeroPedido == numeroPedido);
+        public async Task<SubscriptionDetails?> ObtenerSubscriptionIdAsync(string subscriptionId) => await _context.SubscriptionDetails.FirstOrDefaultAsync(s => s.SubscriptionId == subscriptionId);
+        public async Task<UserSubscription?> ObtenerSuscripcionUsuarioAsync(int userId, string subscriptionId) => await _context.UserSubscription.FirstOrDefaultAsync(us => us.UserId == userId && us.SubscriptionId == subscriptionId);
         public async Task<OperationResult<PlanDetails>> AgregarPlanAsync(PlanDetails plan) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(plan), plan);
 
@@ -92,7 +92,7 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
        
         
         // Método para crear la lista de categorías a partir de la enumeración
-        public List<string> GetCategoriesFromEnum()
+        public List<string> ObtenerCategorias()
         {
             return Enum.GetNames(typeof(Category)).ToList();
         }

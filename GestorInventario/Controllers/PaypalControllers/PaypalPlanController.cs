@@ -24,7 +24,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         private readonly IPaginationService _paginationService;
         private readonly ILogger<PaypalPlanController> _logger;
         private readonly ISyncService _syncService;
-        public readonly IPlanService _planService;
+        private readonly IPlanService _planService;
 
         public PaypalPlanController(
             IUnitOfWork unitOfWork,
@@ -85,7 +85,7 @@ namespace GestorInventario.Controllers.PaypalControllers
               
 
                 var monedas = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _unitOfWork.CarritoRepository.ObtenerMoneda());
+                    _unitOfWork.CarritoRepository.ObtenerMonedasAsync());
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
@@ -139,12 +139,12 @@ namespace GestorInventario.Controllers.PaypalControllers
         //Metodo que obtiene los datos necesarios antes de crear el product al que se suscribira
         public async Task<IActionResult> CrearProductoYPlan()
         {
-            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.CarritoRepository.ObtenerMoneda());
+            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.CarritoRepository.ObtenerMonedasAsync());
 
             var model = new PayPalProductPlanViewModel();
             ViewData["Moneda"] = new SelectList(monedas, "Codigo", "Codigo");
             // Obtener las categorías desde la enumeración y asignarlas al modelo
-            model.Categories = _unitOfWork.PaypalRepository.GetCategoriesFromEnum();
+            model.Categories = _unitOfWork.PaypalRepository.ObtenerCategorias();
 
             return View(model);
         }
@@ -157,11 +157,11 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             CultureHelper.SetInvariantCulture();
 
-            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.CarritoRepository.ObtenerMoneda());
+            var monedas = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.CarritoRepository.ObtenerMonedasAsync());
 
 
             ViewData["Moneda"] = new SelectList(monedas, "Codigo", "Codigo", monedaSeleccionada);
-            model.Categories = _unitOfWork.PaypalRepository.GetCategoriesFromEnum();
+            model.Categories = _unitOfWork.PaypalRepository.ObtenerCategorias();
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -184,7 +184,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                         model.HasTrialPeriod ? model.TrialAmount : 0.00m
                     )).BindAsync(async planId => await _paypalSubscriptionService.ObtenerDetallesPlan(planId))
                     .BindAsync(async detallesPlan =>
-                        await _planService.SavePlanDetailsAsync(detallesPlan.Id, detallesPlan));
+                        await _planService.GuardarDetallesPlanAsync(detallesPlan.Id, detallesPlan));
 
                 if (!finalResult.Success)
                 {
@@ -209,8 +209,8 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             try
             {
-                var activeSubscriptions = await _unitOfWork.PaypalRepository.ObtenerSuscriptcionesActivas(id);
-                var userSubscriptions = await _unitOfWork.PaypalRepository.ObtenerSusbcripcionesUsuario(id);
+                var activeSubscriptions = await _unitOfWork.PaypalRepository.ObtenerSuscripcionesActivas(id);
+                var userSubscriptions = await _unitOfWork.PaypalRepository.ObtenerUsuariosSuscritosAlPlanAsync(id);
                 if (activeSubscriptions.Any() || userSubscriptions.Any())
                 {
                     TempData["ErrorMessage"] = "No se puede desactivar el plan hay subscriptores activos";
@@ -223,7 +223,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                     TempData["ErrorMessage"] = result.Message;
                     return RedirectToAction(nameof(MostrarPlanes));
                 }
-                await _planService.UpdatePlanStatusAsync(result.Data.planId, result.Data.planStatus);
+                await _planService.ActualizarEstadoPlanAsync(result.Data.planId, result.Data.planStatus);
 
                 return RedirectToAction(nameof(MostrarPlanes), new { mensaje = result.Message });
             }
@@ -242,7 +242,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 var activatePlan = await _paypalSubscriptionService.ActivarPlan(id);
                 if (activatePlan.Success)
                 {
-                    await _planService.UpdatePlanStatusAsync(activatePlan.Data.planId, activatePlan.Data.planStatus);
+                    await _planService.ActualizarEstadoPlanAsync(activatePlan.Data.planId, activatePlan.Data.planStatus);
                 }
 
                 return RedirectToAction(nameof(MostrarPlanes), new { mensaje = activatePlan.Message });

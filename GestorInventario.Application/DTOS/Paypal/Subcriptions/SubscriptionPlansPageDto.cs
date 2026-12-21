@@ -24,7 +24,8 @@ public record CatalogPlanBillingCycleDto
     public int Sequence { get; init; }
     public int TotalCycles { get; init; }
     public required CatalogPlanFrequencyDto Frequency { get; init; }
-    public required CatalogPlanPricingSchemeDto PricingScheme { get; init; }
+    // PayPal puede omitir el esquema de precios en algunos ciclos.
+    public CatalogPlanPricingSchemeDto? PricingScheme { get; init; }
 }
 
 public record CatalogPlanFrequencyDto
@@ -36,7 +37,8 @@ public record CatalogPlanFrequencyDto
 public record CatalogPlanPricingSchemeDto
 {
     public int Version { get; init; }
-    public required PlanMoneyDto FixedPrice { get; init; }
+    // Los planes gratuitos o con otro modelo de precio pueden no traer FixedPrice.
+    public PlanMoneyDto? FixedPrice { get; init; }
     public DateTime CreateTime { get; init; }
     public DateTime UpdateTime { get; init; }
 }

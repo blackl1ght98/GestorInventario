@@ -66,7 +66,6 @@ namespace GestorInventario.Application.Mappers
                 Description = detail.Description ?? string.Empty,
                 Status = detail.Status ?? "DESCONOCIDO",
                 Usage_type = "LICENSED",
-                CreateTime = DateTime.UtcNow,
                 Billing_cycles = billingCycles,
                 Taxes = new CatalogPlanTaxesDto
                 {
@@ -92,7 +91,7 @@ namespace GestorInventario.Application.Mappers
                 AutoBillOutstanding = planDetails.PaymentPreferences?.AutoBillOutstanding ?? true,
 
                 SetupFee = planDetails.PaymentPreferences?.SetupFee?.Value != null
-          ? decimal.Parse(planDetails.PaymentPreferences.SetupFee.Value, CultureInfo.InvariantCulture)
+          ? ParseDecimal(planDetails.PaymentPreferences.SetupFee.Value, CultureInfo.InvariantCulture)
           : 0,
 
 
@@ -102,42 +101,58 @@ namespace GestorInventario.Application.Mappers
                 PaymentFailureThreshold = planDetails.PaymentPreferences?.PaymentFailureThreshold ?? 3,
 
                 TaxPercentage = planDetails.Taxes?.Percentage != null
-          ? decimal.Parse(planDetails.Taxes.Percentage, CultureInfo.InvariantCulture)
+          ? ParseDecimal(planDetails.Taxes.Percentage, CultureInfo.InvariantCulture)
           : 0,
 
                 TaxInclusive = planDetails.Taxes?.Inclusive ?? false
             };
 
-            // Manejo de ciclos de facturación
-            if (planDetails.BillingCycles.Any())
+            // Manejo de ciclos de facturación:
+            // - 2 o más ciclos: el primero es trial y el segundo el regular.
+            // - 1 solo ciclo: es regular (no hay trial). Antes este caso caía en un
+            //   else if con la misma condición del if, inalcanzable, y se accedía
+            //   a BillingCycles[1] sin que existiera.
+            if (planDetails.BillingCycles.Count > 1)
             {
-                planDetail.TrialIntervalUnit = planDetails.BillingCycles[0].Frequency.IntervalUnit;
-                planDetail.TrialIntervalCount = planDetails.BillingCycles[0].Frequency.IntervalCount;
-                planDetail.TrialTotalCycles = planDetails.BillingCycles[0].TotalCycles;
-                planDetail.TrialFixedPrice = planDetails.BillingCycles[0].PricingScheme.FixedPrice?.Value != null
-                    ? decimal.Parse(planDetails.BillingCycles[0].PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
+                var trial = planDetails.BillingCycles[0];
+                var regular = planDetails.BillingCycles[1];
+
+                planDetail.TrialIntervalUnit = trial.Frequency.IntervalUnit;
+                planDetail.TrialIntervalCount = trial.Frequency.IntervalCount;
+                planDetail.TrialTotalCycles = trial.TotalCycles;
+                planDetail.TrialFixedPrice = trial.PricingScheme.FixedPrice?.Value != null
+                    ? ParseDecimal(trial.PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
                     : 0;
-                planDetail.CurrencyCode = planDetails.BillingCycles?.FirstOrDefault()?.PricingScheme?.FixedPrice?.CurrencyCode;
-                planDetail.RegularIntervalUnit = planDetails.BillingCycles[1].Frequency.IntervalUnit;
-                planDetail.RegularIntervalCount = planDetails.BillingCycles[1].Frequency.IntervalCount;
-                planDetail.RegularTotalCycles = planDetails.BillingCycles[1].TotalCycles;
-                planDetail.RegularFixedPrice = planDetails.BillingCycles[1].PricingScheme.FixedPrice?.Value != null
-                    ? decimal.Parse(planDetails.BillingCycles[1].PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
+                planDetail.RegularIntervalUnit = regular.Frequency.IntervalUnit;
+                planDetail.RegularIntervalCount = regular.Frequency.IntervalCount;
+                planDetail.RegularTotalCycles = regular.TotalCycles;
+                planDetail.RegularFixedPrice = regular.PricingScheme.FixedPrice?.Value != null
+                    ? ParseDecimal(regular.PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
                     : 0;
+                planDetail.CurrencyCode = trial.PricingScheme?.FixedPrice?.CurrencyCode
+                    ?? regular.PricingScheme?.FixedPrice?.CurrencyCode;
             }
-            else if (planDetails.BillingCycles.Any())
+            else if (planDetails.BillingCycles.Count == 1)
             {
-                planDetail.RegularIntervalUnit = planDetails.BillingCycles[0].Frequency.IntervalUnit;
-                planDetail.RegularIntervalCount = planDetails.BillingCycles[0].Frequency.IntervalCount;
-                planDetail.RegularTotalCycles = planDetails.BillingCycles[0].TotalCycles;
-                planDetail.RegularFixedPrice = planDetails.BillingCycles[0].PricingScheme.FixedPrice?.Value != null
-                    ? decimal.Parse(planDetails.BillingCycles[0].PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
+                var regular = planDetails.BillingCycles[0];
+
+                planDetail.RegularIntervalUnit = regular.Frequency.IntervalUnit;
+                planDetail.RegularIntervalCount = regular.Frequency.IntervalCount;
+                planDetail.RegularTotalCycles = regular.TotalCycles;
+                planDetail.RegularFixedPrice = regular.PricingScheme.FixedPrice?.Value != null
+                    ? ParseDecimal(regular.PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
                     : 0;
+                planDetail.CurrencyCode = regular.PricingScheme?.FixedPrice?.CurrencyCode;
             }
 
             return planDetail;
         }
 
-       
+        /// <summary>
+        /// Parsea importes de PayPal sin lanzar si el formato no es el esperado:
+        /// un valor inválido se traduce a 0, igual que hacen los otros mappers.
+        /// </summary>
+        private static decimal ParseDecimal(string? value, IFormatProvider provider) =>
+            decimal.TryParse(value, NumberStyles.Any, provider, out var result) ? result : 0;
     }
 }

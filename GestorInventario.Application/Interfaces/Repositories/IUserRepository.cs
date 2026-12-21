@@ -10,8 +10,8 @@ namespace GestorInventario.Application.Interfaces.Repositories
         IQueryable<Usuarios> ObtenerUsuariosPorRol(int rolId);
         Task<Usuarios> ObtenerUsuarioConDependenciasAsync(int id);
         Task<List<string>> ObtenerEmailsAdministradoresAsync(CancellationToken stoppingToken = default);
-        Task<Usuarios> ObtenerUsuarioPorId(int id);
-        Task<Usuarios> ObtenerEmail(string email);
+        Task<Usuarios?> ObtenerUsuarioPorId(int id);
+        Task<Usuarios?> ObtenerEmail(string email);
         Task<bool> AnyAsync();
         Task<bool> ExisteEmailAsync(string email);
         Task<List<Usuarios>> ObtenerUsuariosAsync();

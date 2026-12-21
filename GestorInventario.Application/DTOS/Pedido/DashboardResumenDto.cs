@@ -3,7 +3,7 @@ namespace GestorInventario.Application.DTOS.Pedido;
 public record DashboardResumenDto
 {
     public int PedidosPagados { get; init; }
-    public int PedidosDevueltos { get; init; }
+    public int PedidosReembolsados { get; init; }
     public int PedidosEntregados { get; init; }
     public int PedidosCancelados { get; init; }
     public int PedidosHoy { get; init; }

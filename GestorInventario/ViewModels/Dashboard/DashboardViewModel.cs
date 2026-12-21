@@ -4,7 +4,7 @@
     {
         public int PedidosPagados { get; set; }
 
-        public int PedidosDevueltos { get; set; }
+        public int PedidosReembolsados { get; set; }
         public int PedidosEntregados { get; set; }
         public int PedidosCancelados { get; set; }
 

@@ -1,11 +1,9 @@
 ﻿using GestorInventario.Application.DTOS.Carrito;
 using GestorInventario.Application.DTOS.Checkout;
 using GestorInventario.Application.DTOS.Email;
-using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Paypal.Orders;
 using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Application.DTOS.Pedido;
-using GestorInventario.Application.DTOS.Usuario;
 using GestorInventario.Application.Factories;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.EmailServices;
@@ -75,7 +73,7 @@ namespace GestorInventario.Application.Services.Payment
             var checkout = await PrepararCheckoutParaPagoPayPal(preparePayment, moneda, infoUsuario);
 
             // 4.  Convertir carrito a pedido PERSISTIENDO los totales calculados
-            var shopCart = new ConvertirCarritoToPedido
+            var shopCart = new PedidoDesdeCarritoDto
             {
                 Id = carrito.Id,
                 Currency = checkout.Currency,
@@ -112,7 +110,7 @@ namespace GestorInventario.Application.Services.Payment
             if (pedido.EstadoPedido != EstadoPedido.Pendiente.ToString())
                 return OperationResult<string>.Fail("El pedido no está pendiente de pago.");
 
-            var itemsPedido = await _unitOfWork.PedidoRepository.ObtenerDetallesPedidoAsync(pedidoId);
+            var itemsPedido = await _unitOfWork.PedidoRepository.ObtenerDetallesConProductoAsync(pedidoId);
             if (!itemsPedido.Any())
                 return OperationResult<string>.Fail("El pedido no tiene productos.");
 
@@ -149,39 +147,39 @@ namespace GestorInventario.Application.Services.Payment
             return OperationResult<string>.Ok(approvalUrl.Data, "Redirigiendo...");
         }
 
-        private async Task<OperationResult<InfoUsuarioDto>> ValidarUsuarioYObtenerInfo(int usuarioId)
+        private async Task<OperationResult<DatosContactoCheckoutDto>> ValidarUsuarioYObtenerInfo(int usuarioId)
         {
             var usuarioActual = await _unitOfWork.UserRepository.ObtenerUsuarioPorId(usuarioId);
             if (usuarioActual == null)
             {
-                return OperationResult<InfoUsuarioDto>.Fail();
+                return OperationResult<DatosContactoCheckoutDto>.Fail();
             }
 
-            var infoUsuario = new InfoUsuarioDto
+            // La dirección puede venir vacía en BD: dividir una sola vez y sin null.
+            var partesDireccion = (usuarioActual.Direccion ?? string.Empty).Split(',');
+            var infoUsuario = new DatosContactoCheckoutDto
             {
-                NombreCompletoUsuario = usuarioActual.NombreCompleto ?? "Nombre no facilitado",
+                NombreCompleto = usuarioActual.NombreCompleto ?? "Nombre no facilitado",
                 Telefono = usuarioActual.Telefono ?? "Telefono no facilitado",
                 CodigoPostal = usuarioActual.CodigoPostal,
                 Ciudad = usuarioActual.Ciudad ?? "Ciudad no facilitado",
-                Line1 = usuarioActual.Direccion.Split(",")[0].Trim(),
-                Line2 = usuarioActual.Direccion.Split(",").Length > 1
-                    ? usuarioActual.Direccion.Split(",")[1].Trim()
-                    : ""
+                Line1 = partesDireccion[0].Trim(),
+                Line2 = partesDireccion.Length > 1 ? partesDireccion[1].Trim() : string.Empty
             };
 
-            return OperationResult<InfoUsuarioDto>.Ok(infoUsuario);
+            return OperationResult<DatosContactoCheckoutDto>.Ok(infoUsuario);
         }
 
         private async Task<OperationResult<CarritoConItemsDto>> ValidarCarritoYObtenerItems(int userId)
         {
-            var carrito = await _unitOfWork.CarritoRepository.ObtenerCarritoUsuario(userId);
+            var carrito = await _unitOfWork.CarritoRepository.ObtenerCarritoUsuarioAsync(userId);
 
             if (carrito == null)
             {
                 return OperationResult<CarritoConItemsDto>.Fail("No se encontró un carrito para el usuario.");
             }
 
-            var itemsDelCarrito = await _unitOfWork.CarritoRepository.ObtenerItemsDelCarritoUsuario(carrito.Id);
+            var itemsDelCarrito = await _unitOfWork.CarritoRepository.ObtenerItemsDelCarritoAsync(carrito.Id);
             if (!itemsDelCarrito.Any())
             {
                 return OperationResult<CarritoConItemsDto>.Fail("El carrito está vacío.");
@@ -196,7 +194,7 @@ namespace GestorInventario.Application.Services.Payment
             return OperationResult<CarritoConItemsDto>.Ok(resultado);
         }
 
-        private async Task<OperationResult<bool>> ConvertirCarritoAPedido(ConvertirCarritoToPedido carrito)
+        private async Task<OperationResult<bool>> ConvertirCarritoAPedido(PedidoDesdeCarritoDto carrito)
         {
             if (carrito == null)
                 return OperationResult<bool>.Fail();
@@ -210,7 +208,7 @@ namespace GestorInventario.Application.Services.Payment
                 return OperationResult<bool>.Fail();
 
 
-            var pedido = PedidosFactory.CrearPedidoDesdeCarrito(carrito.Id, carrito);
+            var pedido = PedidosFactory.CrearPedidoDesdeCarrito(carrito);
             var convertido = await _unitOfWork.PedidoRepository.ConvertirCarritoEnPedidoAsync(pedido);
 
             if (!convertido)
@@ -231,17 +229,22 @@ namespace GestorInventario.Application.Services.Payment
         private async Task<CheckoutDto> PrepararCheckoutParaPagoPayPal(
             List<PreparePaymentDto> itemsDelCarrito,
             string moneda,
-            InfoUsuarioDto infoUsuario
+            DatosContactoCheckoutDto infoUsuario
         )
         {
-            var itemsParaPayPal = new List<ItemModelDto>();
+            var itemsParaPayPal = new List<CheckoutItemDto>();
             decimal totalNeto = 0m;
             decimal totalImpuestos = 0m;
 
             foreach (var item in itemsDelCarrito)
             {
                 var producto = await _unitOfWork.ProductRepository.ObtenerProductoPorIdAsync(item.ProductoId);
-                if (producto == null) continue;
+                if (producto == null)
+                {
+                    _logger.LogWarning(
+                        "Producto {ProductoId} no encontrado; se omite del checkout de PayPal.", item.ProductoId);
+                    continue;
+                }
 
                 var cantidad = item.Cantidad;
                 var precioUnitario = Convert.ToDecimal(producto.Precio);
@@ -250,14 +253,14 @@ namespace GestorInventario.Application.Services.Payment
                 totalNeto += precioUnitario * cantidad;
                 totalImpuestos += impuestoUnitario * cantidad;
 
-                itemsParaPayPal.Add(new ItemModelDto
+                itemsParaPayPal.Add(new CheckoutItemDto
                 {
                     Name = producto.NombreProducto,
+                    Description = producto.Descripcion,
                     Currency = moneda,
                     Price = precioUnitario,
                     Quantity = cantidad.ToString(),
                     Sku = producto.Descripcion,
-
                     TaxAmount = impuestoUnitario
                 });
             }
@@ -274,7 +277,7 @@ namespace GestorInventario.Application.Services.Payment
                 Iva = totalImpuestos,
                 Currency = moneda,
                 Items = itemsParaPayPal,
-                NombreCompleto = infoUsuario.NombreCompletoUsuario,
+                NombreCompleto = infoUsuario.NombreCompleto,
                 ReturnUrl = returnUrl,
                 CancelUrl = cancelUrl,
                 Telefono = infoUsuario.Telefono,
@@ -287,33 +290,7 @@ namespace GestorInventario.Application.Services.Payment
 
         private async Task<OperationResult<string>> ProcesarPagoPayPal(CheckoutDto checkout)
         {
-            var paypalRequest = new CheckoutDto
-            {
-                Currency = checkout.Currency,
-                NombreCompleto = checkout.NombreCompleto,
-                Line1 = checkout.Line1,
-                Line2 = checkout.Line2,
-                Ciudad = checkout.Ciudad,
-                CodigoPostal = checkout.CodigoPostal,
-                ReturnUrl = checkout.ReturnUrl,
-                CancelUrl = checkout.CancelUrl,
-                TotalAmount = checkout.TotalAmount,
-                Telefono = checkout.Telefono,
-                Subtotal = checkout.Subtotal,
-                Iva = checkout.Iva,
-                Items = checkout.Items.Select(i => new ItemModelDto
-                {
-                    Name = i.Name,
-                    Description = i.Sku,
-                    Price = i.Price,
-                    Quantity = i.Quantity,
-                    Currency = i.Currency,
-                    Sku = i.Sku,
-                    TaxAmount = i.TaxAmount,
-                }).ToList()
-            };
-
-            var createdPayment = await _paypalOrder.CreateOrderWithPaypalAsync(paypalRequest);
+            var createdPayment = await _paypalOrder.CreateOrderWithPaypalAsync(checkout);
 
             if (!createdPayment.Success)
                 return OperationResult<string>.Fail(
@@ -332,8 +309,13 @@ namespace GestorInventario.Application.Services.Payment
             {
                 if (!carritoActivo.DetallePedido.Any())
                 {
-                    await _unitOfWork.PedidoRepository.EliminarCarritoAsync(carritoActivo);
-                    _logger.LogInformation($"Carrito vacío eliminado para el usuario {userId}, ID: {carritoActivo.Id}");
+                    var eliminado = await _unitOfWork.PedidoRepository.EliminarCarritoAsync(carritoActivo);
+                    if (eliminado.Success)
+                        _logger.LogInformation("Carrito vacío eliminado para el usuario {UserId}, ID: {CarritoId}",
+                            userId, carritoActivo.Id);
+                    else
+                        _logger.LogWarning("No se pudo eliminar el carrito vacío {CarritoId}: {Error}",
+                            carritoActivo.Id, eliminado.Message);
                 }
             }
         }
@@ -341,7 +323,7 @@ namespace GestorInventario.Application.Services.Payment
         public async Task<OperationResult<string>> ProcesarRembolso(
             PayPalOrderDetailsDto detalles,
             int usuarioActual,
-            RefundDto form,
+            RefundFormDto form,
             int pedidoId,
             string emailCliente)
         {
@@ -366,6 +348,20 @@ namespace GestorInventario.Application.Services.Payment
                 });
             }
 
+            // PayPal puede no devolver aún un reembolso: no usar First() sin comprobar.
+            var refundPayPal = detalles.Refunds.FirstOrDefault();
+            if (refundPayPal is null || string.IsNullOrWhiteSpace(refundPayPal.InvoiceId))
+                _logger.LogWarning(
+                    "PayPal no devolvió InvoiceId para la orden {OrderId}; se registra vacío.",
+                    detalles.OrderId);
+
+            // Importe de la solicitud: lo cobrado menos lo ya reembolsado en PayPal.
+            // Es lo que revisa el administrador; al aprobarse se sustituye por el real.
+            var montoSolicitado = detalles.Captures.Sum(c => c.Amount)
+                                  - detalles.Refunds.Sum(r => r.Amount);
+            if (montoSolicitado <= 0)
+                montoSolicitado = detalles.AmountTotal;
+
             // Crear el reembolso
             var rembolso = new LogRembolso
             {
@@ -378,17 +374,25 @@ namespace GestorInventario.Application.Services.Payment
                 MotivoRembolso = form.MotivoRembolso,
                 TipoRembolso = TipoRembolso.Total.ToString(),
                 PedidoId = pedidoId,
-                Currency = "EUR",
+                MontoRembolsado = montoSolicitado,
+                Currency = detalles.AmountCurrency ?? "EUR",
                 FechaCreacion =  DateTime.UtcNow,
-                ReembolsoCompletado = true,
-                RefundIdPayPal = detalles.Refunds.First().InvoiceId
-                
+                // Solicitud en revisión: aún no se ha devuelto el dinero.
+                ReembolsoCompletado = false,
+                RefundIdPayPal = refundPayPal?.InvoiceId ?? string.Empty
+
             };
 
-            await _paypalRepository.AgregarRembolsoAsync(rembolso);
+            var guardado = await _paypalRepository.AgregarRembolsoAsync(rembolso);
+            if (!guardado.Success)
+                return OperationResult<string>.Fail(guardado.Message);
 
             var mapeo = paypalItems.Select(d =>
             {
+                // La vista del email muestra estos importes: sin calcularlos saldrían a 0.
+                var (subtotalSinIva, iva, totalConIva) =
+                    CalculadoraFiscal.CalcularCosteProducto(d.ItemPrice, d.ItemQuantity);
+
                 return new RefundItemsDto
                 {
                     ItemName = d.ItemName,
@@ -396,6 +400,10 @@ namespace GestorInventario.Application.Services.Payment
                     ItemCurrency = d.ItemCurrency,
                     ItemPrice = d.ItemPrice,
                     ItemSku = d.ItemSku,
+                    PrecioUnitario = d.ItemPrice,
+                    SubtotalSinIva = subtotalSinIva,
+                    Iva = iva,
+                    TotalConIva = totalConIva,
                 };
             }).ToList();
 
@@ -405,10 +413,13 @@ namespace GestorInventario.Application.Services.Payment
                 NombreCliente = rembolso.NombreCliente,
                 EmailCliente = rembolso.EmailCliente,
                 FechaRembolso = rembolso.FechaRembolso,
+                CantidadADevolver = montoSolicitado,
                 MotivoRembolso = rembolso.MotivoRembolso,
                 Productos = mapeo
             };
-            await _emailService.EnviarEmailSolicitudRembolso(emailRembolso);
+            var enviado = await _emailService.EnviarEmailSolicitudRembolso(emailRembolso);
+            if (!enviado.Success)
+                _logger.LogWarning("No se pudo enviar el email de reembolso: {Error}", enviado.Message);
 
             return OperationResult<string>.Ok("Rembolso procesado con exito");
         }

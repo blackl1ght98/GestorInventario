@@ -5,11 +5,11 @@ namespace GestorInventario.Application.Interfaces.Repositories
     public interface ICarritoRepository
     {
         //Consultas
-        Task<Pedidos> ObtenerCarritoUsuario(int userId);
-        Task<List<DetallePedido>> ObtenerItemsDelCarritoUsuario(int pedidoId);
-        Task<DetallePedido> ItemsDelCarrito(int id);
-        IQueryable<DetallePedido> ObtenerItemsConDetalles(int pedidoId);
-        Task<List<Moneda>> ObtenerMoneda();       
+        Task<Pedidos> ObtenerCarritoUsuarioAsync(int userId);
+        Task<List<DetallePedido>> ObtenerItemsDelCarritoAsync(int pedidoId);
+        Task<DetallePedido?> ObtenerItemDelCarritoAsync(int id, int usuarioId);
+        IQueryable<DetallePedido> ObtenerItemsConProductoYProveedor(int pedidoId);
+        Task<List<Moneda>> ObtenerMonedasAsync();       
         Task<List<Pedidos>> ObtenerCarritosActivosAsync(int userId);
         Task<List<Pedidos>> ObtenerCarritosAbandonadosAsync(DateTime cutoff);
     }

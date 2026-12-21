@@ -31,8 +31,10 @@ namespace GestorInventario.Infrastructure.Notifications.InternalNotification
                 Leida=false,
                 FechaCreacion=DateTime.UtcNow
             };
-            await _notificacion.CrearNotificacion(notificacion);
-            return OperationResult<string>.Ok("Notificacion creada con exito");
+            var resultado = await _notificacion.CrearNotificacionAsync(notificacion);
+            return resultado.Success
+                ? OperationResult<string>.Ok("Notificacion creada con exito")
+                : OperationResult<string>.Fail(resultado.Message);
         }
     }
 }

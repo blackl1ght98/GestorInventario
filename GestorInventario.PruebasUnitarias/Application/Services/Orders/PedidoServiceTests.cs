@@ -144,7 +144,8 @@ public class PedidoServiceTests
             },
             PayPalPaymentShipping = new List<PayPalPaymentShipping>()
         };
-        _mockPaymentRepository.Setup(r => r.ObtenerDetallesPago("pay-1")).ReturnsAsync(existente);
+        _mockPaymentRepository.Setup(r => r.ObtenerDetallesPagoAsync("pay-1", It.IsAny<bool>()))
+            .ReturnsAsync(existente);
         _mockPaymentRepository.Setup(r => r.ActualizarDetallePagoAsync(It.IsAny<PayPalPaymentDetails>()))
             .ReturnsAsync(OperationResult<PayPalPaymentDetails>.Ok(existente));
 

@@ -1,3 +1,4 @@
+using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Data;
@@ -162,8 +163,66 @@ public class PedidoRepositoryTests
         Assert.Equal(2, resumen.PedidosEntregados);
         Assert.Equal(1, resumen.PedidosCancelados);
         Assert.Equal(2, resumen.PedidosHoy); // P-1 y P-3; excluye carrito y pedidos de otros meses
-        Assert.Equal(150m, resumen.IngresosTotales);
-        Assert.Equal(100m, resumen.IngresosMesActual);
-        Assert.Equal(75m, resumen.TicketPromedio);
+        // Ingresos = cobrados: entregados (100 + 50) + pagado (80). Excluye cancelado y carrito.
+        Assert.Equal(230m, resumen.IngresosTotales);
+        Assert.Equal(180m, resumen.IngresosMesActual);
+        Assert.Equal(230m / 3, resumen.TicketPromedio, 2);
     }
+
+    [Fact]
+    public async Task ObtenerResumenDashboardAsync_RestaSoloReembolsosAprobados()
+    {
+        await using var context = CrearContexto(Guid.NewGuid().ToString());
+        var hoy = DateTime.Today;
+
+        context.Pedidos.AddRange(
+            new Pedidos
+            {
+                Id = 1, NumeroPedido = "P-1", EstadoPedido = EstadoPedido.Entregado.ToString(),
+                FechaPedido = hoy, Total = 100m, EsCarrito = false, Currency = "EUR"
+            },
+            new Pedidos
+            {
+                Id = 2, NumeroPedido = "P-2", EstadoPedido = EstadoPedido.RembolsoParcial.ToString(),
+                FechaPedido = hoy, Total = 200m, EsCarrito = false, Currency = "EUR"
+            },
+            new Pedidos
+            {
+                Id = 3, NumeroPedido = "P-3", EstadoPedido = EstadoPedido.Rembolsado.ToString(),
+                FechaPedido = hoy, Total = 500m, EsCarrito = false, Currency = "EUR"
+            });
+
+        context.LogRembolso.AddRange(
+            Rembolso(1, 1, EstadoRembolso.Aprobado, 30m, hoy),
+            Rembolso(2, 2, EstadoRembolso.EnRevision, 50m, hoy));
+
+        await context.SaveChangesAsync();
+
+        var resumen = await new PedidoRepository(context).ObtenerResumenDashboardAsync();
+
+        // Entregado: 100 - 30 aprobado = 70. Parcial: 200 (la solicitud en revisión no resta).
+        // El pedido totalmente reembolsado queda fuera por estado.
+        Assert.Equal(270m, resumen.IngresosTotales);
+        Assert.Equal(270m, resumen.IngresosMesActual);
+        Assert.Equal(135m, resumen.TicketPromedio);
+    }
+
+    private static LogRembolso Rembolso(
+        int id, int pedidoId, EstadoRembolso estado, decimal monto, DateTime fecha) => new()
+    {
+        Id = id,
+        PedidoId = pedidoId,
+        NumeroPedido = $"P-{pedidoId}",
+        NombreCliente = "Cliente",
+        EmailCliente = "cliente@test.com",
+        MotivoRembolso = "Test",
+        EstadoRembolso = estado.ToString(),
+        ReembolsoCompletado = estado == EstadoRembolso.Aprobado,
+        MontoRembolsado = monto,
+        Currency = "EUR",
+        RefundIdPayPal = $"ref-{id}",
+        TipoRembolso = TipoRembolso.Total.ToString(),
+        FechaCreacion = fecha,
+        FechaRembolso = fecha
+    };
 }

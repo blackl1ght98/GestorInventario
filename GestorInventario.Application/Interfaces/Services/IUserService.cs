@@ -6,10 +6,10 @@ namespace GestorInventario.Application.Interfaces.Services
     public interface IUserService
     {
         Task<OperationResult<string>> CrearUsuarioAsync(RegisterUserDto model);
-        Task<OperationResult<string>> EditarUsuarioAsync(EditUserDto userVm);
+        Task<OperationResult<string>> EditarUsuarioAsync(EditUserDto dto);
         Task<OperationResult<string>> EliminarUsuarioAsync(int id);
-        Task<OperationResult<string>> ValidarRegistro(ConfirmRegistrationDto confirmar);
+        Task<OperationResult<string>> ValidarRegistroAsync(ConfirmarTokenDto confirmacion);
         Task<OperationResult<string>> CambiarEstadoUsuarioAsync(int id, bool activar);
-        Task<OperationResult<string>> ValidarCorreo(ConfirmEmail confirmar);
+        Task<OperationResult<string>> ValidarCorreoAsync(ConfirmarTokenDto confirmacion);
     }
 }

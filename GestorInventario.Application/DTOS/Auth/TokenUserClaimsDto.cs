@@ -2,7 +2,7 @@
 
 public class TokenUserClaimsDto
 {
-    public string userEmail { get; set; }
-    public string nombreRol { get; set; }
-    public int usuarioId { get; set; }
+    public string UserEmail { get; set; } = string.Empty;
+    public string NombreRol { get; set; } = string.Empty;
+    public int UsuarioId { get; set; }
 }

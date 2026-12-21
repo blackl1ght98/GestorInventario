@@ -66,7 +66,7 @@ namespace GestorInventario.Controllers.NotificationController
         public async Task<IActionResult> MarcarLeida(int id)
         {
                  
-            var result = await _policyExecutor.ExecutePolicyAsync(() => _notificationRepository.MarcarNotificacionComoLeida(id));
+            var result = await _policyExecutor.ExecutePolicyAsync(() => _notificationRepository.MarcarNotificacionComoLeidaAsync(id));
             if (result.Success)
             {
                 return RedirectToAction(nameof(Index));
@@ -83,7 +83,7 @@ namespace GestorInventario.Controllers.NotificationController
             int usuarioId = _currentUserAccessor.GetCurrentUserId();
 
             var result = await _policyExecutor.ExecutePolicyAsync(() =>
-                _notificationRepository.MarcarTodasNotificacionesComoLeidas(usuarioId));
+                _notificationRepository.MarcarTodasNotificacionesComoLeidasAsync(usuarioId));
 
             if (result.Success)
             {

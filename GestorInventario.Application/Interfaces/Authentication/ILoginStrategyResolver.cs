@@ -1,6 +1,8 @@
-﻿namespace GestorInventario.Application.Interfaces.Authentication;
+﻿using GestorInventario.Shared.Utilities;
+
+namespace GestorInventario.Application.Interfaces.Authentication;
 
 public interface ILoginStrategyResolver
 {
-    ILoginStrategy Resolve(string? userRole = null);
+    OperationResult<ILoginStrategy> Resolve(string? userRole = null);
 }

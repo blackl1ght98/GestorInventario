@@ -9,9 +9,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
 
         //Consultas
        
-        Task<PayPalPaymentDetails> ObtenerDetallesPago(string id);
-     
-        Task<PayPalPaymentDetails> ObtenerDetallesPagoPorIDAsync(string pagoId);
+        Task<PayPalPaymentDetails?> ObtenerDetallesPagoAsync(string id, bool incluirReembolsos = false);
      
         //Operaciones
         Task<OperationResult<PayPalPaymentDetails>> AgregarDetallePagoAsync(PayPalPaymentDetails detalle);

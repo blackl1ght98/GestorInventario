@@ -5,11 +5,11 @@ namespace GestorInventario.Application.Interfaces.Repositories
 {
     public interface INotificationRepository
     {
-        Task<OperationResult<Notificacion>> CrearNotificacion(Notificacion notificacion);
+        Task<OperationResult<string>> CrearNotificacionAsync(Notificacion notificacion);
         IQueryable<Notificacion> ObtenerNotificaciones(int usuarioId);
-        Task<OperationResult<string>> MarcarNotificacionComoLeida(int id);
-        Task<OperationResult<string>> MarcarTodasNotificacionesComoLeidas(int usuarioId);
-        Task<int> EliminarNotificacionesAntiguas(DateTime cutoff);
+        Task<OperationResult<string>> MarcarNotificacionComoLeidaAsync(int id);
+        Task<OperationResult<string>> MarcarTodasNotificacionesComoLeidasAsync(int usuarioId);
+        Task<int> EliminarNotificacionesAntiguasAsync(DateTime cutoff);
         Task<int> ContarNoLeidasAsync(int usuarioId);
         Task<Notificacion?> ObtenerUltimaNotificacionNoLeidaAsync(int usuarioId);
     }

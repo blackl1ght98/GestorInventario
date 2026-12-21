@@ -1,10 +1,9 @@
 ﻿namespace GestorInventario.Application.DTOS.Paypal.Refunds
 {
-    public class RefundPartialDto
+    public record RefundPartialDto
     {
-        public required int DetalleId { get; set; }
-       
-        public required string Currency { get; set; }
-        public  string Motivo { get; set; }
+        public int DetalleId { get; init; }
+        public required string Currency { get; init; }
+        public string Motivo { get; init; } = string.Empty;
     }
 }

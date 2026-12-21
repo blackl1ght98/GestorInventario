@@ -14,6 +14,13 @@ using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Application.Services.Refunds
 {
+    /// <summary>
+    /// Orquesta los tres flujos de reembolso de la aplicación:
+    /// - Parcial: reembolsa una línea, registra el reembolso aprobado y recalcula el estado del pedido.
+    /// - Total: reembolsa las líneas pendientes y cierra el pedido con el importe real devuelto por PayPal.
+    /// - Formulario: valida la solicitud del usuario y delega el procesamiento en IPaymentService.
+    /// Regla común: PayPal se consulta antes de escribir en BD; si falla, no se persiste ningún cambio.
+    /// </summary>
     public class RefundService : IRefundService
     {
         private readonly IPedidoRepository _pedidoRepository;
@@ -48,6 +55,10 @@ namespace GestorInventario.Application.Services.Refunds
         public async Task<OperationResult<(int pedidoId, int detalleId, decimal precioProducto, string motivo)>>
             RealizarRembolsoParcial(RefundPartialDto request)
         {
+            // 1/5. Cargar la línea a reembolsar y su pedido. Conviven dos vistas del
+            // mismo pedido: `pedido` (consulta directa, solo para IdUsuario) y
+            // `pedidoCompleto` (navegación de la línea, que trae capturas y número
+            // de pedido). No se unifican: la consulta directa no incluye capturas.
             var detallePedido = await _pedidoRepository.ObtenerDetalleParaReembolsoAsync(request.DetalleId);
             if (detallePedido == null)
                 return OperationResult<(int, int, decimal, string)>.Fail("No se encontró el detalle del pedido.");
@@ -67,11 +78,13 @@ namespace GestorInventario.Application.Services.Refunds
                 return OperationResult<(int, int, decimal, string)>.Fail(
                     "El pedido no tiene captura de PayPal asociada.");
 
-            // 2. CALCULAR MONTO
+            // 2/5. Importe a solicitar: precio del producto con IVA. Es el techo
+            // que se envía a PayPal, que puede devolver un importe distinto.
             var precioSinIva = detallePedido.Producto.Precio;
             var montoSolicitadoConIva = CalculadoraFiscal.CalcularPrecioConIva(precioSinIva);
 
-            // 3. VERIFICAR ESTADO EN PAYPAL
+            // 3/5. PayPal es la fuente de verdad: calcula cuánto queda disponible
+            // y ajusta el importe. Si falla, no se escribe en la BD.
             var resultRefund = await _paypalOrderService
                 .ObtenerDetallesPagoEjecutadoAsync(captureInfo.PaymentId)
                 .Bind(details =>
@@ -96,8 +109,11 @@ namespace GestorInventario.Application.Services.Refunds
                 .BindAsync(async reembolso =>
                 {
                     var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+                    if (pedidoUsuario is null)
+                        return OperationResult<(int, int, decimal, string)>.Fail(
+                            "No se encontró el usuario del pedido.");
 
-                    var dto = new NewRefundDto
+                    var dto = new NuevoRembolsoDto
                     {
                         NumeroPedido = pedidoCompleto.NumeroPedido,
                         NombreCliente = pedidoUsuario.NombreCompleto,
@@ -109,7 +125,8 @@ namespace GestorInventario.Application.Services.Refunds
                         UsuarioId = usuarioActual,
                         PedidoId = pedidoCompleto.Id,
                         RefundIdPayPal = reembolso.RefundId,
-                        MontoRembolsado = finalRefund.MontoReembolso,
+                        // Importe real confirmado por PayPal, no el calculado.
+                        MontoRembolsado = reembolso.AmountRefunded,
                         Currency = pedidoCompleto.Currency,
                         TipoRembolso = TipoRembolso.Parcial.ToString(),
                     };
@@ -181,8 +198,9 @@ namespace GestorInventario.Application.Services.Refunds
                         (refundIdExistente ?? "UNKNOWN", montoReembolso), "Reembolso ya existente");
                 });
 
-        public async Task<OperationResult<RembolsoTotal>> EjecutarReembolsoTotalAsync(RefundFullDto request)
+        public async Task<OperationResult<RembolsoTotal>> EjecutarReembolsoTotalAsync(RefundTotalRequestDto request)
         {
+            // 1/7. Cargar pedido y líneas pendientes (no reembolsadas).
             var pedido = await _pedidoRepository
                 .ObtenerPedidoPorIdAsync(request.PedidoId);
 
@@ -191,22 +209,23 @@ namespace GestorInventario.Application.Services.Refunds
 
             pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(request.PedidoId);
 
-            var rembolsoPrevio = _paypalRepository.ObtenerLogRembolsoAsync(request.PedidoId);
-            if (rembolsoPrevio != null)
+            // 2/7. Idempotencia: solo se corta si NO queda ninguna línea por reembolsar
+            // (Ok vacío: el controlador no debe notificar de nuevo). Un reembolso parcial
+            // previo no bloquea el total, porque aún puede haber líneas pendientes.
+            if (!pedido.DetallePedido.Any(d => !d.Rembolsado))
             {
                 return OperationResult<RembolsoTotal>.Ok();
             }
           
+            // 3/7. Obtener la captura de PayPal del pedido.
             var capturas = await _pedidoRepository.ObtenerCapturasPorPedidoAsync(request.PedidoId);
             var captura = capturas.FirstOrDefault();
             var captureId = captura?.CaptureId;
             if (string.IsNullOrEmpty(captureId))
                 return OperationResult<RembolsoTotal>.Fail();
 
-            // ============================================
-            // 2. CALCULAR MONTO A REEMBOLSAR (todas las líneas
-            //    aún no reembolsadas, según BD, con su cantidad real)
-            // ============================================
+            // 4/7. Calcular monto teórico: suma de (precio + IVA) * cantidad
+            // de cada línea que aún no está marcada como reembolsada.
 
             var detallesPendientes = pedido.DetallePedido
                 .Where(d => !(d.Rembolsado))
@@ -223,10 +242,9 @@ namespace GestorInventario.Application.Services.Refunds
                 detallesPendientes.Select(d => (productosPorId[d.ProductoId].Precio, d.Cantidad))
             );
 
-
-            // ============================================
-            // 3. VERIFICAR CONTRA PAYPAL (fuente de verdad real)
-            // ============================================
+            // 5/7. PayPal es la fuente de verdad: consulta los detalles de la captura
+            // y calcula cuánto queda realmente disponible (puede ser menor al teórico
+            // si ya hubo reembolsos parciales no reflejados en nuestra BD).
 
             var calculo = await _paypalOrderService.ObtenerDetallesPagoEjecutadoAsync(captura!.PaymentId)
                 .Bind(details => PaypalRefundCalculator.CalcularMontoDisponibleYEstado(
@@ -246,6 +264,11 @@ namespace GestorInventario.Application.Services.Refunds
             if (!refundResult.Success)
                 return OperationResult<RembolsoTotal>.Fail();
 
+            // 6/7. Ejecutar RefundCaptureAsync con el monto real calculado por PayPal.
+            // 7/7. Persistir: el helper recarga el pedido, marca todas las líneas
+            // pendientes como reembolsadas, pone el estado del pedido a "Rembolsado"
+            // y crea/actualiza el registro en LogRembolso con el importe que PayPal
+            // realmente devolvió (no el teórico).
             var procesar = await ProcesarRembolsoTotalAsync(
                 pedido.Id,
                 refundResult.Data.RefundId,
@@ -267,13 +290,18 @@ namespace GestorInventario.Application.Services.Refunds
         }
 
         // ============================================
-        // REEMBOLSO TOTAL
+        // REEMBOLSO TOTAL (helper privado)
         // ============================================
-        // Marca TODAS las líneas del pedido como reembolsadas y registra el importe
-        // que PayPal devolvió realmente en esta operación (no el total del pedido).
+        // Se llama tras RefundCaptureAsync exitoso. Recarga el pedido para
+        // tener estado fresco, marca TODAS las líneas como reembolsadas,
+        // pone el estado a "Rembolsado" y registra/actualiza LogRembolso
+        // con el importe real que PayPal devolvió. Dos ramas:
+        // - Sin registro previo o ya completado: crea uno nuevo (historial).
+        // - Pendiente (ej. EnRevision): lo aprueba con datos finales de PayPal.
         private async Task<OperationResult<string>> ProcesarRembolsoTotalAsync(
             int pedidoId, string refundId, decimal montoReembolsado)
         {
+            // 1/4. Recargar pedido y líneas para tener estado fresco tras PayPal.
             var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
 
             if (pedido == null)
@@ -281,6 +309,7 @@ namespace GestorInventario.Application.Services.Refunds
 
             pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
 
+            // 2/4. Marcar TODAS las líneas como reembolsadas y estado a "Rembolsado".
             pedido.EstadoPedido = EstadoPedido.Rembolsado.ToString();
 
             if (pedido.DetallePedido != null)
@@ -293,15 +322,18 @@ namespace GestorInventario.Application.Services.Refunds
 
             await _pedidoRepository.ActualizarPedidoAsync(pedido);
 
+            // 3/4. Obtener usuario, registro previo y datos del cliente.
             var usuarioActual = _currentUserAccesor.GetCurrentUserId();
-            var rembolsoExistente = await _paypalRepository.ObtenRembolsoAsync(pedido.NumeroPedido);
+            var rembolsoExistente = await _paypalRepository.ObtenerRembolsoPorNumeroPedidoAsync(pedido.NumeroPedido);
             var pedidoUsuario = await _userRepository.ObtenerUsuarioPorId(pedido.IdUsuario);
+            if (pedidoUsuario is null)
+                return OperationResult<string>.Fail("No se encontró el usuario del pedido.");
 
-            // Un registro ya completado (por ejemplo, un parcial anterior) se conserva
-            // como historial: el total se guarda como un registro nuevo.
+            // 4/4. Idempotencia: sin registro o ya completado => crear historial;
+            // pendiente (ej. EnRevision) => aprobar con datos finales de PayPal.
             if (rembolsoExistente == null || rembolsoExistente.ReembolsoCompletado == true)
             {
-                var dto = new NewRefundDto
+                var dto = new NuevoRembolsoDto
                 {
                     NumeroPedido = pedido.NumeroPedido,
                     NombreCliente = pedidoUsuario.NombreCompleto,
@@ -334,11 +366,12 @@ namespace GestorInventario.Application.Services.Refunds
             return OperationResult<string>.Ok("Rembolso actualizado con éxito");
         }
 
-        public async Task<OperationResult<string>> RefundFormAsync(RefundDto form)
+        public async Task<OperationResult<string>> RefundFormAsync(RefundFormDto form)
         {
-            var obtenerNumeroPedido = await _pedidoRepository.ObtenerNumeroPedido(form.NumeroPedido);
+            // 1/4. Validar pedido por número (trae capturas incluidas).
+            var pedido = await _pedidoRepository.ObtenerNumeroPedido(form.NumeroPedido);
 
-            if (obtenerNumeroPedido == null)
+            if (pedido == null)
             {
                 _logger.LogWarning("Solicitud de reembolso rechazada: número {NumeroPedido} inexistente",
                     form.NumeroPedido);
@@ -347,6 +380,7 @@ namespace GestorInventario.Application.Services.Refunds
 
             int usuarioActual = _currentUserAccesor.GetCurrentUserId();
 
+            // 2/4. Obtener email del usuario actual.
             var emailCliente = _currentUserAccesor.GetCurrentUserEmail();
 
             if (string.IsNullOrEmpty(emailCliente))
@@ -354,15 +388,7 @@ namespace GestorInventario.Application.Services.Refunds
                 _logger.LogWarning("Reembolso sin email del usuario {UserId}", usuarioActual);
             }
 
-            var pedido = await _pedidoRepository.ObtenerNumeroPedido(form.NumeroPedido);
-
-            if (pedido == null)
-            {
-                _logger.LogWarning(
-                    "Reembolso rechazado: pedido {NumeroPedido} no encontrado", form.NumeroPedido);
-                return OperationResult<string>.Fail();
-            }
-
+            // 3/4. Extraer PaymentId de la primera captura de PayPal.
             var capture = pedido.PayPalPaymentCaptures?.FirstOrDefault();
             var orderId = capture?.PaymentId;
 
@@ -383,14 +409,14 @@ namespace GestorInventario.Application.Services.Refunds
                 return OperationResult<string>.Fail();
             }
 
+            // 4/4. Delegar en PaymentService: orquesta reembolso en PayPal y persistencia.
             var detalles = detallespago.Unwrap();
-
 
             var resultado = await _paymentService.ProcesarRembolso(
                 detalles,
                 usuarioActual,
                 form,
-                obtenerNumeroPedido.Id,
+                pedido.Id,
                 emailCliente);
 
             if (!resultado.Success)

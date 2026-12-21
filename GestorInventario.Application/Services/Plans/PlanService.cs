@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Paypal.Subcriptions;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
@@ -23,35 +22,49 @@ namespace GestorInventario.Application.Services.Plans
             _logger = logger;
         }
 
-        public async Task<OperationResult<string>> SavePlanDetailsAsync(string planId, PlanDetailsDto planDetails)
+        public async Task<OperationResult<string>> GuardarDetallesPlanAsync(string planId, PlanDetailsDto planDetails)
         {
-            // Verificar si el plan ya existe
+            // 1/3. Verificar si el plan ya existe.
             var existingPlan = await _paypalRepository.ObtenerPlanPorIdAsync(planId);
 
             if (existingPlan != null)
             {
                 _logger.LogWarning("Plan duplicado {PlanId}; se omite la inserción", planId);
-                return OperationResult<string>.Fail();
+                return OperationResult<string>.Fail($"Ya existe un plan con ID {planId}");
             }
 
-            // Mapeo y guardado
+            // 2/3. Mapear y guardar, propagando el fallo de BD.
             var planDetail = PlanMapper.MapPayPalPlanToEntity(planId, planDetails);
-            await _paypalRepository.AgregarPlanAsync(planDetail);
+            var guardado = await _paypalRepository.AgregarPlanAsync(planDetail);
+            if (!guardado.Success)
+                return OperationResult<string>.Fail(guardado.Message);
+
+            // 3/3. Confirmar al llamador con un mensaje útil.
             _logger.LogInformation("Detalles del plan {PlanId} guardados", planId);
-            return OperationResult<string>.Ok();
+            return OperationResult<string>.Ok("Detalles del plan guardados correctamente");
         }
 
-        public async Task UpdatePlanStatusAsync(string planId, string status)
+        public async Task ActualizarEstadoPlanAsync(string planId, string status)
         {
+            // 1/2. Cargar el plan local: si no existe, PayPal ya se actualizó pero
+            //      la copia local quedaría desactualizada sin que nadie lo sepa.
             var planDetails = await _paypalRepository.ObtenerPlanPorIdAsync(planId);
-            if (planDetails != null)
+            if (planDetails is null)
             {
-                planDetails.Status = status;
-                await _paypalRepository.ActualizarPlanAsync(planDetails);
+                _logger.LogWarning(
+                    "No se encontró el plan {PlanId} en BD; su estado local queda desactualizado.", planId);
+                return;
             }
+
+            // 2/2. Actualizar estado local y registrar si falla la escritura.
+            planDetails.Status = status;
+            var resultado = await _paypalRepository.ActualizarPlanAsync(planDetails);
+            if (!resultado.Success)
+                _logger.LogError("No se pudo actualizar el estado del plan {PlanId} en BD: {Error}",
+                    planId, resultado.Message);
         }
 
-        private async Task<OperationResult<string>> SavePlanPriceUpdateAsync(PlanPriceUpdateResultDto planPriceUpdate)
+        private async Task<OperationResult<string>> GuardarActualizacionPrecioPlanAsync(PlanPriceUpdateResultDto planPriceUpdate)
         {
             if (planPriceUpdate == null)
                 return OperationResult<string>.Fail();
@@ -113,11 +126,13 @@ namespace GestorInventario.Application.Services.Plans
                 }
             }
 
-            await _paypalRepository.ActualizarPlanAsync(planDetail);
+            var guardado = await _paypalRepository.ActualizarPlanAsync(planDetail);
+            if (!guardado.Success)
+                return OperationResult<string>.Fail(guardado.Message);
 
             _logger.LogInformation(
                 "Precios del plan {PlanId} actualizados correctamente en la base de datos.", planId);
-            return OperationResult<string>.Ok();
+            return OperationResult<string>.Ok("Precios del plan actualizados correctamente");
         }
 
 
@@ -135,7 +150,7 @@ namespace GestorInventario.Application.Services.Plans
             if (!planDetails.Success || planDetails.Data == null)
                 return OperationResult<string>.Fail(planDetails.Message);
 
-            string planCurrency = planDetails.Data.BillingCycles
+            string? planCurrency = planDetails.Data.BillingCycles
                 ?.FirstOrDefault(c => c.PricingScheme?.FixedPrice?.CurrencyCode != null)
                 ?.PricingScheme.FixedPrice.CurrencyCode;
             if (string.IsNullOrEmpty(planCurrency))
@@ -156,10 +171,10 @@ namespace GestorInventario.Application.Services.Plans
             if (!result.Success)
             {
                 return OperationResult<string>.Fail(
-                    $"No se ha podido actualizar el plan en este momento, intentelo de nuevo mas tarde");
+                    $"No se ha podido actualizar el plan en este momento, intentelo de nuevo mas tarde. {result.Message}");
             }
 
-            var guardado = await SavePlanPriceUpdateAsync(result.Data);
+            var guardado = await GuardarActualizacionPrecioPlanAsync(result.Data);
             if (!guardado.Success)
                 return OperationResult<string>.Fail(guardado.Message);
 

@@ -194,8 +194,8 @@ public class AuthenticationProcessorTests
         Assert.True(await Ejecutar(_sut, context));
 
         _generatorMock.Verify(g => g.GenerateAccessTokenAsync(It.Is<TokenUserClaimsDto>(dto =>
-            dto.usuarioId == 7 && dto.userEmail == "user@test.com" &&
-            dto.nombreRol == "Administrador")), Times.Once);
+            dto.UsuarioId == 7 && dto.UserEmail == "user@test.com" &&
+            dto.NombreRol == "Administrador")), Times.Once);
         _generatorMock.Verify(g => g.GenerateRefreshTokenAsync(It.IsAny<TokenUserClaimsDto>()), Times.Once);
         _refreshStoreMock.Verify(s => s.ConsumeAsync(7, Jti), Times.Once);
 
@@ -273,7 +273,7 @@ public class AuthenticationProcessorTests
     {
         var refreshValido = CrearToken("99", DateTime.UtcNow.AddHours(1),
             proposito: JwtTokenConstants.RefreshPurpose);
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(99)).ReturnsAsync((Usuarios)null!);
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(99)).ReturnsAsync((Usuarios?)null);
         var context = ContextoConCookies(("refreshToken", refreshValido));
 
         Assert.False(await Ejecutar(_sut, context));

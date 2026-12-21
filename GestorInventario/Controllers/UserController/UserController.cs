@@ -138,11 +138,11 @@ namespace GestorInventario.Controllers.UserController
         }
         [AllowAnonymous]
         [HttpGet("user/confirm-registration/{UserId}/{Token}")]
-        public async Task<IActionResult> ConfirmRegistration(ConfirmRegistrationDto confirmar)
+        public async Task<IActionResult> ConfirmRegistration(ConfirmarTokenDto confirmar)
         {
             try
             {               
-                var validar = await _userService.ValidarRegistro(confirmar);
+                var validar = await _userService.ValidarRegistroAsync(confirmar);
                 if (!validar.Success) {
                     _logger.LogWarning("Validación rechazada: {Reason}", validar.Message);
                 }
@@ -157,11 +157,11 @@ namespace GestorInventario.Controllers.UserController
         }
         [AllowAnonymous]
         [HttpGet("user/confirm-change-email/{UserId}/{Token}")]
-        public async Task<IActionResult> ConfirmChangeEmail(ConfirmEmail confirmar)
+        public async Task<IActionResult> ConfirmChangeEmail(ConfirmarTokenDto confirmar)
         {
             try
             {               
-                var validar = await _userService.ValidarCorreo(confirmar);
+                var validar = await _userService.ValidarCorreoAsync(confirmar);
                 if (!validar.Success) {
                     _logger.LogWarning("Validación rechazada: {Reason}", validar.Message);
                 }
@@ -314,7 +314,7 @@ namespace GestorInventario.Controllers.UserController
         // Este metodo se llaman desde el script alta-baja-usuario.js
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
-        public async Task<IActionResult> BajaUsuarioPost([FromBody] UsuarioRequestDto request)
+        public async Task<IActionResult> BajaUsuarioPost([FromBody] CambiarEstadoUsuarioDto request)
         {
             var currentUserId = _currentUserAccessor.GetCurrentUserId();
             if (request.Id == currentUserId)
@@ -335,7 +335,7 @@ namespace GestorInventario.Controllers.UserController
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
      
-        public async Task<IActionResult> AltaUsuarioPost([FromBody] UsuarioRequestDto request)
+        public async Task<IActionResult> AltaUsuarioPost([FromBody] CambiarEstadoUsuarioDto request)
         {
             var currentUserId = _currentUserAccessor.GetCurrentUserId();
             if (request.Id == currentUserId)

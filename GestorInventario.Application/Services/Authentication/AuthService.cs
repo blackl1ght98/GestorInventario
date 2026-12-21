@@ -38,7 +38,7 @@ namespace GestorInventario.Application.Services.Authentication
             _refreshTokenStore = refreshTokenStore;
         }
 
-        public async Task<OperationResult<(int usuarioId, string email)>> Login(string email, LoginDto model)
+        public async Task<OperationResult<(int usuarioId, string email)>> Login(LoginDto model)
         {
             if (string.IsNullOrEmpty(model.Password) || model.Password.Length > PasswordPolicy.MaxLength)
             {
@@ -46,7 +46,7 @@ namespace GestorInventario.Application.Services.Authentication
                     "El email y/o la contraseña son incorrectos.");
             }
 
-            var login = await _userRepository.ObtenerEmail(email);
+            var login = await _userRepository.ObtenerEmail(model.Email);
             if (login == null)
             {
                 return OperationResult<(int usuarioId, string email)>.Fail(
@@ -243,24 +243,24 @@ namespace GestorInventario.Application.Services.Authentication
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
 
-        public async Task<OperationResult<RestoresPasswordDto>> PrepareRestorePassModel(int userId, string token)
+        public async Task<OperationResult<RestorePasswordDto>> PrepareRestorePassModel(int userId, string token)
         {
             try
             {
                 var resultado = await ValidarTokenAsync(userId, token);
                 if (!resultado.Success)
-                    return OperationResult<RestoresPasswordDto>.Fail(resultado.Message);
-                var res = new RestoresPasswordDto
+                    return OperationResult<RestorePasswordDto>.Fail(resultado.Message);
+                var res = new RestorePasswordDto
                 {
                     Token = token,
                     UserId = userId,
                 };
-                return OperationResult<RestoresPasswordDto>.Ok(res);
+                return OperationResult<RestorePasswordDto>.Ok(res);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al validar el token de restauración de contraseña");
-                return OperationResult<RestoresPasswordDto>.Fail(
+                return OperationResult<RestorePasswordDto>.Fail(
                     "El servidor tardó mucho en responder, inténtelo de nuevo más tarde");
             }
         }

@@ -114,7 +114,7 @@ namespace GestorInventario.Controllers.PedidosControllers
         {
             try
             {
-                var pedido = await _pedidoService.GetOrderDetailsAsync(id);
+                var pedido = await _pedidoService.ObtenerDetallesPedidoAsync(id);
                 if (pedido.Success)
                 {
                     var result = pedido.Unwrap();

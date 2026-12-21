@@ -17,11 +17,7 @@ namespace GestorInventario.Infrastructure.Repositories.RoleRepository
             
         }
         public async Task<List<Roles>> GetAllAsync() => await _context.Roles.ToListAsync();
-        public string? ObtenerNombreRolPorId(int idRol) =>
-            _context.Roles
-                .Where(r => r.Id == idRol)
-                .Select(r => r.Nombre)
-                .FirstOrDefault();
+     
         public  IQueryable<Roles> ObtenerRoles()
         {
             var roles = _context.Roles.Include(x => x.Usuarios).AsQueryable();

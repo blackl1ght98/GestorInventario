@@ -41,7 +41,7 @@ public class MfaLoginStrategyTest
     public async Task AuthenticateAsync_LoginFallido_NoEnviaCodigoNiCachea()
     {
         var modelo = CrearModelo();
-        _authServiceMock.Setup(a => a.Login(modelo.Email, modelo))
+        _authServiceMock.Setup(a => a.Login(modelo))
             .ReturnsAsync(OperationResult<(int, string)>.Fail("Credenciales incorrectas"));
 
         var resultado = await _sut.AuthenticateAsync(modelo);
@@ -58,7 +58,7 @@ public class MfaLoginStrategyTest
     public async Task AuthenticateAsync_LoginExitoso_GeneraCodigoCacheaYEnviaEmail()
     {
         var modelo = CrearModelo();
-        _authServiceMock.Setup(a => a.Login(modelo.Email, modelo))
+        _authServiceMock.Setup(a => a.Login(modelo))
             .ReturnsAsync(OperationResult<(int, string)>.Ok((42, "test@test.com")));
 
         var resultado = await _sut.AuthenticateAsync(modelo);

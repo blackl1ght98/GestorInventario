@@ -21,7 +21,7 @@ namespace GestorInventario.Application.Services.PDFService
 
         public async Task<OperationResult<byte[]>> GenerarFacturaPagoEjecutadoAsync(string pagoId)
         {
-            var detalle = await _paymentRepository.ObtenerDetallesPagoPorIDAsync(pagoId);
+            var detalle = await _paymentRepository.ObtenerDetallesPagoAsync(pagoId);
             if (detalle == null)
                 return OperationResult<byte[]>.Fail();
             var facturaDto = FacturaMapper.ToDto(detalle);

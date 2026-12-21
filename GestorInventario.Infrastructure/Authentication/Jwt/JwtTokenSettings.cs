@@ -30,9 +30,9 @@ namespace GestorInventario.Infrastructure.Authentication.Jwt
 
             return new[]
             {
-              new Claim(ClaimTypes.Email, usuario.userEmail),
-              new Claim(ClaimTypes.Role, usuario.nombreRol),
-              new Claim(ClaimTypes.NameIdentifier, usuario.usuarioId.ToString())
+              new Claim(ClaimTypes.Email, usuario.UserEmail),
+              new Claim(ClaimTypes.Role, usuario.NombreRol),
+              new Claim(ClaimTypes.NameIdentifier, usuario.UsuarioId.ToString())
             };
         }
 

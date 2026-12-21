@@ -10,7 +10,6 @@ namespace GestorInventario.Application.DTOS.Paypal.Subcriptions
         public required string Description { get; init; }
         public required string Status { get; init; }
         public required string Usage_type { get; init; }
-        public DateTime CreateTime { get; init; }
         public required List<CatalogPlanBillingCycleDto> Billing_cycles { get; init; }
         public required CatalogPlanTaxesDto Taxes { get; init; }
         public required string CurrencyCode { get; init; }

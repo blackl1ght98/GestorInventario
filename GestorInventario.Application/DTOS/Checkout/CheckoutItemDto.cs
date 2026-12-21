@@ -1,6 +1,6 @@
 ﻿namespace GestorInventario.Application.DTOS.Checkout
 {
-    public class ItemModelDto
+    public class CheckoutItemDto
     {
         public required string Name { get; set; }
         public   string? Description { get; set; }

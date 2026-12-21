@@ -14,6 +14,6 @@ namespace GestorInventario.Application.Interfaces.Services
             PaymentCapturedDto capture, string paymentId);
 
         Task<OperationResult<string>> AddInfoTrackingOrder(int pedidoId, string tracking, string carrier);
-        Task<OperationResult<DetallePedidoDto>> GetOrderDetailsAsync(int id);
+        Task<OperationResult<PedidoDetalleDto>> ObtenerDetallesPedidoAsync(int id);
     }
 }

@@ -34,14 +34,22 @@ namespace GestorInventario.Application.Services.BarcodeService
             switch (type)
             {
                 case BarcodeType.UPC_A:
-                    var codigo = await GenerateUniqueUPCACodeAsync();
+                {
+                    var codigo = await GenerarCodigoUnicoAsync(GenerateUPCACode, "UPC-A");
                     if (!codigo.Success)
                         return OperationResult<BarcodeResultDto>.Fail(codigo.Message);
                     barcode = codigo.Data!;
                     break;
+                }
                 case BarcodeType.EAN_13:
-                    barcode = GenerateEAN13Code();
+                {
+                    // Los códigos EAN-13 también deben ser únicos en catálogo.
+                    var codigo = await GenerarCodigoUnicoAsync(GenerateEAN13Code, "EAN-13");
+                    if (!codigo.Success)
+                        return OperationResult<BarcodeResultDto>.Fail(codigo.Message);
+                    barcode = codigo.Data!;
                     break;
+                }
                 case BarcodeType.CODE_128:
                     barcode = GenerateCode128(data);
                     break;
@@ -56,7 +64,7 @@ namespace GestorInventario.Application.Services.BarcodeService
             try
             {
                 var imageBytes = await _renderer.RenderAsync(barcode, type);
-                var imagePath = await _storage.SaveAsync(imageBytes, ".png", "barcodes");
+                var imagePath = await _storage.SaveAsync(imageBytes, ".png", CarpetasContenido.Barcodes);
                 return OperationResult<BarcodeResultDto>.Ok(
                     new BarcodeResultDto { Code = barcode, ImagePath = imagePath });
             }
@@ -68,31 +76,37 @@ namespace GestorInventario.Application.Services.BarcodeService
             }
         }
 
-        private async Task<OperationResult<string>> GenerateUniqueUPCACodeAsync()
+        /// <summary>
+        /// Genera un código hasta que no exista ninguno igual en catálogo,
+        /// o falla tras el máximo de intentos.
+        /// </summary>
+        private async Task<OperationResult<string>> GenerarCodigoUnicoAsync(
+            Func<string> generador, string nombreTipo)
         {
             const int maxAttempts = 10;
-            int attempts = 0;
 
-            while (attempts < maxAttempts)
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                string code = GenerateUPCACode();
-                _logger.LogDebug("Intento {Attempt} - Código generado: {Code}", attempts + 1, code);
+                string code = generador();
+                _logger.LogDebug("Intento {Attempt} - Código {Tipo} generado: {Code}",
+                    attempt, nombreTipo, code);
 
                 // Verificar unicidad
-                var exists = await _productRepository.ObtenerCodigoUPC(code);
-                if (!exists)
+                var existe = await _productRepository.ObtenerCodigoUPC(code);
+                if (!existe)
                 {
-                    _logger.LogInformation("Código UPC-A único generado: {Code}", code);
-                    return OperationResult<string>.Ok(code);
+                    _logger.LogInformation("Código {Tipo} único generado: {Code}", nombreTipo, code);
+                    // Named argument: evita la sobrecarga Ok(string message), que dejaría Data nulo.
+                    return OperationResult<string>.Ok(data: code);
                 }
 
-                _logger.LogWarning("Código UPC-A {Code} ya existe, generando uno nuevo.", code);
-                attempts++;
+                _logger.LogWarning("Código {Tipo} {Code} ya existe, generando uno nuevo.", nombreTipo, code);
             }
 
-            _logger.LogError("No se pudo generar un código UPC-A único tras {MaxAttempts} intentos.", maxAttempts);
+            _logger.LogError("No se pudo generar un código {Tipo} único tras {MaxAttempts} intentos.",
+                nombreTipo, maxAttempts);
             return OperationResult<string>.Fail(
-                $"No se pudo generar un código UPC-A único tras {maxAttempts} intentos.");
+                $"No se pudo generar un código {nombreTipo} único tras {maxAttempts} intentos.");
         }
 
         /// <summary>

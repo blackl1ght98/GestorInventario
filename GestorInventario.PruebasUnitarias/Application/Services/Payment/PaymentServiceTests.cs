@@ -8,6 +8,7 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Services.Payment;
+using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Domain.enums.Pedido;
 using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
@@ -41,7 +42,7 @@ public class PaymentServiceTests
             _email.Object, _paypal.Object, _url.Object);
     }
 
-    private static RefundDto Refund() => new()
+    private static RefundFormDto Refund() => new()
     {
         NumeroPedido = "PED-1",
         NombreCliente = "Cliente",
@@ -77,6 +78,10 @@ public class PaymentServiceTests
             {
                 new() { Name = "Producto", Sku = "SKU-1", UnitAmount = 10m, Currency = "EUR" }
             },
+            Captures = new List<PayPalCaptureDto>
+            {
+                new() { CaptureId = "cap-1", Status = "COMPLETED", Amount = 20.70m, Currency = "EUR" }
+            },
             Refunds = new List<PayPalRefundDto>
             {
                 new()
@@ -89,7 +94,9 @@ public class PaymentServiceTests
                 }
             }
         };
+        LogRembolso? guardado = null;
         _paypal.Setup(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()))
+            .Callback<LogRembolso>(r => guardado = r)
             .ReturnsAsync(OperationResult<LogRembolso>.Ok(new LogRembolso()));
         _email.Setup(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()))
             .ReturnsAsync(OperationResult<string>.Ok("Enviado"));
@@ -99,6 +106,11 @@ public class PaymentServiceTests
         Assert.True(resultado.Success);
         _paypal.Verify(r => r.AgregarRembolsoAsync(It.IsAny<LogRembolso>()), Times.Once);
         _email.Verify(e => e.EnviarEmailSolicitudRembolso(It.IsAny<EmailReembolsoAprobadoDto>()), Times.Once);
+
+        // El importe de la solicitud no debe quedar a 0: cobrado (20.70) - ya reembolsado (10).
+        Assert.NotNull(guardado);
+        Assert.Equal(10.70m, guardado!.MontoRembolsado);
+        Assert.Equal(EstadoRembolso.EnRevision.ToString(), guardado.EstadoRembolso);
     }
 
     [Fact]

@@ -86,7 +86,7 @@ namespace GestorInventario.Controllers.RembolsoController
        
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
-        public async Task<IActionResult> RefundSale([FromBody] RefundFullDto request)
+        public async Task<IActionResult> RefundSale([FromBody] RefundTotalRequestDto request)
         {
             if (request == null || request.PedidoId <= 0)
                 return BadRequest("Datos inválidos");
@@ -97,14 +97,18 @@ namespace GestorInventario.Controllers.RembolsoController
                 if (!result.Success)
                     return BadRequest(new { success = false, errorMessage = result.Message });
 
-                var finalResult = result.Unwrap();
+                // Ok sin datos = reembolso ya completado: nada que notificar.
+                var finalResult = result.Data;
+                if (finalResult is null)
+                    return Ok(new { success = true, message = "El pedido ya estaba reembolsado." });
+
                 _background.Enqueue(async (sp, ct) =>
                 {
                     var notificar = sp.GetRequiredService<IRefundNotification>();
                     await notificar.EnviarEmailNotificacionRembolso(
                         finalResult.PedidoId,
                         finalResult.DetallesIds,
-                        finalResult.PedidoId,
+                        finalResult.AmountRefunded,
                         "Reembolso Aprobado");
                 });
                 return Ok(new { success = true });
@@ -123,7 +127,7 @@ namespace GestorInventario.Controllers.RembolsoController
         [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> RefundPartial([FromBody] RefundPartialDto request)
         {
-            if (request?.DetalleId <= 0)
+            if (request is null || request.DetalleId <= 0 || string.IsNullOrWhiteSpace(request.Currency))
             {
                 return Json(new { success = false, message = "Solicitud inválida." });
             }
@@ -176,7 +180,7 @@ namespace GestorInventario.Controllers.RembolsoController
         {
             try
             {
-                var dto = new RefundDto
+                var dto = new RefundFormDto
                 {
                     NumeroPedido = form.NumeroPedido,
                     NombreCliente = form.NombreCliente,

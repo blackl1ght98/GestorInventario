@@ -11,7 +11,7 @@ namespace GestorInventario.Application.Interfaces.Services
         Task<OperationResult<string>> ProcesarRembolso(
             PayPalOrderDetailsDto detalles,
             int usuarioActual,
-            RefundDto form,
+            RefundFormDto form,
             int pedidoId,
             string emailCliente);      
         Task<OperationResult<string>> ReintentarPago(int pedidoId);

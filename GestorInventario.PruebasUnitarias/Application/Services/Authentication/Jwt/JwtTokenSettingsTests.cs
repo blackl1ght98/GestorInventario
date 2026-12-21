@@ -23,9 +23,9 @@ public class JwtTokenSettingsTests
 
     private static TokenUserClaimsDto CrearDto() => new()
     {
-        userEmail = "user@test.com",
-        nombreRol = "Administrador",
-        usuarioId = 5
+        UserEmail = "user@test.com",
+        NombreRol = "Administrador",
+        UsuarioId = 5
     };
 
     [Fact]
@@ -47,9 +47,9 @@ public class JwtTokenSettingsTests
         var sut = CrearSut();
         var dto = new TokenUserClaimsDto
         {
-            userEmail = string.Empty,
-            nombreRol = string.Empty,
-            usuarioId = 0
+            UserEmail = string.Empty,
+            NombreRol = string.Empty,
+            UsuarioId = 0
         };
 
         var claims = sut.CrearClaims(dto);

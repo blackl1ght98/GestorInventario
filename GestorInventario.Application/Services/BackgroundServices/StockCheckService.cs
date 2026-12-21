@@ -16,6 +16,8 @@ namespace GestorInventario.Application.Services.BackgroundServices
         private readonly ILogger<StockCheckService> _logger;
         private readonly ICallMeBotService _notificationService;
 
+        /// <summary>Cantidad a partir de la cual un producto se considera con stock bajo.</summary>
+        private const int UmbralStockBajo = 10;
 
         public StockCheckService(
             IProductRepository productRepository,
@@ -52,7 +54,7 @@ namespace GestorInventario.Application.Services.BackgroundServices
 
 
                 var productos = _productRepository.ObtenerTodosLosProductos();
-                var productosBajoStock = productos.Where(p => p.Cantidad < 10).ToList();
+                var productosBajoStock = productos.Where(p => p.Cantidad < UmbralStockBajo).ToList();
 
                 if (!productosBajoStock.Any())
                 {
@@ -79,15 +81,20 @@ namespace GestorInventario.Application.Services.BackgroundServices
                     {
                         try
                         {
-                            await _emailService.SendEmailAsyncLowStock(
+                            var enviado = await _emailService.SendEmailAsyncLowStock(
                                 new EmailDto { ToEmail = email },
                                 lowStockData);
+
+                            if (!enviado.Success)
+                                _logger.LogWarning(
+                                    "No se pudo notificar stock bajo de {Producto} a {Email}: {Error}",
+                                    producto.NombreProducto, email, enviado.Message);
                         }
                         catch (Exception ex)
                         {
                             _logger.LogError(ex,
-                                "Fallo al notificar stock bajo de {Producto} a un administrador",
-                                producto.NombreProducto);
+                                "Fallo al notificar stock bajo de {Producto} a {Email}",
+                                producto.NombreProducto, email);
                         }
                     }
                 }

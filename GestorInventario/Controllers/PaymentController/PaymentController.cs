@@ -44,7 +44,15 @@ namespace GestorInventario.Controllers.PaymentController
         {
             try
             {
+                // 1/4. Validar el paymentId recibido en el token de retorno.
                 var paymentId = token ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(paymentId))
+                {
+                    _logger.LogError("Success recibido sin paymentId (token vacío).");
+                    return RedirectToAction("Error", "Home");
+                }
+
+                // 2/4. Capturar el pago en PayPal (POST v2/checkout/orders/{paymentId}/capture).
                 var finalResult = await _paypalOrderService.CapturarPagoAsync(paymentId);
                 if (!finalResult.Success)
                 {
@@ -53,20 +61,27 @@ namespace GestorInventario.Controllers.PaymentController
                     return RedirectToAction("Error", "Home");
                 }
 
+                // 3/4. Validar la captura devuelta por PayPal antes de construir el DTO.
                 var pago = finalResult.Unwrap();
-                var captureId = pago?.Captures?
-                    .FirstOrDefault()?.CaptureId;
-                var amount = pago.Captures.FirstOrDefault()?.Amount;
-                var currency = pago.Captures.FirstOrDefault()?.Currency;
+                var captura = pago.Captures?.FirstOrDefault();
+                if (captura is null || string.IsNullOrWhiteSpace(captura.CaptureId) ||
+                    string.IsNullOrWhiteSpace(captura.Currency))
+                {
+                    _logger.LogError(
+                        "PayPal no devolvió una captura válida para el pago {PaymentId}", paymentId);
+                    return RedirectToAction("Error", "Home");
+                }
                
             
                 var captured = new PaymentCapturedDto
                 {
-                    CaptureId = captureId,
-                    Total = (decimal)amount,
-                    Currency = currency,
+                    CaptureId = captura.CaptureId,
+                    Total = captura.Amount,
+                    Currency = captura.Currency,
                 };
-           
+
+                // 4/4. Registrar datos mínimos y derivar a la sincronización completa
+                //      (GET v2/checkout/orders/{paymentId} en SincronizarDetallePagoAsync).
                 var registro = await _pedidoService.RegistrarCapturaYMarcarPedidoPagadoAsync(captured, paymentId);
                 if (!registro.Success)
                 {
@@ -118,9 +133,9 @@ namespace GestorInventario.Controllers.PaymentController
         }
 
         [Authorize]
-        public async Task<IActionResult> Sincronizar(string paymentId, int pedidoId = 0)
+        public async Task<IActionResult> Sincronizar(string paymentId)
         {
-            var resultado = await EjecutarSincronizacionAsync(paymentId, pedidoId);
+            var resultado = await EjecutarSincronizacionAsync(paymentId);
             if (!resultado.Success)
                 TempData["ErrorMessage"] = resultado.Message;
 
@@ -128,9 +143,9 @@ namespace GestorInventario.Controllers.PaymentController
         }
 
         [Authorize]
-        public async Task<IActionResult> SincronizarJs(string paymentId, int pedidoId = 0)
+        public async Task<IActionResult> SincronizarJs(string paymentId)
         {
-            var result = await EjecutarSincronizacionAsync(paymentId, pedidoId);
+            var result = await EjecutarSincronizacionAsync(paymentId);
 
             if (!result.Success)
                 return BadRequest(new { success = false, message = result.Message });
@@ -139,29 +154,26 @@ namespace GestorInventario.Controllers.PaymentController
         }
 
         private async Task<OperationResult<string>> EjecutarSincronizacionAsync(
-            string paymentId, int pedidoId = 0)
+            string paymentId)
         {
             if (string.IsNullOrWhiteSpace(paymentId))
             {
-                _logger.LogWarning(
-                    "Sincronización omitida: PaymentId vacío para el pedido {PedidoId}", pedidoId);
+              
                 return OperationResult<string>.Fail("PaymentId no disponible para sincronizar");
             }
 
-            if (pedidoId <= 0)
-            {
-                var pedidoResuelto = await _pedidoRepository.ObtenerPedidoIdPorPaymentIdAsync(paymentId);
-                if (pedidoResuelto is null or <= 0)
+           
+                var pedidoId = await _pedidoRepository.ObtenerPedidoIdPorPaymentIdAsync(paymentId);
+                if (pedidoId is null or <= 0)
                 {
                     _logger.LogWarning("Sincronización omitida: no se resolvió el pedido de {PaymentId}", paymentId);
                     return OperationResult<string>.Fail("No se pudo resolver el pedido del pago");
                 }
-                pedidoId = pedidoResuelto.Value;
-            }
+             
 
             try
             {
-                var result = await _pedidoService.SincronizarDetallePagoAsync(paymentId, pedidoId);
+                var result = await _pedidoService.SincronizarDetallePagoAsync(paymentId, pedidoId.Value);
 
                 if (!result.Success )
                 {

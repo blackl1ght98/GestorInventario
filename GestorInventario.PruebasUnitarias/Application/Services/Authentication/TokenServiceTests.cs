@@ -29,9 +29,9 @@ public class TokenServiceTests
     [Fact]
     public async Task GenerarToken_UsuarioNoExiste_DevuelveFail()
     {
-        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(99)).ReturnsAsync((Usuarios)null!);
+        _userRepositoryMock.Setup(r => r.ObtenerUsuarioPorId(99)).ReturnsAsync((Usuarios?)null);
 
-        var resultado = await _sut.GenerarToken(99);
+        var resultado = await _sut.GenerarTokenAsync(99);
 
         Assert.False(resultado.Success);
         _generatorMock.Verify(g => g.GenerateAccessTokenAsync(It.IsAny<TokenUserClaimsDto>()), Times.Never);
@@ -48,19 +48,17 @@ public class TokenServiceTests
         _generatorMock.Setup(g => g.GenerateRefreshTokenAsync(It.IsAny<TokenUserClaimsDto>()))
             .ReturnsAsync("refresh-token");
 
-        var resultado = await _sut.GenerarToken(7);
+        var resultado = await _sut.GenerarTokenAsync(7);
 
         Assert.True(resultado.Success);
         var datos = resultado.Unwrap();
-        Assert.Equal(7, datos.Id);
-        Assert.Equal("Administrador", datos.Rol);
         Assert.Equal("access-token", datos.Token);
         Assert.Equal("refresh-token", datos.RefreshToken);
 
         _generatorMock.Verify(g => g.GenerateAccessTokenAsync(It.Is<TokenUserClaimsDto>(dto =>
-            dto.usuarioId == 7 && dto.userEmail == "user@test.com" &&
-            dto.nombreRol == "Administrador")), Times.Once);
+            dto.UsuarioId == 7 && dto.UserEmail == "user@test.com" &&
+            dto.NombreRol == "Administrador")), Times.Once);
         _generatorMock.Verify(g => g.GenerateRefreshTokenAsync(It.Is<TokenUserClaimsDto>(dto =>
-            dto.usuarioId == 7)), Times.Once);
+            dto.UsuarioId == 7)), Times.Once);
     }
 }

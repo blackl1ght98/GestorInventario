@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\GestorInventario\GestorInventario.csproj" />
     <ProjectReference Include="..\GestorInventario.Application\GestorInventario.Application.csproj" />
     <ProjectReference Include="..\GestorInventario.Domain\GestorInventario.Domain.csproj" />
     <ProjectReference Include="..\GestorInventario.Infrastructure\GestorInventario.Infrastructure.csproj" />
