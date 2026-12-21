@@ -1,5 +1,5 @@
 ﻿
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Mappers;
@@ -67,7 +67,7 @@ namespace GestorInventario.Application.Services.Subscription
         }
 
 
-        public async Task SaveUserSubscriptionAsync(SaveSubcriptionDto subscriptionDto)
+        public async Task SaveUserSubscriptionAsync(SaveSubscriptionDto subscriptionDto)
         {
             // Verificar si la relación ya existe
             var existingRelation =

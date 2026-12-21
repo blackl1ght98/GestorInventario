@@ -1,6 +1,6 @@
 ﻿
 
-namespace GestorInventario.Application.DTOS.Paypal.Subcriptions
+namespace GestorInventario.Application.DTOS.Paypal.Subscriptions
 {
     public record PlanPaypalDto
     {

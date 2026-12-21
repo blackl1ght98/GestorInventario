@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+﻿using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Domain.enums.Paypal;
 using GestorInventario.Shared.Utilities;
 

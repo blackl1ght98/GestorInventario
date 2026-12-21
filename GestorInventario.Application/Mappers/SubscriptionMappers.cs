@@ -3,7 +3,7 @@ using GestorInventario.Domain.Models;
 using System.Globalization;
 
 using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Domain.enums.Paypal;
 
 namespace GestorInventario.Application.Mappers
@@ -176,14 +176,14 @@ namespace GestorInventario.Application.Mappers
             return startTime.AddMonths(totalCycles);
         }
 
-        public static UserSubscription MapToEntity(SaveSubcriptionDto saveSubcriptionDto)
+        public static UserSubscription MapToEntity(SaveSubscriptionDto saveSubscriptionDto)
         {
             return new UserSubscription
             {
-                UserId = saveSubcriptionDto.UserId,
-                SubscriptionId = saveSubcriptionDto.SubscriptionId,
-                NombreSusbcriptor = saveSubcriptionDto.SubscriberName,
-                PaypalPlanId = saveSubcriptionDto.PlanId
+                UserId = saveSubscriptionDto.UserId,
+                SubscriptionId = saveSubscriptionDto.SubscriptionId,
+                NombreSusbcriptor = saveSubscriptionDto.SubscriberName,
+                PaypalPlanId = saveSubscriptionDto.PlanId
             };
         }
 

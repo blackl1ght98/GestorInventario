@@ -1,6 +1,6 @@
 ﻿
 using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;

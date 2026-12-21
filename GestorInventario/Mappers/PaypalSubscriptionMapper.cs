@@ -1,5 +1,5 @@
 ﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Domain.Models;
 using GestorInventario.ViewModels.Paypal;
 
@@ -7,11 +7,11 @@ namespace GestorInventario.Mappers;
 
 public class PaypalSubscriptionMapper
 {
-    public static SubcriptionDetailViewModel ToViewModel(SubscriptionDto details)
+    public static SubscriptionDetailViewModel ToViewModel(SubscriptionDto details)
     {
         if (details == null) return null;
         
-        return new SubcriptionDetailViewModel
+        return new SubscriptionDetailViewModel
         {
             SubscriptionId = details.SubscriptionId,
             PlanId = details.PlanId,

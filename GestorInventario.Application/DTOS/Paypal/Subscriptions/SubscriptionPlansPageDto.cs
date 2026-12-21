@@ -1,4 +1,4 @@
-﻿namespace GestorInventario.Application.DTOS.Paypal.Subcriptions;
+﻿namespace GestorInventario.Application.DTOS.Paypal.Subscriptions;
 public record SubscriptionPlansPageDto
 {
     public List<SubscriptionPlan> Plans { get; init; } = new();

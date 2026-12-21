@@ -1,6 +1,6 @@
 ﻿using System.Globalization;
 
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 
 using GestorInventario.Application.Interfaces.Payments;
 using GestorInventario.Application.Interfaces.Services;
@@ -553,7 +553,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 if (!respuesta.Success)
                     return OperationResult<string>.Fail(respuesta.Message);
 
-                var subscriptionJson = JsonConvert.DeserializeObject<SubcriptionCreateResponse>(respuesta.Unwrap());
+                var subscriptionJson = JsonConvert.DeserializeObject<SubscriptionCreateResponse>(respuesta.Unwrap());
                 if (subscriptionJson == null)
                     return OperationResult<string>.Fail("No se pudo iniciar el proceso para suscribirse");
 

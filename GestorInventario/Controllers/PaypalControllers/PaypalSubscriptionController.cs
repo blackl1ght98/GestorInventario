@@ -1,5 +1,5 @@
 ﻿
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
@@ -95,7 +95,7 @@ namespace GestorInventario.Controllers.PaypalControllers
 
                 var detallesSuscripcion =
                     await _subscriptionService.CreateSubscriptionDetailAsync(subscriptionDetails.Data, planId);
-                var dto = new SaveSubcriptionDto
+                var dto = new SaveSubscriptionDto
                 {
                     SubscriberName = detallesSuscripcion.SubscriberName,
                     SubscriptionId = subscription_id,
@@ -275,7 +275,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
-                    s => new SubcritionViewModel
+                    s => new SubscriptionViewModel
                     {
                         Status = s.Status,
                         PlanId = s.PlanId,
@@ -322,7 +322,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
-                    s => new SubcritionViewModel
+                    s => new SubscriptionViewModel
                     {
                         Status = s.Subscription.Status,
                         PlanId = s.Subscription.PlanId,

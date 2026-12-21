@@ -99,7 +99,7 @@ namespace GestorInventario.Application.Services.Refunds
 
             // 4/5. Reembolso en PayPal y confirmación en BD encadenados: si el
             // reembolso falla, BindAsync propaga el mensaje y no toca la BD.
-            return await ReembolsarEnPayPalAsync(
+            return await RembolsarEnPayPalAsync(
                     captureId: captureInfo.CaptureId,
                     paymentId: captureInfo.PaymentId,
                     montoReembolso: finalRefund.MontoReembolso,
@@ -160,7 +160,7 @@ namespace GestorInventario.Application.Services.Refunds
         /// Ejecuta el reembolso en PayPal y gestiona los falsos positivos
         /// (PayPal responde que el monto excede pero el reembolso ya existe).
         /// </summary>
-        private Task<OperationResult<(string RefundId, decimal AmountRefunded)>> ReembolsarEnPayPalAsync(
+        private Task<OperationResult<(string RefundId, decimal AmountRefunded)>> RembolsarEnPayPalAsync(
             string captureId,
             string paymentId,
             decimal montoReembolso,

@@ -1,5 +1,5 @@
 ﻿using System.Globalization;
-using GestorInventario.Application.DTOS.Paypal.Subcriptions;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Domain.Models;
 
 namespace GestorInventario.Application.Mappers

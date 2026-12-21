@@ -1,6 +1,6 @@
 ﻿namespace GestorInventario.ViewModels.Paypal
 {
-    public class SubcriptionDetailViewModel
+    public class SubscriptionDetailViewModel
     {
         // Datos básicos
         public string SubscriptionId { get; set; }

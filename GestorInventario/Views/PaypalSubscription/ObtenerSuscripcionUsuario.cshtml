@@ -1,6 +1,6 @@
 @using GestorInventario.Shared.Utilities.Pagination
 @using GestorInventario.Application.DTOS.Paypal
-@model PagedResult<GestorInventario.ViewModels.Paypal.SubcritionViewModel>
+@model PagedResult<GestorInventario.ViewModels.Paypal.SubscriptionViewModel>
 
 
 @{
@@ -34,7 +34,7 @@
         <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
             @foreach (var sus in Model.Items)
             {
-                <partial name="_SubcriptionUserPartial" model="sus"/>
+                <partial name="_SubscriptionUserPartial" model="sus"/>
             }
         </div>
     }
@@ -45,7 +45,7 @@
     })
 </div>
 
-<partial name="_ModalSubcriptionPartial"/>
+<partial name="_ModalSubscriptionPartial"/>
 
 @section Scripts {
     <script src="~/js/suscripciones-actions.js" asp-append-version="true"></script>

@@ -100,13 +100,13 @@ public class PedidoService : IPedidoService
         // Reembolsos: solo los que aún no están en BD
         if (detalles.Refunds != null && detalles.Refunds.Any())
         {
-            var reembolsosExistentes = detalleBD.PayPalPaymentRefunds
+            var rembolsosExistentes = detalleBD.PayPalPaymentRefunds
                 .Select(r => r.RefundId)
                 .ToHashSet();
 
             foreach (var refund in detalles.Refunds)
             {
-                if (reembolsosExistentes.Contains(refund.RefundId))
+                if (rembolsosExistentes.Contains(refund.RefundId))
                     continue;
 
                 var paypalRefund = PayPalPaymentMapper.ToRefund(refund, detalleBD.Id, pedidoId);

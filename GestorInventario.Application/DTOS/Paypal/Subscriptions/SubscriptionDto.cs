@@ -1,6 +1,6 @@
 ﻿using GestorInventario.Domain.enums.Paypal;
 
-namespace GestorInventario.Application.DTOS.Paypal.Subcriptions;
+namespace GestorInventario.Application.DTOS.Paypal.Subscriptions;
 
 public record SubscriptionDto
 {

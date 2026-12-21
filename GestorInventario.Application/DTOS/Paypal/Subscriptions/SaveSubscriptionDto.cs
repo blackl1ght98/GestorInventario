@@ -1,6 +1,6 @@
-﻿namespace GestorInventario.Application.DTOS.Paypal.Subcriptions;
+﻿namespace GestorInventario.Application.DTOS.Paypal.Subscriptions;
 
-public record SaveSubcriptionDto
+public record SaveSubscriptionDto
 {
     public int UserId { get; init; }
     public string SubscriptionId { get; init; } = string.Empty;

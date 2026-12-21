@@ -178,12 +178,12 @@ namespace GestorInventario.Infrastructure.Repositories.PedidoRepository
                 .Select(g => new { PedidoId = g.Key, Monto = g.Sum(r => r.MontoRembolsado) })
                 .ToListAsync();
 
-            var reembolsadoPorPedido = reembolsos.ToDictionary(r => r.PedidoId, r => r.Monto);
+            var rembolsadoPorPedido = reembolsos.ToDictionary(r => r.PedidoId, r => r.Monto);
             var importes = pedidosConIngreso
                 .Select(p => new
                 {
                     p.FechaPedido,
-                    Importe = p.Total - (reembolsadoPorPedido.TryGetValue(p.Id, out var devuelto) ? devuelto : 0m)
+                    Importe = p.Total - (rembolsadoPorPedido.TryGetValue(p.Id, out var devuelto) ? devuelto : 0m)
                 })
                 .ToList();
 
