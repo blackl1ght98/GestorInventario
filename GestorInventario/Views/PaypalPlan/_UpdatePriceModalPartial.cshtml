@@ -12,7 +12,7 @@
                         <label class="form-label">ID del Plan</label>
                         <p id="updatePlanPricePlanId" class="form-control-plaintext"></p>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3" id="trialPriceContainer">
                         <label for="newTrialPrice" class="form-label">Precio de Prueba (opcional)</label>
                         <input type="number" step="0.01" min="0" class="form-control" id="newTrialPrice" placeholder="Ej. 0.00">
                         <div class="invalid-feedback">El precio de prueba debe ser 0 o mayor.</div>
@@ -30,6 +30,7 @@
                         <small class="form-text text-muted">La moneda del plan no puede cambiarse. Para usar una moneda diferente, crea un nuevo plan.</small>
                     </div>
                 </form>
+                <div id="updatePriceFeedback" class="alert d-none mt-3 mb-0"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

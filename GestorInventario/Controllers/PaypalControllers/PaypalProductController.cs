@@ -47,11 +47,13 @@ namespace GestorInventario.Controllers.PaypalControllers
                 
                 var page = result.Unwrap();
 
-                // Usar el nuevo sobrecarga: recibe la lista ya en memoria y mapea directamente
+                // La lista ya viene paginada de PayPal: se pasa su HasNextPage real
+                // para que la UI no muestre "Siguiente" en la última página.
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     page.Products,
                     paginacion,
-                    p => p.ToProjection());
+                    p => p.ToProjection(),
+                    page.HasNextPage);
 
                 return View(viewModel);
             }

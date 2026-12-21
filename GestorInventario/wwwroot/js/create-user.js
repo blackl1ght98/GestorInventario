@@ -38,8 +38,9 @@ document.addEventListener('DOMContentLoaded', function () {
         telefonoInput.addEventListener('input', function () {
             const feedback = this.nextElementSibling;
             const telefono = this.value;
-            if (telefono && !/^\d{3}-\d{3}-\d{4}$/.test(telefono)) {
-                feedback.textContent = 'Usa el formato 123-456-7890';
+            // Formato internacional permisivo: dígitos con +, espacios, guiones o paréntesis.
+            if (telefono && !/^\+?[\d\s\-()]{7,20}$/.test(telefono)) {
+                feedback.textContent = 'Introduce un teléfono válido (dígitos, espacios, guiones o +)';
             } else {
                 feedback.textContent = '';
             }

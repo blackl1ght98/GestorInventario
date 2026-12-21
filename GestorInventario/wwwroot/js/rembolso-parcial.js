@@ -1,65 +1,83 @@
 ﻿document.addEventListener('DOMContentLoaded', function () {
-    const modal = new bootstrap.Modal(document.getElementById('confirmRefundModal'));
+    const modalEl = document.getElementById('confirmRefundModal');
+    const confirmBtn = document.getElementById('confirmRefundBtn');
     const refundReasonSelect = document.getElementById('refundReason');
     const otherReasonContainer = document.getElementById('otherReasonContainer');
     const otherReasonInput = document.getElementById('otherReason');
-    let currentPedidoId, currentCurrency, currentButton, pedidoId,paymentId;
+    const errorBox = document.getElementById('refundError');
+
+    if (!modalEl || !confirmBtn || !refundReasonSelect || !otherReasonContainer || !otherReasonInput) return;
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    let currentDetalleId, currentCurrency, currentButton, currentPedidoId, currentPaymentId;
+
+    function mostrarError(mensaje) {
+        if (!errorBox) return;
+        errorBox.textContent = mensaje;
+        errorBox.classList.remove('d-none');
+    }
+
+    function limpiarFormulario() {
+        refundReasonSelect.value = '';
+        otherReasonContainer.style.display = 'none';
+        otherReasonInput.value = '';
+        otherReasonInput.removeAttribute('required');
+        if (errorBox) errorBox.classList.add('d-none');
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-2"></i>Confirmar Reembolso';
+    }
 
     // Mostrar/ocultar campo "Otro" según selección
     refundReasonSelect.addEventListener('change', function () {
-        if (this.value === 'Otro') {
-            otherReasonContainer.style.display = 'block';
+        const esOtro = this.value === 'Otro';
+        otherReasonContainer.style.display = esOtro ? 'block' : 'none';
+
+        if (esOtro) {
             otherReasonInput.setAttribute('required', 'required');
         } else {
-            otherReasonContainer.style.display = 'none';
             otherReasonInput.removeAttribute('required');
             otherReasonInput.value = '';
         }
     });
 
     // Evento para todos los botones de reembolso
-    document.querySelectorAll('.refund-btn').forEach(btn => {
+    document.querySelectorAll('.refund-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            currentPedidoId = this.dataset.detalleId;
+            currentDetalleId = this.dataset.detalleId;
             currentCurrency = this.dataset.currency;
-            pedidoId = this.dataset.pedidoId;
-            paymentId = this.dataset.paymentId;
+            currentPedidoId = this.dataset.pedidoId;
+            currentPaymentId = this.dataset.paymentId;
             currentButton = this;
-            // Reiniciar el formulario al abrir el modal
-            refundReasonSelect.value = '';
-            otherReasonContainer.style.display = 'none';
-            otherReasonInput.value = '';
-            otherReasonInput.removeAttribute('required');
+            limpiarFormulario();
         });
     });
 
-    // Confirmación del modal
-    document.getElementById('confirmRefundBtn').addEventListener('click', async function () {
-        const confirmBtn = this; // guardamos referencia al botón de confirmar
+    // Al cerrar el modal (por cualquier vía) se deja el formulario limpio.
+    modalEl.addEventListener('hidden.bs.modal', limpiarFormulario);
 
+    // Confirmación del modal
+    confirmBtn.addEventListener('click', async function () {
         const refundReason = refundReasonSelect.value;
         const otherReason = otherReasonInput.value.trim();
 
         if (!refundReason) {
-            alert('Por favor, selecciona un motivo para el reembolso.');
+            mostrarError('Por favor, selecciona un motivo para el reembolso.');
             return;
         }
         if (refundReason === 'Otro' && !otherReason) {
-            alert('Por favor, especifica el motivo en el campo de texto.');
+            mostrarError('Por favor, especifica el motivo en el campo de texto.');
             otherReasonInput.focus();
             return;
         }
 
-        const finalReason = refundReason === 'Otro' ? otherReason : refundReason;
         const tokenElement = document.querySelector('meta[name="csrf-token"]');
         if (!tokenElement) {
-            console.error("Error: No se encontró el token CSRF");
-            alert("Error: No se pudo encontrar el token de seguridad.");
+            mostrarError('No se encontró el token de seguridad.');
             return;
         }
-        const token = tokenElement.getAttribute("content");
 
-        // Deshabilitar botón mientras procesa
+        const finalReason = refundReason === 'Otro' ? otherReason : refundReason;
+
         confirmBtn.disabled = true;
         confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Procesando...';
 
@@ -68,40 +86,38 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'RequestVerificationToken': token
+                    'RequestVerificationToken': tokenElement.getAttribute('content')
                 },
                 body: JSON.stringify({
-                    DetalleId: currentPedidoId,
+                    DetalleId: currentDetalleId,
                     currency: currentCurrency,
                     motivo: finalReason
                 })
             });
-            const result = await response.json();
-            if (result.success) {
 
-                modal.hide();
-                currentButton.disabled = true;
-                console.log("el payment id es :" + paymentId)
-                console.log("el pedido id es :" + pedidoId)
-                const syncResponse = await fetch(`/Payment/SincronizarJs?paymentId=${paymentId}&pedidoId=${pedidoId}`, {
-                    method: 'GET'
-                });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Error al procesar el reembolso');
+            }
+
+            modal.hide();
+            currentButton.disabled = true;
+            currentButton.classList.replace('btn-outline-warning', 'btn-outline-secondary');
+            currentButton.textContent = 'Reembolsado';
+
+            // Sincronizar solo si la vista expone el paymentId.
+            if (currentPaymentId) {
+                const syncResponse = await fetch(
+                    `/Payment/SincronizarJs?paymentId=${encodeURIComponent(currentPaymentId)}&pedidoId=${encodeURIComponent(currentPedidoId)}`,
+                    { method: 'GET' });
 
                 if (!syncResponse.ok) {
                     console.warn('El reembolso se realizó, pero la sincronización falló.');
                 }
-
-                currentButton.classList.replace('btn-outline-warning', 'btn-outline-secondary');
-                currentButton.textContent = 'Reembolsado';
-                alert('Reembolso procesado con éxito.');
-            } else {
-                throw new Error(result.message);
             }
         } catch (error) {
-            modal.hide();
-            alert(`Error al procesar el reembolso: ${error.message}`);
-        } finally {
-            // Rehabilitar el botón si algo falla
+            // No se oculta el modal: el usuario conserva el contexto para reintentar.
+            mostrarError(error.message);
             confirmBtn.disabled = false;
             confirmBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-2"></i>Confirmar Reembolso';
         }

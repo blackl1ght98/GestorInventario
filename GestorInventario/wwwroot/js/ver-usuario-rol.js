@@ -1,83 +1,74 @@
 ﻿document.addEventListener("DOMContentLoaded", function () {
-    var userId;
+    const modalEl = document.getElementById("changeRoleModal");
+    const confirmBtn = document.getElementById("confirmChangeRoleBtn");
+    const roleSelect = document.getElementById("roleSelect");
+    const loadingMessage = document.getElementById("loadingMessage");
+    const errorMessage = document.getElementById("changeRoleError");
+
+    // Si la página no incluye el modal, no hay nada que enganchar.
+    if (!modalEl || !confirmBtn || !roleSelect || !loadingMessage) return;
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    let userId;
+
+    function mostrarError(mensaje) {
+        if (!errorMessage) return;
+        errorMessage.textContent = mensaje;
+        errorMessage.classList.remove("d-none");
+    }
+
+    function limpiarEstado() {
+        if (errorMessage) errorMessage.classList.add("d-none");
+        loadingMessage.classList.add("d-none");
+        confirmBtn.disabled = false;
+    }
 
     // Abrir el modal al hacer clic en "Cambiar Rol"
-    var changeRoleButtons = document.querySelectorAll(".change-role-button");
-    changeRoleButtons.forEach(function (button) {
+    document.querySelectorAll(".change-role-button").forEach(function (button) {
         button.addEventListener("click", function (event) {
             event.preventDefault();
             userId = button.dataset.userId;
-
-            var changeRoleModal = document.getElementById("changeRoleModal");
-            changeRoleModal.classList.add("show");
-            changeRoleModal.style.display = "block";
+            limpiarEstado();
+            modal.show();
         });
     });
 
     // Confirmar el cambio de rol
-    var confirmChangeRoleBtn = document.getElementById("confirmChangeRoleBtn");
-    confirmChangeRoleBtn.addEventListener("click", function () {
-        confirmChangeRoleBtn.disabled = true;
-        var loadingMessage = document.getElementById("loadingMessage");
+    confirmBtn.addEventListener("click", async function () {
+        confirmBtn.disabled = true;
         loadingMessage.classList.remove("d-none");
-        loadingMessage.textContent = "Procesando...";
+        if (errorMessage) errorMessage.classList.add("d-none");
 
-        var roleId = document.getElementById("roleSelect").value;
         const tokenElement = document.querySelector('meta[name="csrf-token"]');
         if (!tokenElement) {
-            console.error("Error: No se encontró el token CSRF");
-            alert("Error: No se pudo encontrar el token de seguridad.");
-            return Promise.reject(new Error("Token CSRF no encontrado"));
+            mostrarError("No se encontró el token de seguridad.");
+            loadingMessage.classList.add("d-none");
+            confirmBtn.disabled = false;
+            return;
         }
-        const token = tokenElement.getAttribute("content");
-        fetch(`/Role/CambiarRol`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                'RequestVerificationToken': token
-            },
-            body: JSON.stringify({ id: parseInt(userId), rolId: parseInt(roleId) })
-        })
-            .then(response => response.json())
-            .then(data => {
-                loadingMessage.classList.add("d-none");
-                if (data.success) {
-                    //alert(data.message); // Mostrar mensaje de éxito
-                    location.reload(); // Recargar la página para reflejar los cambios
-                } else {
-                    alert(data.errorMessage || "El servidor ha tardado en responder, por favor intenta de nuevo");
-                    confirmChangeRoleBtn.disabled = false;
-                }
-            })
-            .catch(error => {
-                console.error('Error al procesar la solicitud:', error);
-                loadingMessage.classList.add("d-none");
-                loadingMessage.textContent = "Error al procesar la solicitud";
-                confirmChangeRoleBtn.disabled = false;
+
+        try {
+            const response = await fetch("/Role/CambiarRol", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "RequestVerificationToken": tokenElement.getAttribute("content")
+                },
+                body: JSON.stringify({ id: parseInt(userId), rolId: parseInt(roleSelect.value) })
             });
-    });
 
-    // Cerrar el modal
-    var modalClose = document.querySelector('.modal');
-    modalClose.addEventListener('click', function (event) {
-        if (event.target === modalClose) {
-            var changeRoleModal = document.getElementById("changeRoleModal");
-            changeRoleModal.classList.remove("show");
-            changeRoleModal.style.display = "none";
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.errorMessage || "El servidor ha tardado en responder, por favor intenta de nuevo");
+            }
+
+            modal.hide();
+            location.reload();
+        } catch (error) {
+            console.error("Error al procesar la solicitud:", error);
+            mostrarError(error.message || "Error al procesar la solicitud");
+            loadingMessage.classList.add("d-none");
+            confirmBtn.disabled = false;
         }
-    });
-
-    var closeButton = document.querySelector('.btn-close');
-    closeButton.addEventListener('click', function () {
-        var changeRoleModal = document.getElementById("changeRoleModal");
-        changeRoleModal.classList.remove("show");
-        changeRoleModal.style.display = "none";
-    });
-
-    var cancelButton = document.querySelector('.btn-secondary');
-    cancelButton.addEventListener('click', function () {
-        var changeRoleModal = document.getElementById("changeRoleModal");
-        changeRoleModal.classList.remove("show");
-        changeRoleModal.style.display = "none";
     });
 });

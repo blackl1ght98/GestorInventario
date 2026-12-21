@@ -1,126 +1,131 @@
 ﻿/**
- * Script para cambiar el precio de un plan de paypal
+ * Script para cambiar el precio de un plan de PayPal.
  */
-document.querySelectorAll(".update-plan-price-button").forEach(function (button) {
-    button.addEventListener("click", function (event) {
-        event.preventDefault();
-        const planId = button.getAttribute("data-plan-id");
-        const currency = button.getAttribute("data-currency"); 
-        if (!planId) {
-            console.error("Error: No se encontró el ID del plan");
-            alert("Error: No se pudo obtener el ID del plan.");
-            return;
-        }
-        if (!currency) {
-            console.error("Error: No se encontró la moneda del plan");
-            alert("Error: No se pudo determinar la moneda del plan. Contacta al administrador.");
-            return;
-        }
-        console.log("Plan ID:", planId, "Currency:", currency);
-        document.getElementById("updatePlanPriceModal").setAttribute("data-plan-id", planId);
-        document.getElementById("updatePlanPriceModal").setAttribute("data-currency", currency);
-        document.getElementById("updatePlanPricePlanId").textContent = planId;
-        document.getElementById("newTrialPrice").value = "";
-        document.getElementById("newRegularPrice").value = "";
-        document.getElementById("currencyDisplay").value = currency;
-        document.getElementById("currencySelect").value = currency;
+document.addEventListener("DOMContentLoaded", function () {
+    const modalEl = document.getElementById("updatePlanPriceModal");
+    const confirmBtn = document.getElementById("confirmUpdatePlanPriceBtn");
+    const feedback = document.getElementById("updatePriceFeedback");
 
-        const updatePlanPriceModal = new bootstrap.Modal(document.getElementById("updatePlanPriceModal"));
-        updatePlanPriceModal.show();
+    function mostrarFeedback(mensaje, tipo) {
+        if (!feedback) return;
+        feedback.className = `alert alert-${tipo} mt-3 mb-0`;
+        feedback.textContent = mensaje;
+    }
+
+    function limpiarFeedback() {
+        if (!feedback) return;
+        feedback.className = "alert d-none mt-3";
+        feedback.textContent = "";
+    }
+
+    // Abrir el modal con los datos del plan seleccionado.
+    document.querySelectorAll(".update-plan-price-button").forEach(function (button) {
+        button.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            const planId = button.getAttribute("data-plan-id");
+            const currency = button.getAttribute("data-currency");
+            if (!modalEl || !planId || !currency) {
+                console.error("Faltan datos del plan para actualizar el precio");
+                return;
+            }
+
+            // El precio de prueba solo aplica a planes con ciclo TRIAL.
+            const hasTrial = button.getAttribute("data-has-trial") === "true";
+            const trialContainer = document.getElementById("trialPriceContainer");
+            if (trialContainer) {
+                trialContainer.style.display = hasTrial ? "" : "none";
+            }
+
+            modalEl.setAttribute("data-plan-id", planId);
+            modalEl.setAttribute("data-currency", currency);
+            modalEl.setAttribute("data-has-trial", hasTrial ? "true" : "false");
+            document.getElementById("updatePlanPricePlanId").textContent = planId;
+            document.getElementById("newTrialPrice").value = "";
+            document.getElementById("newRegularPrice").value = "";
+            document.getElementById("currencyDisplay").value = currency;
+            document.getElementById("currencySelect").value = currency;
+            limpiarFeedback();
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
     });
-});
 
-// Confirmar la actualización de precio del plan
-document.getElementById("confirmUpdatePlanPriceBtn").addEventListener("click", function () {
-    const confirmButton = document.getElementById("confirmUpdatePlanPriceBtn");
-    const trialPriceInput = document.getElementById("newTrialPrice");
-    const regularPriceInput = document.getElementById("newRegularPrice");
-    const currencySelect = document.getElementById("currencySelect");
-    const planId = document.getElementById("updatePlanPriceModal").getAttribute("data-plan-id");
-    const trialPrice = trialPriceInput.value ? parseFloat(trialPriceInput.value) : null;
-    const regularPrice = parseFloat(regularPriceInput.value);
-    const currency = currencySelect.value;
+    if (!confirmBtn) return;
 
-    // Validar precios
-    if (isNaN(regularPrice) || regularPrice <= 0) {
-        regularPriceInput.classList.add("is-invalid");
-        return;
-    }
-    regularPriceInput.classList.remove("is-invalid");
+    // Confirmar la actualización de precio del plan.
+    confirmBtn.addEventListener("click", async function () {
+        const trialPriceInput = document.getElementById("newTrialPrice");
+        const regularPriceInput = document.getElementById("newRegularPrice");
+        const currencySelect = document.getElementById("currencySelect");
+        const planId = modalEl.getAttribute("data-plan-id");
 
-    if (trialPrice !== null && (isNaN(trialPrice) || trialPrice < 0)) {
-        trialPriceInput.classList.add("is-invalid");
-        return;
-    }
-    trialPriceInput.classList.remove("is-invalid");
+        const hasTrial = modalEl.getAttribute("data-has-trial") === "true";
+        // Si el plan no tiene prueba, no se envía importe trial aunque quede texto.
+        const trialPrice = hasTrial && trialPriceInput.value ? parseFloat(trialPriceInput.value) : null;
+        const regularPrice = parseFloat(regularPriceInput.value);
+        const currency = currencySelect.value;
 
-    if (!currency) {
-        document.getElementById("currencyDisplay").classList.add("is-invalid");
-        alert("Error: La moneda del plan no está definida.");
-        return;
-    }
-    document.getElementById("currencyDisplay").classList.remove("is-invalid");
+        // Validar precios
+        if (isNaN(regularPrice) || regularPrice <= 0) {
+            regularPriceInput.classList.add("is-invalid");
+            return;
+        }
+        regularPriceInput.classList.remove("is-invalid");
 
-    console.log("Enviando solicitud de actualización de precio para Plan ID:", planId, "Trial Price:", trialPrice, "Regular Price:", regularPrice, "Currency:", currency);
+        if (trialPrice !== null && (isNaN(trialPrice) || trialPrice < 0)) {
+            trialPriceInput.classList.add("is-invalid");
+            return;
+        }
+        trialPriceInput.classList.remove("is-invalid");
 
-    confirmButton.disabled = true;
-    confirmButton.textContent = "Procesando...";
-    const updatePlanPriceModal = bootstrap.Modal.getInstance(document.getElementById("updatePlanPriceModal"));
-    updatePlanPriceModal.hide();
+        if (!currency) {
+            document.getElementById("currencyDisplay").classList.add("is-invalid");
+            return;
+        }
+        document.getElementById("currencyDisplay").classList.remove("is-invalid");
 
-    actualizarPrecioPlan(planId, trialPrice, regularPrice, currency)
-        .finally(() => {
-            confirmButton.disabled = false;
-            confirmButton.textContent = "Actualizar";
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Procesando...";
+        limpiarFeedback();
+
+        try {
+            await actualizarPrecioPlan(planId, trialPrice, regularPrice, currency);
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            window.location.reload();
+        } catch (error) {
+            // El modal se queda abierto mostrando el error para poder reintentar.
+            mostrarFeedback(error.message || "Error al procesar la solicitud", "danger");
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Actualizar";
+        }
+    });
+
+    // Función para actualizar el precio del plan
+    async function actualizarPrecioPlan(planId, trialPrice, regularPrice, currency) {
+        const tokenElement = document.querySelector('meta[name="csrf-token"]');
+        if (!tokenElement) {
+            throw new Error("No se encontró el token de seguridad.");
+        }
+
+        const response = await fetch('/PaypalPlan/ActualizarPrecioPlan', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'RequestVerificationToken': tokenElement.getAttribute("content")
+            },
+            body: JSON.stringify({
+                planId: planId,
+                trialAmount: trialPrice,
+                regularAmount: regularPrice,
+                currency: currency
+            })
         });
-});
 
-// Función para actualizar el precio del plan
-function actualizarPrecioPlan(planId, trialPrice, regularPrice, currency) {
-    const tokenElement = document.querySelector('meta[name="csrf-token"]');
-    if (!tokenElement) {
-        console.error("Error: No se encontró el token CSRF");
-        alert("Error: No se pudo encontrar el token de seguridad.");
-        return Promise.reject(new Error("Token CSRF no encontrado"));
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+            throw new Error(data.errorMessage || data.message ||
+                `Error al procesar la solicitud (HTTP ${response.status})`);
+        }
     }
-    const token = tokenElement.getAttribute("content");
-
-    const requestBody = {
-        planId: planId,
-        trialAmount: trialPrice,
-        regularAmount: regularPrice,
-        currency: currency
-    };
-
-    console.log("Cuerpo de la solicitud:", JSON.stringify(requestBody));
-
-    return fetch('/PaypalPlan/ActualizarPrecioPlan', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'RequestVerificationToken': token
-        },
-        body: JSON.stringify(requestBody)
-    })
-        .then(response => {
-            if (response.ok) {
-                return response.json();
-            }
-            return response.json().then(data => {
-                throw new Error(data.errorMessage || `Error al procesar la solicitud: ${response.statusText}`);
-            });
-        })
-        .then(data => {
-            if (data.success) {
-                alert(data.message || "Precio del plan actualizado con éxito.");
-                window.location.reload();
-            } else {
-                console.error('Error:', data.errorMessage);
-                alert(`Error al actualizar el precio del plan: ${data.errorMessage}`);
-            }
-        })
-        .catch(error => {
-            console.error('Error al procesar la solicitud:', error);
-            alert(`Error al procesar la solicitud: ${error.message}`);
-        });
-}
+});

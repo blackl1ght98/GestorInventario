@@ -1,28 +1,23 @@
-﻿document.addEventListener('DOMContentLoaded', () => {
+﻿document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('confirmModal');
+    const confirmBtn = document.getElementById('confirmActionBtn');
+    const message = document.getElementById('confirmMessage');
+    const loading = document.getElementById('loadingMessage');
 
-    const openConfirmModal = (rembolsoId, actionType) => {
-        const actionText = actionType.toLowerCase();
-        document.getElementById('confirmMessage').textContent =
-            `¿Estás seguro de que deseas ${actionText} el reembolso con ID ${rembolsoId}?`;
+    if (!modalEl || !confirmBtn || !message || !loading) return;
 
-        const modal = document.getElementById('confirmModal');
-        modal.classList.add('show');
-        modal.style.display = 'block';
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
-        // Resetear loading
-        const loading = document.getElementById('loadingMessage');
+    function resetModal() {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = 'Confirmar';
         loading.classList.add('d-none');
         loading.textContent = '';
-
-        // Guardar datos en el botón Confirmar
-        const confirmBtn = document.getElementById('confirmActionBtn');
-        confirmBtn.dataset.rembolsoId = rembolsoId;
-        confirmBtn.dataset.userAction = actionType;
-    };
+    }
 
     // Abrir modal al hacer clic en el botón Eliminar
-    document.querySelectorAll('.user-action-button').forEach(button => {
-        button.addEventListener('click', e => {
+    document.querySelectorAll('.user-action-button').forEach(function (button) {
+        button.addEventListener('click', function (e) {
             e.preventDefault();
             const rembolsoId = button.dataset.rembolsoId;
             const actionType = button.dataset.userAction;
@@ -32,78 +27,54 @@
                 return;
             }
 
-            openConfirmModal(rembolsoId, actionType);
+            message.textContent =
+                `¿Estás seguro de que deseas ${actionType.toLowerCase()} el reembolso con ID ${rembolsoId}?`;
+            confirmBtn.dataset.rembolsoId = rembolsoId;
+            confirmBtn.dataset.userAction = actionType;
+            resetModal();
+            modal.show();
         });
     });
 
+    modalEl.addEventListener('hidden.bs.modal', resetModal);
+
     // Confirmar acción (Eliminar)
-    document.getElementById('confirmActionBtn').addEventListener('click', async () => {
-        const btn = document.getElementById('confirmActionBtn');
-        const loading = document.getElementById('loadingMessage');
-
-        btn.disabled = true;
-        loading.classList.remove('d-none');
-        loading.textContent = 'Procesando...';
-
-        const rembolsoId = btn.dataset.rembolsoId;
+    confirmBtn.addEventListener('click', async function () {
+        const rembolsoId = confirmBtn.dataset.rembolsoId;
 
         if (!rembolsoId) {
             loading.textContent = 'Error: ID no disponible';
-            btn.disabled = false;
             return;
         }
 
         const tokenElement = document.querySelector('meta[name="csrf-token"]');
-        const token = tokenElement ? tokenElement.getAttribute("content") : null;
+        if (!tokenElement) {
+            loading.textContent = 'Error: token de seguridad no encontrado';
+            return;
+        }
+
+        confirmBtn.disabled = true;
+        loading.classList.remove('d-none');
+        loading.textContent = 'Procesando...';
 
         try {
-            const response = await fetch(`/Rembolso/${rembolsoId}`, {
+            const response = await fetch(`/Rembolso/${encodeURIComponent(rembolsoId)}`, {
                 method: 'DELETE',
                 headers: {
-                    'RequestVerificationToken': token
+                    'RequestVerificationToken': tokenElement.getAttribute('content')
                 }
             });
 
             const data = await response.json();
-
-            if (data.success) {
-                location.reload();
-            } else {
-                loading.textContent = data.errorMessage || 'Error al procesar la solicitud';
-                btn.disabled = false;
+            if (!response.ok || !data.success) {
+                throw new Error(data.errorMessage || 'Error al procesar la solicitud');
             }
+
+            modal.hide();
+            location.reload();
         } catch (error) {
-            console.error('Error:', error);
-            loading.textContent = 'Error al procesar la solicitud';
-            btn.disabled = false;
+            loading.textContent = error.message;
+            confirmBtn.disabled = false;
         }
     });
-
-    // Cerrar modal al hacer clic fuera
-    document.querySelector('.modal').addEventListener('click', e => {
-        const modal = document.getElementById('confirmModal');
-        if (e.target === modal) {
-            modal.classList.remove('show');
-            modal.style.display = 'none';
-            resetModal();
-        }
-    });
-
-    // Botón Cancelar del modal
-    document.querySelector('#confirmModal .btn-outline-secondary').addEventListener('click', () => {
-        const modal = document.getElementById('confirmModal');
-        modal.classList.remove('show');
-        modal.style.display = 'none';
-        resetModal();
-    });
-
-    // Función para resetear el modal
-    function resetModal() {
-        const btn = document.getElementById('confirmActionBtn');
-        btn.disabled = false;
-        btn.innerHTML = 'Confirmar';
-        const loading = document.getElementById('loadingMessage');
-        loading.classList.add('d-none');
-        loading.textContent = '';
-    }
 });

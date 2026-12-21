@@ -3,7 +3,7 @@
     
     public class PaginasModel
     {
-        public string Texto { get; set; }
+        public string Texto { get; set; } = string.Empty;
         public int Pagina { get; set; }
         public bool Habilitada { get; set; } = true;
         public bool Activa { get; set; } = false;

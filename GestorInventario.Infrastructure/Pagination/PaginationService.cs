@@ -1,9 +1,6 @@
-﻿using System.Linq;
-using System.Linq.Expressions;
-using GestorInventario.Application.DTOS;
+﻿using System.Linq.Expressions;
 using GestorInventario.Application.Interfaces.MetodosPaginacion;
 using GestorInventario.Application.Interfaces.Services;
-using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +15,8 @@ namespace GestorInventario.Infrastructure.Pagination
             _pageLinkGenerator = generarPaginas;
         }
 
-        public async Task<PaginationResult<T>> PaginarAsync<T>(IQueryable<T> query, Paginacion paginacion)
+        // Interno: solo lo usa el override de mapeo. Para el resto, PaginarYMapearAsync.
+        private async Task<PaginationResult<T>> PaginarAsync<T>(IQueryable<T> query, Paginacion paginacion)
         {
             var totalItems = await query.CountAsync();
 
@@ -41,8 +39,12 @@ namespace GestorInventario.Infrastructure.Pagination
             return new PaginationResult<T>(items, totalItems, totalPaginas, pagina, paginas);
         }
 
-        private PaginationResult<T> PaginarSinTotal<T>(List<T> items, int paginaActual, bool hasNextPage,
-            int cantidadAMostrar, int radio = 3)
+        /// <summary>
+        /// Construye el resultado para una página que ya viene paginada de la fuente
+        /// externa (p. ej. la API de PayPal): aquí no se vuelve a cortar la lista.
+        /// </summary>
+        private PaginationResult<T> ConstruirResultadoPaginaExterna<T>(List<T> items, int paginaActual,
+            bool hasNextPage, int cantidadAMostrar, int radio = 3)
         {
             // Estimamos el total de páginas
             // Si hay página siguiente → asumimos al menos una más
@@ -73,10 +75,11 @@ namespace GestorInventario.Infrastructure.Pagination
         /// Pagina y mapea una colección ya en memoria (por ejemplo, resultado de una API externa).
         /// No requiere IQueryable; acepta cualquier colección enumerable.
         /// </summary>
-        public async Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(
+        public Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(
             IEnumerable<TOrigen> items,
             Paginacion paginacion,
-            Expression<Func<TOrigen, TDestino>> mapper)
+            Expression<Func<TOrigen, TDestino>> mapper,
+            bool hasNextPage = true)
         {
             if (items == null) throw new ArgumentNullException(nameof(items));
             if (paginacion == null) throw new ArgumentNullException(nameof(paginacion));
@@ -84,22 +87,24 @@ namespace GestorInventario.Infrastructure.Pagination
 
             var itemsList = items.ToList();
 
-            var paginado = PaginarSinTotal(
+            var paginado = ConstruirResultadoPaginaExterna(
                 itemsList,
                 paginacion.Pagina,
-                true,
+                hasNextPage,
                 paginacion.CantidadAMostrar,
                 paginacion.Radio);
 
+            // Compilar una sola vez, no por elemento.
+            var mapperCompilado = mapper.Compile();
             var resultadoIntermedio = new PaginationResult<TDestino>
             {
-                Items = paginado.Items.Select(mapper.Compile()).ToList(),
+                Items = paginado.Items.Select(mapperCompilado).ToList(),
                 Paginas = paginado.Paginas,
                 TotalPaginas = paginado.TotalPaginas,
                 PaginaActual = paginado.PaginaActual
             };
 
-            return new PagedResult<TDestino>(resultadoIntermedio, paginacion.Buscar);
+            return Task.FromResult(new PagedResult<TDestino>(resultadoIntermedio, paginacion.Buscar));
         }
 
         /// <summary>Pagina y mapea en la propia consulta SQL.</summary>

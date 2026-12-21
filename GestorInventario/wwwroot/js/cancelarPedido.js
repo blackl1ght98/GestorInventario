@@ -4,7 +4,8 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     const modalEl = document.getElementById('confirmCancelarModal');
-    const modal = new bootstrap.Modal(modalEl);
+    if (!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
     const resultBox = document.getElementById('cancelResult');
     const confirmBtn = document.getElementById('confirmCancelBtn');

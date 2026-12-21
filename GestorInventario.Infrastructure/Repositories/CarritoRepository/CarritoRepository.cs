@@ -35,8 +35,8 @@ namespace GestorInventario.Infrastructure.Repositories.CarritoRepository
 
 
         // Obtener ítems con datos relacionados (product y proveedor)
-        public IQueryable<DetallePedido> ObtenerItemsConProductoYProveedor(int pedidoId) =>
-            _context.DetallePedido.DelPedido(pedidoId).ConProducto(conProveedor: true);
+        public async Task<List<DetallePedido>> ObtenerItemsConProductoYProveedorAsync(int pedidoId) =>
+            await _context.DetallePedido.DelPedido(pedidoId).ConProducto(conProveedor: true).ToListAsync();
 
         // Obtener monedas disponibles
         public async Task<List<Moneda>> ObtenerMonedasAsync() =>

@@ -4,7 +4,8 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     const modalEl = document.getElementById('confirmRefundTotalModal');
-    const modal = new bootstrap.Modal(modalEl);
+    if (!modalEl) return;
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
     const resultBox = document.getElementById('refundResult');
     const confirmBtn = document.getElementById('confirmRefundTotalBtn');
@@ -95,9 +96,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 1200);
 
         } catch (error) {
-           
             resultBox.className = 'alert alert-danger mt-3';
-            resultBox.textContent = `❌ ${error.errorMessage || 'Error al realizar el reembolso'}`;
+            resultBox.textContent = `❌ ${error.message || 'Error al realizar el reembolso'}`;
             confirmBtn.disabled = false;
             confirmBtn.textContent = 'Confirmar reembolso';
         }

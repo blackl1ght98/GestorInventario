@@ -6,7 +6,8 @@
 
     // Inicializar el modal de Bootstrap una sola vez
     const confirmModalElement = document.getElementById('confirmModal');
-    const confirmModal = new bootstrap.Modal(confirmModalElement); 
+    if (!confirmModalElement) return;
+    const confirmModal = bootstrap.Modal.getOrCreateInstance(confirmModalElement);
 
     // Abrir modal
     document.querySelectorAll('.user-action-button').forEach(button => {
@@ -77,7 +78,7 @@
         }
         const token = tokenElement.getAttribute("content");
         try {
-            const response = await fetch(`/Admin/${action}`, {
+            const response = await fetch(`/User/${action}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -86,14 +87,23 @@
                 body: JSON.stringify({ id: userId })
             });
 
-            const data = await response.json();
-
-            if (data.success) {
-                location.reload();
-            } else {
-                loadingMessage.textContent = data.errorMessage || 'El servidor tardó en responder';
-                resetButton();
+            // La respuesta puede no ser JSON (404, redirect, HTML de error):
+            // parsear de forma segura para no romper con "Unexpected end of JSON input".
+            let data = {};
+            try {
+                data = await response.json();
+            } catch {
+                // sin cuerpo JSON
             }
+
+            if (!response.ok || !data.success) {
+                loadingMessage.textContent =
+                    data.errorMessage || `Error del servidor (HTTP ${response.status})`;
+                resetButton();
+                return;
+            }
+
+            location.reload();
         } catch (error) {
             console.error('Error:', error);
             loadingMessage.textContent = 'Error al procesar la solicitud';

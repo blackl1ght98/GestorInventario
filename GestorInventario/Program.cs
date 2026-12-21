@@ -105,6 +105,7 @@ builder.Services.AddDataProtection()
 var app = builder.Build();
 
 await DatabaseSeeder.SeedInitialRolesAsync(app);
+await DatabaseSeeder.SeedInitialMonedasAsync(app);
 app.UseWebOptimizer();
 if (!app.Environment.IsDevelopment())
 {

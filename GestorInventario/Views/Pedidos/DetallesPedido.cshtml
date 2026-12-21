@@ -1,4 +1,5 @@
 ﻿@using GestorInventario.Extensions
+@using GestorInventario.Domain.enums.Pedido
 @using GestorInventario.ViewModels.Orders
 
 @model OrderDetailsViewmodel
@@ -63,7 +64,9 @@
                                     }
                                     else
                                     {
-                                        @if (User.IsAdministrador())
+                                        @* Un pedido cancelado no puede reembolsarse. *@
+                                        @if (User.IsAdministrador() &&
+                                             Model.EstadoPedido != EstadoPedido.Cancelado.ToString())
                                         {
 
                                             <button type="button"
@@ -130,6 +133,8 @@
                     <textarea class="form-control" id="otherReason" rows="3"
                               placeholder="Describe el motivo del reembolso..." maxlength="255"></textarea>
                 </div>
+
+                <div id="refundError" class="alert alert-danger d-none mt-3 mb-0"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>

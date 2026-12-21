@@ -319,8 +319,12 @@ namespace GestorInventario.Controllers.UserController
             var currentUserId = _currentUserAccessor.GetCurrentUserId();
             if (request.Id == currentUserId)
             {
-             
-                return RedirectToAction(nameof(Index));
+                // JSON, no redirect: el fetch del script no puede parsear HTML.
+                return Json(new
+                {
+                    success = false,
+                    errorMessage = "No puedes cambiar el estado de tu propio usuario."
+                });
             }
             var result = await _policyExecutor.ExecutePolicyAsync(() => _userService.CambiarEstadoUsuarioAsync(request.Id,false));
          
@@ -340,7 +344,12 @@ namespace GestorInventario.Controllers.UserController
             var currentUserId = _currentUserAccessor.GetCurrentUserId();
             if (request.Id == currentUserId)
             {
-                return RedirectToAction(nameof(Index));
+                // JSON, no redirect: el fetch del script no puede parsear HTML.
+                return Json(new
+                {
+                    success = false,
+                    errorMessage = "No puedes cambiar el estado de tu propio usuario."
+                });
             }
             var result = await _policyExecutor.ExecutePolicyAsync(() => _userService.CambiarEstadoUsuarioAsync(request.Id,true));
           

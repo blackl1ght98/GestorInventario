@@ -100,6 +100,7 @@
                         <button class="btn btn-warning w-100 mt-3 update-plan-price-button"
                                 data-plan-id="@Model.Id"
                                 data-currency="@(Model.CurrencyCode ?? "EUR")"
+                                data-has-trial="@Model.Billing_cycles.Any(c => c.TenureType == "TRIAL").ToString().ToLowerInvariant()"
                                 data-bs-toggle="tooltip"
                                 title="Actualizar precio del plan">
                             <i class="bi bi-currency-exchange me-2"></i>Actualizar Precio

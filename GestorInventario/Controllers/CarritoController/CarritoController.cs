@@ -3,7 +3,8 @@ using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
-using GestorInventario.Context;
+using GestorInventario.Application.Services.Common;
+using GestorInventario.Domain.Common;
 using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Carrito;
@@ -72,20 +73,16 @@ namespace GestorInventario.Controllers.CarritoController
                     carritoId = carrito.Id;
                 }
 
-                var itemsDelCarrito = _policyExecutor.ExecutePolicy(
-                    () => _carritoRepository.ObtenerItemsConProductoYProveedor(carritoId)
+                // El carrito no se pagina: se cargan todas las líneas y se mapean.
+                var itemsDelCarrito = await _policyExecutor.ExecutePolicyAsync(
+                    () => _carritoRepository.ObtenerItemsConProductoYProveedorAsync(carritoId)
                 );
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationService.PaginarAsync(itemsDelCarrito, paginacion)
-                );
-                var subtotal = paginationResult.Items.Sum(item => item.Producto.Precio * (item.Cantidad));
-                var impuestos = subtotal * 0.21m;        
                 var resultadoMonedas = await _policyExecutor.ExecutePolicyAsync(
                     () => _carritoRepository.ObtenerMonedasAsync()
                 );
-                var viewModel = await _paginationService.PaginarYMapearAsync(
-                    itemsDelCarrito,
-                    paginacion,
+
+             
+                var viewModel = itemsDelCarrito.Mapear(
                     d => new CarritoViewmodel
                     {
                         IdDetallePedido = d.Id,
@@ -97,14 +94,21 @@ namespace GestorInventario.Controllers.CarritoController
                         Precio = d.Producto.Precio,
                         Total = d.Cantidad * d.Producto.Precio
                     },
-                    new CarritoContexto
+                    items =>
                     {
-                        Subtotal = subtotal,
-                        Impuestos = impuestos,
-                        Total = subtotal + impuestos,
-                        Monedas = new SelectList(resultadoMonedas, "Codigo", "Codigo")
+                        var (subtotal, impuestos, total) = CalculadoraFiscal.CalcularTotales(
+                            items.Select(i => (i.Precio, i.Cantidad)));
+
+                        return new CarritoIndexViewModel
+                        {
+                            Items = items,
+                            Subtotal = subtotal,
+                            Impuestos = impuestos,
+                            Total = total,
+                            Monedas = new SelectList(resultadoMonedas, "Codigo", "Codigo")
+                        };
                     });
-                        
+
 
                 return View(viewModel);
             }

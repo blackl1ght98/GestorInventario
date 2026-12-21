@@ -6,9 +6,6 @@ namespace GestorInventario.Application.Interfaces.Services
 {
     public interface IPaginationService
     {
-        
-        Task<PaginationResult<T>> PaginarAsync<T>(IQueryable<T> query, Paginacion paginacion);
-
         Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(IQueryable<TOrigen> query,
             Paginacion paginacion, Expression<Func<TOrigen, TDestino>> mapper);
 
@@ -26,6 +23,7 @@ namespace GestorInventario.Application.Interfaces.Services
         Task<PagedResult<TDestino>> PaginarYMapearAsync<TOrigen, TDestino>(
             IEnumerable<TOrigen> items,
             Paginacion paginacion,
-            Expression<Func<TOrigen, TDestino>> mapper);
+            Expression<Func<TOrigen, TDestino>> mapper,
+            bool hasNextPage = true);
     }
 }
