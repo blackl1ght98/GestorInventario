@@ -3,7 +3,6 @@ using GestorInventario.Application.Interfaces.BackgroundServices;
 using GestorInventario.Application.Interfaces.Caching;
 using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.EmailServices;
-
 using GestorInventario.Application.Interfaces.MetodosPaginacion;
 using GestorInventario.Application.Interfaces.Payments;
 using GestorInventario.Application.Interfaces.Renderer;
@@ -17,6 +16,7 @@ using GestorInventario.Application.Services.BarcodeService;
 using GestorInventario.Application.Services.Carrito;
 using GestorInventario.Application.Services.Files;
 using GestorInventario.Application.Services.Navigation;
+using GestorInventario.Application.Services.Notification;
 using GestorInventario.Application.Services.Payment;
 using GestorInventario.Application.Services.PDFService;
 using GestorInventario.Application.Services.Pedido;
@@ -36,10 +36,8 @@ using GestorInventario.Infrastructure.Caching;
 using GestorInventario.Infrastructure.Data;
 using GestorInventario.Infrastructure.Interfaces;
 using GestorInventario.Infrastructure.Interfaces.Middleware;
-using GestorInventario.Infrastructure.Notifications.Email.EmailServices;
-using GestorInventario.Infrastructure.Notifications.InternalNotification;
-using GestorInventario.Infrastructure.Notifications.SendNotification.Email;
-using GestorInventario.Infrastructure.Notifications.SendNotification.Telegram;
+using GestorInventario.Infrastructure.Notifications.Email.EmailService;
+using GestorInventario.Infrastructure.Notifications.SendNotification;
 using GestorInventario.Infrastructure.Pagination;
 using GestorInventario.Infrastructure.Paypal;
 using GestorInventario.Infrastructure.Paypal.Order;
@@ -54,7 +52,6 @@ using GestorInventario.Infrastructure.Repositories.PaypalRepository;
 using GestorInventario.Infrastructure.Repositories.PedidoRepository;
 using GestorInventario.Infrastructure.Repositories.ProductRepository;
 using GestorInventario.Infrastructure.Repositories.ProviderRepository;
-
 using GestorInventario.Infrastructure.Repositories.RoleRepository;
 using GestorInventario.Infrastructure.Repositories.UserRepository;
 using GestorInventario.Infrastructure.Resilience;
@@ -82,31 +79,31 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IPaymentRepository, PaymentRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
-            
+
             return services;
         }
 
         // 2. CAPA de LÓGICA DE NEGOCIO: Servicios de Aplicación
-   
+
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
             // Servicios de Auth y Seguridad
             services.AddScoped<ITokenService, TokenService>();
-      
-            services.AddScoped<IAuthService, AuthService>();           
-         
+
+            services.AddScoped<IAuthService, AuthService>();
+
             services.AddScoped<ILoginService, LoginService>();
-            
+
             services.AddScoped<ILoginStrategyResolver, LoginStrategyResolver>();
             services.AddScoped<IAuthenticationProcessor, AuthenticationProcessor>();
-           
-            
+
+
             // Servicios de Notificaciones y Documentos
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<IPdfService, PdfService>();
             services.AddScoped<IBarCodeService, BarCodeService>();
             services.AddScoped<IStockCheckService, StockCheckService>();
-            services.AddScoped<ICartCleanupService,CartCleanupService>();
+            services.AddScoped<ICartCleanupService, CartCleanupService>();
 
             // Servicios de Gestión (Core Business)
             services.AddScoped<IUserService, UserService>();
@@ -116,10 +113,10 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<ICarritoService, CarritoService>();
             services.AddScoped<INotificationService, NotificationService>();
-            services.AddScoped<IRefundService,RefundService>();
+            services.AddScoped<IRefundService, RefundService>();
             services.AddScoped<IProviderService, ProviderService>();
             // Otros servicios de aplicación
-            services.AddScoped<IRefundNotification, RefundNotification>();
+
             services.AddScoped<IPlanService, PlanService>();
             services.AddScoped<ISubscriptionService, SubscriptionService>();
             services.AddScoped<ISyncService, SyncService>();
@@ -128,7 +125,7 @@ namespace GestorInventario.Infrastructure.Configuration
             return services;
         }
 
-     
+
         // 3. SERVICIOS SINGLETON (Sin estado)
         public static IServiceCollection AddSingletonServices(this IServiceCollection services)
         {
@@ -139,7 +136,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddSingleton<IPaypalSubscriptionService, PaypalSubscriptionService>();
             services.AddSingleton<IPaypalRefundService, PaypalRefundService>();
             services.AddSingleton<IPayPalInvoiceRenderer, PayPalInvoicePdfRenderer>();
-           
+
             // --- Resiliencia y Manejo de Fallos (Políticas) ---
             services.AddSingleton<IPolicyExecutor, PolicyExecutor>();
             services.AddSingleton<PolicyHandler>();
@@ -155,7 +152,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddSingleton<IImageOptimizerService, ImageOptimizerService>();
 
             // --- Infraestructura y Utilidades del Sistema ---
-         
+
             services.AddSingleton<ICurrentUserAccessor, CurrentUserAccessor>();
             services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
             services.AddSingleton<IUrlService, UrlService>();
@@ -164,7 +161,7 @@ namespace GestorInventario.Infrastructure.Configuration
             // Notificaciones
             services.AddSingleton<IBaseEmail, BaseEmail>();
             //-- Tokens --
-            services.AddSingleton<IJwtTokenSettings,JwtTokenSettings>();
+            services.AddSingleton<IJwtTokenSettings, JwtTokenSettings>();
             services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
             services.AddSingleton<ISigningCredentialsProvider, SigningCredentialsProvider>();
             services.AddSingleton<ITokenValidationKeyProvider, TokenValidationKeyProvider>();
@@ -185,6 +182,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddHostedService<ResendConfirmationBackgroundService>();
             return services;
         }
+
         //5. SERVICIOS QUE REQUIEREN CONFIGURACION MANUAL
         public static IServiceCollection AddHybridCacheService(this IServiceCollection services)
         {

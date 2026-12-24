@@ -97,7 +97,7 @@ namespace GestorInventario.Application.Services.BarcodeService
                 {
                     _logger.LogInformation("Código {Tipo} único generado: {Code}", nombreTipo, code);
                     // Named argument: evita la sobrecarga Ok(string message), que dejaría Data nulo.
-                    return OperationResult<string>.Ok(data: code);
+                    return OperationResult<string>.Ok( code,"Codigo de barras generado exitosamente");
                 }
 
                 _logger.LogWarning("Código {Tipo} {Code} ya existe, generando uno nuevo.", nombreTipo, code);

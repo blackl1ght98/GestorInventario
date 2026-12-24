@@ -77,8 +77,13 @@ namespace GestorInventario.Controllers.PaypalControllers
             {
                 try
                 {
-                    await _paypalSubscriptionService.EditarProductoAsync(id, model.Name, model.Description);
-                    return RedirectToAction(nameof(MostrarProductos));
+                  var editar =  await _paypalSubscriptionService.EditarProductoAsync(id, model.Name, model.Description);
+                  if (!editar.Success)
+                  {
+                      TempData["ErrorMessage"] = editar.Message;
+                      return RedirectToAction(nameof(EditarProductoPaypal));
+                  }
+                  return RedirectToAction(nameof(MostrarProductos));
                 }
                 catch (Exception ex)
                 {

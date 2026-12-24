@@ -78,10 +78,9 @@ namespace GestorInventario.Infrastructure.Paypal.Order
         {
             var itemsParaPayPal = pagar.Items.ConvertAll(item =>
             {
-            
                 decimal precioUnitario = item.Price;
 
-          
+
                 decimal impuestoPorUnidad = CalculadoraFiscal.CalcularIvaUnitario(precioUnitario);
 
                 return new Item
@@ -113,19 +112,19 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                         Amount = new Amount
                         {
                             CurrencyCode = pagar.Currency,
-                            Value = PayPalFormatter.FormatearPayPal(pagar.TotalAmount), 
+                            Value = PayPalFormatter.FormatearPayPal(pagar.TotalAmount),
                             Breakdown = new AmountBreakdown
                             {
                                 ItemTotal = new Money
                                 {
                                     CurrencyCode = pagar.Currency,
                                     Value = PayPalFormatter
-                                        .FormatearPayPal(pagar.Subtotal) 
+                                        .FormatearPayPal(pagar.Subtotal)
                                 },
                                 TaxTotal = new Money
                                 {
                                     CurrencyCode = pagar.Currency,
-                                    Value = PayPalFormatter.FormatearPayPal(pagar.Iva) 
+                                    Value = PayPalFormatter.FormatearPayPal(pagar.Iva)
                                 },
                                 ShippingAmount = new Money
                                 {
@@ -228,8 +227,7 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                 return OperationResult<PayPalOrderDetailsDto>.Fail($"Error inesperado: {ex.Message}");
             }
         }
+
         #endregion
     }
-
-        
 }

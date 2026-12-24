@@ -23,8 +23,7 @@ namespace GestorInventario.Shared.Utilities
             if (value is decimal d) return d;
             if (value is string s && decimal.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var ds))
                 return ds;
-            return decimal.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var dr) ? dr :
-    0m;
+            return decimal.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var dr) ? dr : 0m;
         }
 
         public static int ToIntSafe(this object? value)

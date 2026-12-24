@@ -1,4 +1,4 @@
-namespace GestorInventario.Infrastructure.Authentication.Resolvers;
+namespace GestorInventario.Application.Constants;
 
 /// <summary>
 /// Valores admitidos para LOGIN_MODE / LoginMode.

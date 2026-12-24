@@ -10,7 +10,7 @@ using GestorInventario.Infrastructure.Notifications.Email.EmailViewmodel;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
 
-namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
+namespace GestorInventario.Infrastructure.Notifications.Email.EmailService
 {
     public class EmailService : IEmailService
     {
@@ -140,7 +140,7 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
                     return OperationResult<string>.Fail("Error al enviar el email");
                 }
 
-                return OperationResult<string>.Ok("Envio de correo exitoso", userDataResetPassword.ToEmail);
+                return OperationResult<string>.Ok(userDataResetPassword.ToEmail,"Envio de correo exitoso" );
             }
             catch (Exception ex)
             {

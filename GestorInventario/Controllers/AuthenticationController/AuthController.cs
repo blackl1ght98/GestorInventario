@@ -1,16 +1,13 @@
 ﻿using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Resilience;
-using GestorInventario.Infrastructure.Authentication;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Extensions;
 using GestorInventario.Infrastructure.Authentication.Cookies;
 using GestorInventario.ViewModels.Users;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 
 
 namespace GestorInventario.Controllers.AuthenticationController
@@ -24,8 +21,9 @@ namespace GestorInventario.Controllers.AuthenticationController
         private readonly ICurrentUserAccessor _current;
         private readonly IAuthService _authService;
         private readonly ILoginService _loginService;
-        private readonly IJwtTokenSettings  _jwtTokenSettings;
+        private readonly IJwtTokenSettings _jwtTokenSettings;
         private readonly IRefreshTokenStore _refreshTokenStore;
+
         public AuthController(
             ITokenService tokenService,
             ICurrentUserAccessor currentUser,
@@ -93,7 +91,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                         Path = "/",
                         Expires = DateTime.UtcNow.AddMinutes(5)
                     });
-                   
+
                     return RedirectToAction("VerifyMfa", "Auth");
                 }
 
@@ -105,6 +103,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                         result.Data.Id, tokenResponse.Message);
                     return RedirectToAction("Error", "Home");
                 }
+
                 var token = tokenResponse.Unwrap();
                 AuthCookieWriter.Borrar(Response);
                 AuthCookieWriter.Escribir(Response, token.Token, token.RefreshToken,
@@ -156,15 +155,16 @@ namespace GestorInventario.Controllers.AuthenticationController
                 }
 
                 ModelState.AddModelError("", result.Message);
-                return View(); 
+                return View();
             }
 
             var tokenResponse = await _tokenService.GenerarTokenAsync(result.Data);
             if (!tokenResponse.Success)
             {
-                _logger.LogError("Error al generar el token"+tokenResponse.Message);
+                _logger.LogError("Error al generar el token" + tokenResponse.Message);
                 return RedirectToAction("Error", "Home");
             }
+
             var token = tokenResponse.Unwrap();
 
             AuthCookieWriter.Borrar(Response);
@@ -173,7 +173,11 @@ namespace GestorInventario.Controllers.AuthenticationController
                 _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
             AuthCookieWriter.BorrarMfa(Response);
 
-            await _carritoService.ObtenerOCrearCarritoUsuarioAsync(result.Data);
+            var carrito = await _carritoService.ObtenerOCrearCarritoUsuarioAsync(result.Data);
+            if (!carrito.Success)
+            {
+                return RedirectToAction(nameof(Login));
+            }
 
             return RedirectToAction("Index", "Home");
         }
@@ -224,7 +228,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                     return RedirectToAction("Index", "User");
                 }
 
-                return View( userEmail.Data);
+                return View(userEmail.Data);
             }
             catch (Exception ex)
             {
@@ -232,6 +236,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return RedirectToAction("Error", "Home");
             }
         }
+
         [HttpGet("auth/restore-password/{UserId}/{Token}")]
         public async Task<IActionResult> RestorePassword(int UserId, string Token)
         {
@@ -249,6 +254,7 @@ namespace GestorInventario.Controllers.AuthenticationController
             };
             return View(viewModel);
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RestorePasswordUser(RestorePasswordViewModel model)
@@ -269,13 +275,15 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return RedirectToAction(nameof(Login));
 
             TempData["ErrorMessage"] = setResult.Message;
-            return View("RestorePassword", model); 
+            return View("RestorePassword", model);
         }
+
         [HttpGet]
         public IActionResult ResetPasswordOlvidada()
         {
             return View();
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPasswordOlvidada(string email)
@@ -329,7 +337,5 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return View(nameof(ChangePassword));
             }
         }
-
-       
     }
 }

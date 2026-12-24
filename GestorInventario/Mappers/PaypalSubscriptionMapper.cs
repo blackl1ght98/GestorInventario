@@ -1,6 +1,6 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
+﻿
 using GestorInventario.Application.DTOS.Paypal.Subscriptions;
-using GestorInventario.Domain.Models;
+
 using GestorInventario.ViewModels.Paypal;
 
 namespace GestorInventario.Mappers;

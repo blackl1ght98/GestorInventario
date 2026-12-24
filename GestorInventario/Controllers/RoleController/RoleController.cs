@@ -17,7 +17,8 @@ namespace GestorInventario.Controllers.RoleController
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<RoleController> _logger;
 
-        public RoleController(IPolicyExecutor policyExecutor, IPaginationService paginationService, IUnitOfWork unitOfWork, ILogger<RoleController> logger)
+        public RoleController(IPolicyExecutor policyExecutor, IPaginationService paginationService,
+            IUnitOfWork unitOfWork, ILogger<RoleController> logger)
         {
             _policyExecutor = policyExecutor;
             _paginationService = paginationService;
@@ -33,8 +34,7 @@ namespace GestorInventario.Controllers.RoleController
             {
                 var queryable = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles());
 
-             
-             
+
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
@@ -43,15 +43,13 @@ namespace GestorInventario.Controllers.RoleController
                         Nombre = r.Nombre,
                         NumeroUsuarios = r.Usuarios.Count(),
                         RoleId = r.Id
-
                     });
-              
+
 
                 return View(viewModel);
             }
             catch (Exception ex)
             {
-
                 _logger.LogError(ex, "Error al obtener los roles");
                 return RedirectToAction("Error", "Home");
             }
@@ -63,8 +61,9 @@ namespace GestorInventario.Controllers.RoleController
         {
             try
             {
-                var usuariosQueryable = _policyExecutor.ExecutePolicy(() => _unitOfWork.UserRepository.ObtenerUsuariosPorRol(id));
-              
+                var usuariosQueryable =
+                    _policyExecutor.ExecutePolicy(() => _unitOfWork.UserRepository.ObtenerUsuariosPorRol(id));
+
 
                 var todosLosRoles = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles());
                 var selectRolesDto = todosLosRoles.Select(r => new SelectRolDto
@@ -72,7 +71,7 @@ namespace GestorInventario.Controllers.RoleController
                     Id = r.Id,
                     Nombre = r.Nombre
                 }).ToList();
-                
+
                 var listRolDto = new ListRolDto
                 {
                     Roles = selectRolesDto
@@ -87,22 +86,21 @@ namespace GestorInventario.Controllers.RoleController
                         NombreCompleto = r.NombreCompleto,
                         UsuarioId = r.Id
                     },
-                     new UserByRolViewModel
+                    new UserByRolViewModel
                     {
-                        
                         RolId = id,
                         TodosLosRoles = listRolDto
                     });
-                
+
                 return View(viewModel);
             }
             catch (Exception ex)
             {
-
                 _logger.LogError(ex, "Error al obtener los usuarios del rol con Id {Id}", id);
                 return RedirectToAction("Error", "Home");
             }
         }
+
         //Metodo para editar el rol se llama desde el script ver-usuario-rol.js
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
@@ -124,7 +122,8 @@ namespace GestorInventario.Controllers.RoleController
                 }
 
                 // Obtener todos los roles disponibles
-                var rolesDomainResult = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles()).ToList();
+                var rolesDomainResult = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles())
+                    .ToList();
 
                 if (!rolesDomainResult.Any())
                 {
@@ -143,9 +142,14 @@ namespace GestorInventario.Controllers.RoleController
                 {
                     return Json(new { success = false, errorMessage = "El usuario ya tiene el rol seleccionado." });
                 }
+
                 usuario.IdRol = nuevoRol.Id;
-                await _unitOfWork.UserRepository.ActualizarUsuarioAsync(usuario);
-                
+                var actualizar = await _unitOfWork.UserRepository.ActualizarUsuarioAsync(usuario);
+                if (!actualizar.Success)
+                {
+                    return BadRequest(new { success = false, errorMessage = actualizar.Message });
+                }
+
 
                 return Json(new
                 {
@@ -156,7 +160,11 @@ namespace GestorInventario.Controllers.RoleController
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al cambiar el rol del usuario con Id {Id}", request.Id);
-                return Json(new { success = false, errorMessage = "El servidor ha tardado mucho en responder, intenta de nuevo más tarde." });
+                return Json(new
+                {
+                    success = false,
+                    errorMessage = "El servidor ha tardado mucho en responder, intenta de nuevo más tarde."
+                });
             }
         }
     }

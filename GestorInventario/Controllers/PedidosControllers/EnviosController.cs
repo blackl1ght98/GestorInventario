@@ -68,12 +68,11 @@ namespace GestorInventario.Controllers.PedidosControllers
                 }
 
                 // 4. Guardar resultado en base de datos
-                await _pedidoService.AgregarInfoTrackingAsync(
-                    envio.PedidoId,
-                    result.Data,//->  numero de seguimiento
-                 
-                    envio.Carrier.ToString());
-
+              var resultado =  await _pedidoService.AgregarInfoTrackingAsync(envio.PedidoId, result.Data, envio.Carrier.ToString());
+              if (!resultado.Success)
+              {
+                  return BadRequest(new {success=false,message=resultado.Message});
+              }
                 
                 return Ok(new {success=true,message= "Información de envío agregada con éxito." });
             }

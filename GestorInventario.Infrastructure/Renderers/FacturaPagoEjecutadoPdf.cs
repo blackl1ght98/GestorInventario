@@ -85,7 +85,8 @@ namespace GestorInventario.Infrastructure.Renderers
                     });
 
                     AddDetailRow(table, "Nombre", _data.PayerNombreCompleto);
-                    AddDetailRow(table, "Email", string.IsNullOrEmpty(_data.PayerEmail) ? "No disponible" : _data.PayerEmail);
+                    AddDetailRow(table, "Email",
+                        string.IsNullOrEmpty(_data.PayerEmail) ? "No disponible" : _data.PayerEmail);
                     AddDetailRow(table, "Dirección de envío", _data.DireccionEnvio);
                 });
             });
@@ -134,11 +135,16 @@ namespace GestorInventario.Infrastructure.Renderers
 
                     table.Header(header =>
                     {
-                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle().Text("Producto").FontSize(10).Bold().FontColor(Colors.White);
-                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle().Text("Cantidad").FontSize(10).Bold().FontColor(Colors.White);
-                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle().Text("Precio Unitario").FontSize(10).Bold().FontColor(Colors.White);
-                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle().Text("Impuesto").FontSize(10).Bold().FontColor(Colors.White);
-                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle().Text("Total").FontSize(10).Bold().FontColor(Colors.White);
+                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle()
+                            .Text("Producto").FontSize(10).Bold().FontColor(Colors.White);
+                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle()
+                            .Text("Cantidad").FontSize(10).Bold().FontColor(Colors.White);
+                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle()
+                            .Text("Precio Unitario").FontSize(10).Bold().FontColor(Colors.White);
+                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle()
+                            .Text("Impuesto").FontSize(10).Bold().FontColor(Colors.White);
+                        header.Cell().Background(Colors.Blue.Darken3).Padding(5).AlignCenter().AlignMiddle()
+                            .Text("Total").FontSize(10).Bold().FontColor(Colors.White);
                     });
 
                     if (_data.Items != null && _data.Items.Any())
@@ -149,14 +155,18 @@ namespace GestorInventario.Infrastructure.Renderers
 
                             table.Cell().Padding(5).AlignLeft().AlignMiddle().Text(item.ItemName ?? "N/A");
                             table.Cell().Padding(5).AlignCenter().AlignMiddle().Text(item.ItemQuantity.ToString());
-                            table.Cell().Padding(5).AlignRight().AlignMiddle().Text($"{item.ItemPrice:C} {item.ItemCurrency}");
-                            table.Cell().Padding(5).AlignRight().AlignMiddle().Text($"{item.ItemTax:C} {item.ItemCurrency}");
-                            table.Cell().Padding(5).AlignRight().AlignMiddle().Text($"{totalLinea:C} {item.ItemCurrency}");
+                            table.Cell().Padding(5).AlignRight().AlignMiddle()
+                                .Text($"{item.ItemPrice:C} {item.ItemCurrency}");
+                            table.Cell().Padding(5).AlignRight().AlignMiddle()
+                                .Text($"{item.ItemTax:C} {item.ItemCurrency}");
+                            table.Cell().Padding(5).AlignRight().AlignMiddle()
+                                .Text($"{totalLinea:C} {item.ItemCurrency}");
                         }
                     }
                     else
                     {
-                        table.Cell().ColumnSpan(5).Padding(10).AlignCenter().AlignMiddle().Text("No hay ítems registrados").Italic().FontColor(Colors.Grey.Medium);
+                        table.Cell().ColumnSpan(5).Padding(10).AlignCenter().AlignMiddle()
+                            .Text("No hay ítems registrados").Italic().FontColor(Colors.Grey.Medium);
                     }
                 });
             });
@@ -199,9 +209,10 @@ namespace GestorInventario.Infrastructure.Renderers
                         columns.RelativeColumn(2);
                     });
 
-                    AddDetailRow(table, "Comisión PayPal", $"{_data.TransaccionFeeAmount:C} {_data.TransaccionFeeCurrency}");
+                    AddDetailRow(table, "Comisión PayPal",
+                        $"{_data.TransaccionFeeAmount:C} {_data.TransaccionFeeCurrency}");
                     AddDetailRow(table, "Tasa de cambio", _data.ExchangeRate.ToString("F4"));
-                   AddDetailRow(table, "Monto recibible", $"{_data.ReceivableAmount:C} {_data.ReceivableCurrency}");
+                    AddDetailRow(table, "Monto recibible", $"{_data.ReceivableAmount:C} {_data.ReceivableCurrency}");
                 });
             });
         }

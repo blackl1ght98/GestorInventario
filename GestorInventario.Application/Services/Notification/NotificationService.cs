@@ -5,7 +5,7 @@ using GestorInventario.Domain.enums.Notification;
 using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 
-namespace GestorInventario.Infrastructure.Notifications.InternalNotification
+namespace GestorInventario.Application.Services.Notification
 {
     public class NotificationService: INotificationService
     {

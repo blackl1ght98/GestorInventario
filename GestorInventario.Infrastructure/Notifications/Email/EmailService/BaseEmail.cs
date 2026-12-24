@@ -12,7 +12,7 @@ using MimeKit;
 using MimeKit.Text;
 using RazorLight;
 
-namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
+namespace GestorInventario.Infrastructure.Notifications.Email.EmailService
 {
     public class BaseEmail : IBaseEmail
     {

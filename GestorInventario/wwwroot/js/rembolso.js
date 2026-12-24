@@ -36,7 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const tokenElement = document.querySelector('meta[name="csrf-token"]');
         if (!tokenElement) {
             console.error("Error: No se encontró el token CSRF");
-            alert("Error: No se pudo encontrar el token de seguridad.");
+            resultBox.className = 'alert alert-danger mt-3';
+            resultBox.textContent = '❌ No se pudo encontrar el token de seguridad.';
             confirmBtn.disabled = false;
             confirmBtn.textContent = 'Confirmar reembolso';
             return;

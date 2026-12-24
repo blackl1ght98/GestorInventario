@@ -1,6 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
-using GestorInventario.Application.DTOS.Paypal.Refunds;
-using GestorInventario.Application.DTOS.Pedido;
+﻿using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Domain.Models;
 
 namespace GestorInventario.Application.Mappers;
@@ -9,7 +7,6 @@ public static class RembolsoMapper
 {
     public static LogRembolso CrearRembolso(NuevoRembolsoDto nuevoRembolso)
     {
-       
         return new LogRembolso
         {
             NumeroPedido = nuevoRembolso.NumeroPedido,
@@ -29,5 +26,4 @@ public static class RembolsoMapper
             UsuarioQueRegistro = nuevoRembolso.UsuarioId,
         };
     }
-    
 }

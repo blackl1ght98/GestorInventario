@@ -1,7 +1,5 @@
 ﻿using System.Globalization;
-
 using GestorInventario.Application.DTOS.Paypal.Subscriptions;
-
 using GestorInventario.Application.Interfaces.Payments;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.enums.Paypal;
@@ -55,7 +53,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
             }
         }
 
-      
+
         private CreateProductRequest BuildProductRequest(string productName, string productDescription,
             string productType, string productCategory)
         {
@@ -91,7 +89,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                 if (responseObject?.Id is null)
                     return OperationResult<string>.Fail("No se pudo crear el plan de suscripción en PayPal.");
 
-                return OperationResult<string>.Ok(responseObject.Id, "Plano creado con exito");
+                return OperationResult<string>.Ok(responseObject.Id, "Plan creado con exito");
             }
             catch (Exception ex)
             {
@@ -147,7 +145,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     IntervalUnit = intervalUnit, // "MONTH" o "YEAR"
                     IntervalCount = 1
                 },
-                TotalCycles = intervalUnit == "YEAR" ? 0 : 12, 
+                TotalCycles = intervalUnit == "YEAR" ? 0 : 12,
                 PricingScheme = new PricingSchemeRq
                 {
                     FixedPrice = new FixedPriceRq
@@ -271,7 +269,8 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     return OperationResult<SubscriptionPlansPageDto>.Fail(respuesta.Message);
 
                 // Deserializamos usando el DTO tipado para la lista
-                var plansListResponse = JsonConvert.DeserializeObject<PaypalPlansCollectionResponse>(respuesta.Unwrap());
+                var plansListResponse =
+                    JsonConvert.DeserializeObject<PaypalPlansCollectionResponse>(respuesta.Unwrap());
                 if (plansListResponse == null)
                     return OperationResult<SubscriptionPlansPageDto>.Fail("No se pudo obtener los planes");
 
@@ -390,7 +389,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     return OperationResult<PlanPriceUpdateResultDto>.Fail(
                         "Ocurrió un error al obtener el plan. Inténtelo de nuevo más tarde.");
 
-               
+
                 var pricingUpdates = DeterminePricingUpdates(
                     responseBody.Data, trialAmount, regularAmount, currency, planId);
 
@@ -562,7 +561,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     return OperationResult<string>.Fail(
                         "No se encontró el enlace de aprobación en la respuesta de PayPal.");
 
-                return OperationResult<string>.Ok(approvalLink, "Redirigiendo...");
+                return OperationResult<string>.Ok(approvalLink, "Redirigiendo a paypal");
             }
             catch (Exception ex)
             {

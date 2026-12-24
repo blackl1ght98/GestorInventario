@@ -1,5 +1,5 @@
 ﻿using GestorInventario.Application.Interfaces.Repositories;
-using GestorInventario.ViewModels;
+
 using GestorInventario.ViewModels.Dashboard;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

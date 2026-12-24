@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
+﻿
 using GestorInventario.Application.DTOS.Paypal.Orders;
 
 namespace GestorInventario.ViewModels.Paypal

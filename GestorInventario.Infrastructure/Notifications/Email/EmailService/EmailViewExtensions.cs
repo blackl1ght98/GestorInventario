@@ -1,6 +1,6 @@
 ﻿using GestorInventario.Domain.enums.Email;
 
-namespace GestorInventario.Infrastructure.Notifications.Email.EmailServices
+namespace GestorInventario.Infrastructure.Notifications.Email.EmailService
 {
     public static  class EmailViewExtensions
     {

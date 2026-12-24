@@ -1,4 +1,4 @@
-﻿namespace GestorInventario.Application.DTOS.Paypal
+﻿namespace GestorInventario.ViewModels.Paypal
 {
     public record ProductPaypalViewmodel
     {

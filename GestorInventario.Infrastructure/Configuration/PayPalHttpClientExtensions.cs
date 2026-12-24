@@ -1,5 +1,4 @@
 ﻿using System.Net.Http.Headers;
-
 using GestorInventario.Application.Interfaces.Payments;
 using GestorInventario.Infrastructure.Paypal;
 using Microsoft.Extensions.Configuration;

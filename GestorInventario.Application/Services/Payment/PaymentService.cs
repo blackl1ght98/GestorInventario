@@ -95,7 +95,7 @@ namespace GestorInventario.Application.Services.Payment
             // 6. Limpiar
             await EliminarCarritosVaciosUsuario(userId);
 
-            return OperationResult<string>.Ok(approvalUrl.Data, "redirigiendo...");
+            return OperationResult<string>.Ok(approvalUrl.Data, "Redirigiendo a paypal");
         }
 
         public async Task<OperationResult<string>> ReintentarPagoAsync(int pedidoId)
@@ -144,7 +144,7 @@ namespace GestorInventario.Application.Services.Payment
                 return OperationResult<string>.Fail(approvalUrl.Message);
 
 
-            return OperationResult<string>.Ok(approvalUrl.Data, "Redirigiendo...");
+            return OperationResult<string>.Ok(approvalUrl.Data, "Redirigiendo a paypal");
         }
 
         private async Task<OperationResult<DatosContactoCheckoutDto>> ValidarUsuarioYObtenerInfo(int usuarioId)

@@ -9,15 +9,18 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
 {
     public class ProductRepository : IProductRepository
     {
-        private readonly GestorInventarioContext _context;      
+        private readonly GestorInventarioContext _context;
+
         public ProductRepository(GestorInventarioContext context)
         {
-            _context = context;              
-        }    
+            _context = context;
+        }
+
         public IQueryable<Productos> ObtenerTodosLosProductos() =>
             _context.Productos.ConProveedor().OrderBy(p => p.Id);
 
-        public async Task<bool> ObtenerCodigoUPCAsync(string code) => await _context.Productos.AnyAsync(p => p.CodigoBarras == code);
+        public async Task<bool> ObtenerCodigoUPCAsync(string code) =>
+            await _context.Productos.AnyAsync(p => p.CodigoBarras == code);
 
         public async Task<OperationResult<Productos>> AgregarProductoAsync(Productos producto) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(producto), producto);
@@ -30,10 +33,12 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
 
         public async Task<Productos> ObtenerProductoPorIdAsync(int id) =>
             await _context.Productos.ConProveedor().FirstOrDefaultAsync(m => m.Id == id);
+
         public async Task<List<Productos>> ObtenerProductosPorIdsAsync(IEnumerable<int> ids) =>
             await _context.Productos
                 .Where(p => ids.Contains(p.Id))
                 .ToListAsync();
+
         public async Task<Productos> ObtenerProductoCompletoAsync(int Id) =>
             await _context.Productos
                 .ConProveedor()
@@ -48,12 +53,11 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
 
         public async Task<OperationResult<Productos>> EliminarProductoAsync(Productos producto) =>
             await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(producto), producto);
-        
+
         public async Task<OperationResult<Productos>> ActualizarProductoAsync(Productos producto)
         {
             return await _context.ExecuteInTransactionAsync(async () =>
             {
-               
                 _context.Entry(producto).State = EntityState.Modified;
                 await _context.SaveChangesAsync();
                 _context.Entry(producto).State = EntityState.Detached;

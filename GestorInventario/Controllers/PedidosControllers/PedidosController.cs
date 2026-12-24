@@ -155,8 +155,11 @@ namespace GestorInventario.Controllers.PedidosControllers
                 return BadRequest(new {success=false,errorMessage = "No se puede cancelar un pedido que esta en el carrito"});
             }
             pedido.EstadoPedido = EstadoPedido.Cancelado.ToString();
-            await _pedidoRepository.ActualizarPedidoAsync(pedido);
-
+           var actualizar= await _pedidoRepository.ActualizarPedidoAsync(pedido);
+           if (!actualizar.Success)
+           {
+               return BadRequest(new { success = false, errorMessage = actualizar.Message});
+           }
             return Ok(new { success = true, message = "Pedido cancelado correctamente" });
         }
 

@@ -3,7 +3,7 @@ using GestorInventario.Infrastructure.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace GestorInventario.Infrastructure.Notifications.SendNotification.Telegram
+namespace GestorInventario.Infrastructure.Notifications.SendNotification
 {
     public class CallMeBotService : ICallMeBotService
     {

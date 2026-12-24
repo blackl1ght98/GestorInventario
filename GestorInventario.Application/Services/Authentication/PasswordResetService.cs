@@ -46,7 +46,7 @@ namespace GestorInventario.Application.Services.Authentication
 
             await _userRepository.ActualizarUsuarioAsync(usuario);
 
-            return OperationResult<string>.Ok(contrasenaTemporal, "Restablecida");
+            return OperationResult<string>.Ok(contrasenaTemporal, "contraseña restablecida");
         }
 
         private const int LongitudContrasenaTemporal = 12;
@@ -72,7 +72,7 @@ namespace GestorInventario.Application.Services.Authentication
                 if (error is null)
                 {
                     // Named argument: evita la sobrecarga Ok(string message), que dejaría Data nulo.
-                    return OperationResult<string>.Ok(data: contrasena);
+                    return OperationResult<string>.Ok( contrasena,"Contraseña generada exitosamente");
                 }
             }
 

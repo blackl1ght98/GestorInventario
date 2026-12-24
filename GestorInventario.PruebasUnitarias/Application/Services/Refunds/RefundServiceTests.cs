@@ -1,6 +1,7 @@
 using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Paypal.Orders;
 using GestorInventario.Application.DTOS.Paypal.Refunds;
+using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
@@ -23,6 +24,7 @@ public class RefundServiceTests
     private readonly Mock<IProductRepository> _mockProduct = new();
     private readonly Mock<IPaypalOrderService> _mockPaypalOrder = new();
     private readonly Mock<IPaypalRefundService> _mockPaypalRefund = new();
+    private readonly Mock<IEmailService> _mockEmail = new();
     private readonly Mock<ILogger<RefundService>> _mockLogger = new();
     private readonly RefundService _sut;
 
@@ -37,6 +39,7 @@ public class RefundServiceTests
             _mockProduct.Object,
             _mockPaypalOrder.Object,
             _mockPaypalRefund.Object,
+            _mockEmail.Object,
             _mockLogger.Object);
     }
 

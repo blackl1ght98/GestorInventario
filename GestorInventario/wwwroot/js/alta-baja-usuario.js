@@ -73,7 +73,8 @@
         const tokenElement = document.querySelector('meta[name="csrf-token"]');
         if (!tokenElement) {
             console.error("Error: No se encontró el token CSRF");
-            alert("Error: No se pudo encontrar el token de seguridad.");
+            loadingMessage.textContent = 'Error: No se pudo encontrar el token de seguridad.';
+            resetButton();
             return Promise.reject(new Error("Token CSRF no encontrado"));
         }
         const token = tokenElement.getAttribute("content");

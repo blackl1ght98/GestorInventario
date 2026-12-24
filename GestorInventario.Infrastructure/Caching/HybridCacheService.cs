@@ -1,5 +1,4 @@
 ﻿using GestorInventario.Application.Interfaces.Caching;
-using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using StackExchange.Redis;

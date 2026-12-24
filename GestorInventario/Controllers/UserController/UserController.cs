@@ -3,7 +3,7 @@ using GestorInventario.Application.Interfaces.Data;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
-using GestorInventario.Extensions;
+
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Users;
 using Microsoft.AspNetCore.Authorization;

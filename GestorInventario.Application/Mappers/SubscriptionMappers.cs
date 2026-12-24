@@ -1,8 +1,5 @@
-﻿
-using GestorInventario.Domain.Models;
+﻿using GestorInventario.Domain.Models;
 using System.Globalization;
-
-using GestorInventario.Application.DTOS.Paypal;
 using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 using GestorInventario.Domain.enums.Paypal;
 
@@ -11,6 +8,7 @@ namespace GestorInventario.Application.Mappers
     public static class SubscriptionMappers
     {
         private static readonly DateTime MinSqlDate = new DateTime(1753, 1, 1);
+
         /// <summary>
         /// Compara una suscripción existente con datos nuevos de PayPal.
         /// Si hay cambios, actualiza la entidad existente y devuelve true.
@@ -54,30 +52,31 @@ namespace GestorInventario.Application.Mappers
         private static bool AreEqual(SubscriptionDetails a, SubscriptionDetails b)
         {
             return a.PlanId == b.PlanId
-                && a.Status == b.Status
-                && a.StartTime == b.StartTime
-                && a.StatusUpdateTime == b.StatusUpdateTime
-                && a.SubscriberName == b.SubscriberName
-                && a.SubscriberEmail == b.SubscriberEmail
-                && a.PayerId == b.PayerId
-                && a.OutstandingBalance == b.OutstandingBalance
-                && a.OutstandingCurrency == b.OutstandingCurrency
-                && a.NextBillingTime == b.NextBillingTime
-                && a.LastPaymentTime == b.LastPaymentTime
-                && a.LastPaymentAmount == b.LastPaymentAmount
-                && a.LastPaymentCurrency == b.LastPaymentCurrency
-                && a.FinalPaymentTime == b.FinalPaymentTime
-                && a.CyclesCompleted == b.CyclesCompleted
-                && a.CyclesRemaining == b.CyclesRemaining
-                && a.TotalCycles == b.TotalCycles
-                && a.TrialIntervalUnit == b.TrialIntervalUnit
-                && a.TrialIntervalCount == b.TrialIntervalCount
-                && a.TrialTotalCycles == b.TrialTotalCycles
-                && a.TrialFixedPrice == b.TrialFixedPrice;
+                   && a.Status == b.Status
+                   && a.StartTime == b.StartTime
+                   && a.StatusUpdateTime == b.StatusUpdateTime
+                   && a.SubscriberName == b.SubscriberName
+                   && a.SubscriberEmail == b.SubscriberEmail
+                   && a.PayerId == b.PayerId
+                   && a.OutstandingBalance == b.OutstandingBalance
+                   && a.OutstandingCurrency == b.OutstandingCurrency
+                   && a.NextBillingTime == b.NextBillingTime
+                   && a.LastPaymentTime == b.LastPaymentTime
+                   && a.LastPaymentAmount == b.LastPaymentAmount
+                   && a.LastPaymentCurrency == b.LastPaymentCurrency
+                   && a.FinalPaymentTime == b.FinalPaymentTime
+                   && a.CyclesCompleted == b.CyclesCompleted
+                   && a.CyclesRemaining == b.CyclesRemaining
+                   && a.TotalCycles == b.TotalCycles
+                   && a.TrialIntervalUnit == b.TrialIntervalUnit
+                   && a.TrialIntervalCount == b.TrialIntervalCount
+                   && a.TrialTotalCycles == b.TrialTotalCycles
+                   && a.TrialFixedPrice == b.TrialFixedPrice;
         }
+
         public static SubscriptionDetails MapPayPalSubscriptionToEntity(
-        PaypalSubscriptionDto paypalResponse,
-        PlanDetails? plan)
+            PaypalSubscriptionDto paypalResponse,
+            PlanDetails? plan)
         {
             var billingInfo = paypalResponse.BillingInfo;
 
@@ -141,7 +140,8 @@ namespace GestorInventario.Application.Mappers
 
         private static decimal ParseDecimal(string? value)
         {
-            return value != null && decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var result)
+            return value != null &&
+                   decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var result)
                 ? result
                 : 0;
         }
@@ -164,8 +164,8 @@ namespace GestorInventario.Application.Mappers
 
             // Calcular desde ciclos totales
             var totalCycles = billingInfo?.CycleExecutions?.LastOrDefault()?.TotalCycles
-                            ?? plan?.TrialTotalCycles
-                            ?? 0;
+                              ?? plan?.TrialTotalCycles
+                              ?? 0;
 
             // Plan indefinido (0 ciclos = infinito)
             if (totalCycles == 0)
@@ -187,7 +187,8 @@ namespace GestorInventario.Application.Mappers
             };
         }
 
-        public static SubscriptionDto MapToDto(SubscriptionDetails detallesSuscripcion,   PaypalSubscriptionDto subscription, string planId)
+        public static SubscriptionDto MapToDto(SubscriptionDetails detallesSuscripcion,
+            PaypalSubscriptionDto subscription, string planId)
         {
             bool enPeriodoPruebaActivo =
                 detallesSuscripcion.Status.ToEstadoSuscripcion() == EstadoSuscripcion.ACTIVE &&
@@ -227,4 +228,3 @@ namespace GestorInventario.Application.Mappers
         }
     }
 }
-

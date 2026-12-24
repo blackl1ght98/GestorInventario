@@ -1,5 +1,6 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
+﻿
 using GestorInventario.Application.DTOS.Paypal.Subscriptions;
+using GestorInventario.ViewModels.Paypal;
 
 namespace GestorInventario.Projections;
 

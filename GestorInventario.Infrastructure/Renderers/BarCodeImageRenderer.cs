@@ -8,7 +8,6 @@ namespace GestorInventario.Infrastructure.Renderers
 {
     public class BarCodeImageRenderer : IBarCodeImageRenderer
     {
-
         public Task<byte[]> RenderAsync(string barcode, BarcodeType type)
         {
             if (string.IsNullOrEmpty(barcode))
@@ -35,7 +34,8 @@ namespace GestorInventario.Infrastructure.Renderers
             int textAreaHeight = 25;
             int totalHeight = pixelData.Height + textAreaHeight;
 
-            using var bitmapFinal = new SKBitmap(pixelData.Width, totalHeight, SKColorType.Rgba8888, SKAlphaType.Opaque);
+            using var bitmapFinal =
+                new SKBitmap(pixelData.Width, totalHeight, SKColorType.Rgba8888, SKAlphaType.Opaque);
             using var canvas = new SKCanvas(bitmapFinal);
             canvas.Clear(SKColors.White);
 
@@ -43,7 +43,8 @@ namespace GestorInventario.Infrastructure.Renderers
             var bitmapInfo = bitmapFinal.Info;
             int rowBytes = bitmapInfo.RowBytes;
             // Solo necesitamos copiar la región del barcode, sin la franja de texto.
-            using var bitmapBarcode = new SKBitmap(pixelData.Width, pixelData.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+            using var bitmapBarcode =
+                new SKBitmap(pixelData.Width, pixelData.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
             var src = bitmapBarcode.GetPixels(out var srcLength);
             if (src == IntPtr.Zero || srcLength < pixelData.Pixels.Length)
                 throw new InvalidOperationException("No se pudo reservar el buffer para el código de barras.");
@@ -58,7 +59,6 @@ namespace GestorInventario.Infrastructure.Renderers
             {
                 Color = SKColors.Black,
                 IsAntialias = true,
-                
             };
 
             float textX = pixelData.Width / 2f;

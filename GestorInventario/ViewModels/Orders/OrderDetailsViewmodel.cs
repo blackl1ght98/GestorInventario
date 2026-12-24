@@ -1,4 +1,4 @@
-﻿using GestorInventario.Domain.Models;
+﻿
 
 namespace GestorInventario.ViewModels.Orders
 {

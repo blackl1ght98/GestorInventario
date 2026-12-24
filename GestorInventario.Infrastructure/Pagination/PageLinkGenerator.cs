@@ -1,12 +1,10 @@
 ﻿using GestorInventario.Application.Interfaces.MetodosPaginacion;
-using GestorInventario.Shared.Utilities;
 using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.Infrastructure.Pagination
 {
-    public class PageLinkGenerator: IPageLinkGenerator
+    public class PageLinkGenerator : IPageLinkGenerator
     {
-     
         /// <summary>Genera los enlaces de paginación alrededor de la página actual.</summary>
         public List<PaginasModel> GenerarListaPaginas(int totalPaginas, int paginaActual, int? radio = 3)
         {
@@ -28,8 +26,5 @@ namespace GestorInventario.Infrastructure.Pagination
 
             return paginas;
         }
-       
     }
-
 }
-

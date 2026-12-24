@@ -106,7 +106,6 @@ namespace GestorInventario.Infrastructure.Repositories.PedidoRepository
 
         public async Task<OperationResult<string>> EliminarCarritoAsync(Pedidos pedido)
         {
-           
             if (pedido.DetallePedido == null || !pedido.DetallePedido.Any())
             {
                 pedido.DetallePedido = await _context.DetallePedido
@@ -190,7 +189,8 @@ namespace GestorInventario.Infrastructure.Repositories.PedidoRepository
             return new DashboardResumenDto
             {
                 PedidosPagados = await pedidos.CountAsync(p => p.EstadoPedido == EstadoPedido.Pagado.ToString()),
-                PedidosReembolsados = await pedidos.CountAsync(p => p.EstadoPedido == EstadoPedido.Rembolsado.ToString()),
+                PedidosReembolsados =
+                    await pedidos.CountAsync(p => p.EstadoPedido == EstadoPedido.Rembolsado.ToString()),
                 PedidosEntregados = await entregados.CountAsync(),
                 PedidosCancelados = await pedidos.CountAsync(p => p.EstadoPedido == EstadoPedido.Cancelado.ToString()),
                 PedidosHoy = await pedidos.CountAsync(p => p.FechaPedido >= hoy && p.FechaPedido < finHoy),

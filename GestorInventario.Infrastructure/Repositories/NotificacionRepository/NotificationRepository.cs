@@ -15,24 +15,35 @@ namespace GestorInventario.Infrastructure.Repositories.NotificacionRepository
         {
             _context = context;
         }
-        public async Task<OperationResult<string>> CrearNotificacionAsync(Notificacion notificacion) =>
-            await _context.ExecuteWriteMessageAsync<string>(
-                () => _context.AddEntityAsync(notificacion), "Notificacion agregada con exito");
+
+        public async Task<OperationResult<string>> CrearNotificacionAsync(Notificacion notificacion)
+        {
+            return await _context.ExecuteInTransactionAsync(async () =>
+            {
+               await _context.AddEntityAsync(notificacion);
+                return OperationResult<string>.Ok();
+            });
+        }
+           
        
         public IQueryable<Notificacion> ObtenerNotificaciones(int usuarioId)
         {
             var notificaciones = _context.Notificacion.Where(u=>u.UsuarioId==usuarioId).OrderByDescending(x=>x.FechaCreacion).AsQueryable();
             return notificaciones;
         }
-        public async Task<OperationResult<string>> MarcarNotificacionComoLeidaAsync(int id) =>
-            await _context.ExecuteFindAndUpdateAsync<Notificacion>(
-                new object[] { id },
-                async notificacion =>
-                {
-                    notificacion.Leida = true;
-                    await _context.UpdateEntityAsync(notificacion);
-                },
-                "Notificacion marcada con exito");
+        public async Task<OperationResult<string>> MarcarNotificacionComoLeidaAsync(int id)
+        {
+            return await _context.ExecuteInTransactionAsync(async () =>
+            {
+                var notificacion = await _context.Notificacion.FindAsync(id);
+                if (notificacion is null)
+                    return OperationResult<string>.Fail();
+
+                notificacion.Leida = true;
+                await _context.UpdateEntityAsync(notificacion);
+                return OperationResult<string>.Ok("Notificacion marcada con exito");
+            });
+        }
         public async Task<OperationResult<string>> MarcarTodasNotificacionesComoLeidasAsync(int usuarioId)
         {
             return await _context.ExecuteInTransactionAsync(async () =>

@@ -1,6 +1,6 @@
 ﻿using GestorInventario.Application.DTOS.Paypal.Subscriptions;
 
-namespace GestorInventario.Application.DTOS.Paypal;
+namespace GestorInventario.ViewModels.Paypal;
 
 public class PlanViewModel
 {

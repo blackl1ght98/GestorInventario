@@ -1,6 +1,5 @@
 ﻿using System.Net.Http.Headers;
 using System.Text;
-
 using GestorInventario.Application.Interfaces.Payments;
 using GestorInventario.Infrastructure.Configuration;
 using GestorInventario.Infrastructure.ExternalServices.Response;
@@ -112,7 +111,7 @@ namespace GestorInventario.Infrastructure.Paypal
                 if (!response.IsSuccessStatusCode)
                     return OperationResult<T>.Fail(
                         describeError?.Invoke((int)response.StatusCode, body)
-                            ?? $"PayPal error {(int)response.StatusCode}: {body}");
+                        ?? $"PayPal error {(int)response.StatusCode}: {body}");
 
                 if (typeof(T) == typeof(string))
                     return OperationResult<T>.Ok((T)(object)body);

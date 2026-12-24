@@ -1,5 +1,6 @@
-﻿
+﻿using GestorInventario.Application.DTOS.Email;
 using GestorInventario.Application.DTOS.Paypal.Refunds;
+using GestorInventario.Application.Interfaces.EmailServices;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
@@ -32,11 +33,12 @@ namespace GestorInventario.Application.Services.Refunds
         private readonly IPaymentService _paymentService;
         private readonly IUserRepository _userRepository;
         private readonly IProductRepository _productRepository;
+        private readonly IEmailService _emailService;
 
         public RefundService(IPedidoRepository pedidoRepository, ICurrentUserAccessor currentUserAccesor,
             IPaypalRepository paypalRepository, IPaymentService paymentService, IUserRepository userRepository,
             IProductRepository productRepository, IPaypalOrderService paypalOrderService,
-            IPaypalRefundService paypalRefundService, ILogger<RefundService> logger)
+            IPaypalRefundService paypalRefundService, IEmailService emailService, ILogger<RefundService> logger)
         {
             _pedidoRepository = pedidoRepository;
             _currentUserAccesor = currentUserAccesor;
@@ -47,6 +49,7 @@ namespace GestorInventario.Application.Services.Refunds
             _paymentService = paymentService;
             _userRepository = userRepository;
             _productRepository = productRepository;
+            _emailService = emailService;
         }
 
         // ============================================
@@ -216,7 +219,7 @@ namespace GestorInventario.Application.Services.Refunds
             {
                 return OperationResult<RembolsoTotal>.Ok();
             }
-          
+
             // 3/7. Obtener la captura de PayPal del pedido.
             var capturas = await _pedidoRepository.ObtenerCapturasPorPedidoAsync(request.PedidoId);
             var captura = capturas.FirstOrDefault();
@@ -428,6 +431,89 @@ namespace GestorInventario.Application.Services.Refunds
             }
 
             return OperationResult<string>.Ok();
+        }
+
+        public async Task<OperationResult<string>> EnviarEmailNotificacionRembolsoAsync(
+            int pedidoId, IEnumerable<int> detalleIdsReembolsados, decimal montoReembolsado, string motivo)
+        {
+            try
+            {
+                var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
+
+                if (pedido == null)
+                {
+                    _logger.LogWarning("No se encontró el pedido con ID {PedidoId}", pedidoId);
+                    return OperationResult<string>.Fail("Pedido no encontrado");
+                }
+
+                pedido.DetallePedido = await _pedidoRepository.ObtenerDetallesPorPedidoAsync(pedidoId);
+                var pedidoUsuario = await _userRepository.ObtenerUsuarioPorIdAsync(pedido.IdUsuario);
+                if (pedidoUsuario is null)
+                {
+                    _logger.LogWarning("No se encontró el usuario {UsuarioId} del pedido {PedidoId}",
+                        pedido.IdUsuario, pedidoId);
+                    return OperationResult<string>.Fail("Usuario del pedido no encontrado");
+                }
+
+                var usuarioPedido = pedidoUsuario.Email ?? "Email no disponible";
+                var nombreCliente = pedidoUsuario.NombreCompleto ?? "Cliente";
+
+
+                var detallesReembolsados = pedido.DetallePedido
+                    .Where(d => detalleIdsReembolsados.Contains(d.Id))
+                    .ToList();
+
+                var productosPorId = (await _productRepository.ObtenerProductosPorIdsAsync(
+                        detallesReembolsados.Select(d => d.ProductoId).Distinct()))
+                    .ToDictionary(p => p.Id);
+
+                var productos = detallesReembolsados.Select(d =>
+                {
+                    var producto = productosPorId.GetValueOrDefault(d.ProductoId);
+                    var precioUnitario = producto?.Precio ?? 0;
+                    var (subtotalSinIva, iva, totalConIva) =
+                        CalculadoraFiscal.CalcularCosteProducto(precioUnitario, d.Cantidad);
+
+                    return new RefundItemsDto
+                    {
+                        ItemName = producto?.NombreProducto ?? "N/A",
+                        ItemQuantity = d.Cantidad,
+                        ItemPrice = precioUnitario,
+                        ItemCurrency = pedido.Currency,
+                        ItemSku = producto?.Descripcion ?? "N/A",
+                        PrecioUnitario = precioUnitario,
+                        SubtotalSinIva = subtotalSinIva,
+                        Iva = iva,
+                        TotalConIva = totalConIva,
+                    };
+                }).ToList();
+
+                var correo = new EmailReembolsoAprobadoDto
+                {
+                    NumeroPedido = pedido.NumeroPedido,
+                    NombreCliente = nombreCliente,
+                    EmailCliente = usuarioPedido,
+                    FechaRembolso = DateTime.UtcNow,
+                    CantidadADevolver = montoReembolsado,
+                    MotivoRembolso = motivo,
+                    Productos = productos,
+                    EsReembolsoTotal = detallesReembolsados.Count == pedido.DetallePedido.Count
+                };
+
+                var envio = await _emailService.EnviarNotificacionRembolsoAsync(correo);
+                if (!envio.Success)
+                {
+                    return OperationResult<string>.Fail(envio.Message);
+                }
+
+                return OperationResult<string>.Ok("Correo de notificación de reembolso enviado correctamente");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al enviar notificación de reembolso para el pedido ID {PedidoId}",
+                    pedidoId);
+                return OperationResult<string>.Fail("Error al enviar el correo");
+            }
         }
     }
 }

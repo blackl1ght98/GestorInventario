@@ -38,30 +38,7 @@ namespace GestorInventario.Infrastructure.Extensions
                 return OperationResult<T>.Ok(result, message);
             });
 
-        /// <summary>Escribe dentro de la transacción y devuelve solo el mensaje de confirmación.</summary>
-        public static Task<OperationResult<T>> ExecuteWriteMessageAsync<T>(
-            this DbContext context, Func<Task> write, string message) =>
-            context.ExecuteInTransactionAsync(async () =>
-            {
-                await write();
-                return OperationResult<T>.Ok(message);
-            });
-
-        /// <summary>Busca por clave, aplica una acción y devuelve Fail si no existe.</summary>
-        public static async Task<OperationResult<string>> ExecuteFindAndUpdateAsync<T>(
-            this DbContext context, object[] keyValues, Func<T, Task> action, string okMessage)
-            where T : class
-        {
-            return await context.ExecuteInTransactionAsync(async () =>
-            {
-                var entity = await context.Set<T>().FindAsync(keyValues);
-                if (entity is null)
-                    return OperationResult<string>.Fail();
-
-                await action(entity);
-                return OperationResult<string>.Ok(okMessage);
-            });
-        }
+    
 
         public static IQueryable<DetallePedido> DelPedido(
             this IQueryable<DetallePedido> query, int pedidoId) =>

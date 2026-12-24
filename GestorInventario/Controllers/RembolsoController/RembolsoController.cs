@@ -1,4 +1,4 @@
-﻿using GestorInventario.Application.DTOS.Paypal;
+﻿
 using GestorInventario.Application.DTOS.Paypal.Refunds;
 using GestorInventario.Application.Interfaces.BackgroundServices;
 using GestorInventario.Application.Interfaces.Repositories;
@@ -6,7 +6,6 @@ using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Domain.Common;
 using GestorInventario.Extensions;
-
 using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Paypal;
 using GestorInventario.ViewModels.Refunds;
@@ -104,7 +103,7 @@ namespace GestorInventario.Controllers.RembolsoController
 
                 _background.Enqueue(async (sp, ct) =>
                 {
-                    var notificar = sp.GetRequiredService<IRefundNotification>();
+                    var notificar = sp.GetRequiredService<IRefundService>();
                     await notificar.EnviarEmailNotificacionRembolsoAsync(
                         finalResult.PedidoId,
                         finalResult.DetallesIds,
@@ -143,7 +142,7 @@ namespace GestorInventario.Controllers.RembolsoController
 
                 _background.Enqueue(async (sp, ct) =>
                 {
-                    var notificar = sp.GetRequiredService<IRefundNotification>();
+                    var notificar = sp.GetRequiredService<IRefundService>();
                     await notificar.EnviarEmailNotificacionRembolsoAsync(
                         datos.pedidoId,
                         new[] { datos.detalleId },
