@@ -124,8 +124,11 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailService
                 }
 
                 string textoEnlace = GenerateSecureToken();
-                await ActualizarEmailVerificationTokenAsync(usuarioId, textoEnlace);
-
+              var actualizar=  await ActualizarEmailVerificationTokenAsync(usuarioId, textoEnlace);
+              if (!actualizar.Success)
+              {
+                  return OperationResult<string>.Fail(actualizar.Message);
+              }
                 // 2. Solo preparar el modelo y enviar el correo
                 var model = new ResetPasswordEmailViewmodel
                 {

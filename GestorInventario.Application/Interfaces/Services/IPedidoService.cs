@@ -15,5 +15,7 @@ namespace GestorInventario.Application.Interfaces.Services
 
         Task<OperationResult<string>> AgregarInfoTrackingAsync(int pedidoId, string tracking, string carrier);
         Task<OperationResult<PedidoDetalleDto>> ObtenerDetallesPedidoAsync(int id);
+        Task<OperationResult<string>> CancelarPedidoAsync(int pedidoId);
+        Task<OperationResult<string>> ConfirmarEntregaAsync(int pedidoId);
     }
 }

@@ -244,8 +244,7 @@ namespace GestorInventario.Controllers.UserController
                 {
                     return View(userVM);
                 }
-                // El layout (_Alerts) la muestra y la consume en la página siguiente,
-                // así que no puede colarse en vistas de otros módulos.
+               
                 TempData["SuccessMessage"] = result.Message;
               
                 return RedirectToAction(nameof(Edit));
@@ -321,7 +320,7 @@ namespace GestorInventario.Controllers.UserController
             var currentUserId = _currentUserAccessor.GetCurrentUserId();
             if (request.Id == currentUserId)
             {
-                // JSON, no redirect: el fetch del script no puede parsear HTML.
+              
                 return Json(new
                 {
                     success = false,

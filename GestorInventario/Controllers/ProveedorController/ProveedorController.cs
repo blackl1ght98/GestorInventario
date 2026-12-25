@@ -10,39 +10,36 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 
-
 namespace GestorInventario.Controllers.ProveedorController
 {
     [Authorize(Policy = "EsAdministrador")]
     public class ProveedorController : Controller
     {
-        
-        private readonly ILogger<ProveedorController> _logger;       
+        private readonly ILogger<ProveedorController> _logger;
         private readonly IPolicyExecutor _policyExecutor;
         private readonly IPaginationService _paginationService;
-        private readonly IProviderService  _providerService;
-         private readonly IUnitOfWork _unitOfWork;
-        public ProveedorController( 
-            ILogger<ProveedorController> logger, 
-            IPolicyExecutor policyExecutor, 
+        private readonly IProviderService _providerService;
+        private readonly IUnitOfWork _unitOfWork;
+
+        public ProveedorController(
+            ILogger<ProveedorController> logger,
+            IPolicyExecutor policyExecutor,
             IPaginationService pagination,
             IProviderService providerService,
             IUnitOfWork unitOfWork)
-        {           
-            _logger = logger;                
+        {
+            _logger = logger;
             _policyExecutor = policyExecutor;
             _paginationService = pagination;
             _providerService = providerService;
             _unitOfWork = unitOfWork;
         }
-      
-     
+
+
         public async Task<IActionResult> Index(string buscar, [FromQuery] Paginacion paginacion)
         {
             try
             {
-                
-
                 var proveedores = _unitOfWork.ProviderRepository.ObtenerProveedores();
 
                 ViewData["Buscar"] = buscar;
@@ -50,18 +47,19 @@ namespace GestorInventario.Controllers.ProveedorController
                 {
                     proveedores = proveedores.Where(s => s.NombreProveedor.Contains(buscar));
                 }
+
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     proveedores,
                     paginacion,
                     p => new ProveedorViewmodel
                     {
-                        Id =  p.Id,
+                        Id = p.Id,
                         NombreProveedor = p.NombreProveedor,
                         Contacto = p.Contacto,
                         Direccion = p.Direccion,
                         NombreUsuario = p.IdUsuarioNavigation.NombreCompleto,
                     });
-                           
+
                 return View(viewModel);
             }
             catch (Exception ex)
@@ -70,43 +68,43 @@ namespace GestorInventario.Controllers.ProveedorController
                 return RedirectToAction("Error", "Home");
             }
         }
+
         public async Task<IActionResult> Create()
         {
-            
-
             // Cargar los usuarios desde la base de datos
-            var usuarios = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuariosAsync());
+            var usuarios =
+                await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuariosAsync());
 
             var model = new SupplierFormViewModel
             {
-                
                 Usuarios = usuarios.ToSelectList(
-                    u => u.Id,                     
-                    u => u.NombreCompleto,         
-                    placeholder: "Seleccione un usuario..."  
+                    u => u.Id,
+                    u => u.NombreCompleto,
+                    placeholder: "Seleccione un usuario..."
                 )
             };
             return View(model);
         }
-        
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(SupplierFormViewModel model)
         {
             try
             {
-              
-               
                 if (!ModelState.IsValid)
                 {
-                    var usuarios = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuariosAsync());
+                    var usuarios =
+                        await _policyExecutor.ExecutePolicyAsync(() =>
+                            _unitOfWork.UserRepository.ObtenerUsuariosAsync());
                     model.Usuarios = usuarios.ToSelectList(
                         u => u.Id,
                         u => u.NombreCompleto,
                         placeholder: "Seleccione un usuario..."
                     );
-                    return View(model);  
+                    return View(model);
                 }
+
                 var dto = new CrearProveedorDto
                 {
                     NombreProveedor = model.NombreProveedor,
@@ -114,7 +112,8 @@ namespace GestorInventario.Controllers.ProveedorController
                     Direccion = model.Direccion,
                     IdUsuario = model.IdUsuario,
                 };
-                var proveedor = await _policyExecutor.ExecutePolicyAsync(() => _providerService.CrearProveedorAsync(dto));
+                var proveedor =
+                    await _policyExecutor.ExecutePolicyAsync(() => _providerService.CrearProveedorAsync(dto));
                 if (!proveedor.IsSuccess)
                 {
                     TempData["ErrorMessage"] = proveedor.Message;
@@ -122,36 +121,32 @@ namespace GestorInventario.Controllers.ProveedorController
                 }
 
                 return RedirectToAction(nameof(Index));
-                
-              
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al crear el proveedor");
                 return RedirectToAction("Error", "Home");
             }
-
-
         }
+
         public async Task<IActionResult> Delete(int id)
         {
             try
             {
-                
-
-                var proveedor = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.ProviderRepository.ObtenerProveedorIdAsync(id));
+                var proveedor = await _policyExecutor.ExecutePolicyAsync(() =>
+                    _unitOfWork.ProviderRepository.ObtenerProveedorIdAsync(id));
                 if (proveedor == null)
                 {
                     _logger.LogInformation("Proveedor no encontrado");
                     return RedirectToAction(nameof(Index));
                 }
-                var viewmodel = new DeleteSupplierViewmodel 
+
+                var viewmodel = new DeleteSupplierViewmodel
                 {
                     Id = id,
-                    NombreProveedor=proveedor.NombreProveedor,
-                    Contacto=proveedor.Contacto,
-                    Direccion=proveedor.Direccion,
-                
+                    NombreProveedor = proveedor.NombreProveedor,
+                    Contacto = proveedor.Contacto,
+                    Direccion = proveedor.Direccion,
                 };
                 return View(viewmodel);
             }
@@ -162,53 +157,50 @@ namespace GestorInventario.Controllers.ProveedorController
             }
         }
 
-       
+
         [HttpPost, ActionName("DeleteConfirmed")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int Id)
         {
             try
             {
-             
-               
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EliminarProveedorAsync(Id));
+                var success =
+                    await _policyExecutor.ExecutePolicyAsync(() => _providerService.EliminarProveedorAsync(Id));
                 if (success.Success)
                 {
                     TempData["SuccessMessage"] = "Los datos se han eliminado con éxito.";
                     return RedirectToAction(nameof(Index));
                 }
-                else
-                {
-                    TempData["ErrorMessage"]=success.Message;
-                    return RedirectToAction(nameof(Delete), new { id = Id });
-                }
-              
+
+                TempData["ErrorMessage"] = success.Message;
+                return RedirectToAction(nameof(Delete), new { id = Id });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al eliminar el proveedor");
                 return RedirectToAction("Error", "Home");
             }
-
         }
-      
+
         public async Task<ActionResult> Edit(int id)
         {
             try
             {
-                var listaUsuarios = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuariosAsync());
+                var listaUsuarios =
+                    await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuariosAsync());
 
                 var usuarios = new SelectList(listaUsuarios, "Id", "NombreCompleto");
 
                 var proveedor = await _unitOfWork.ProviderRepository.ObtenerProveedorIdAsync(id);
-                if(proveedor == null)
+                if (proveedor == null)
                 {
                     _logger.LogInformation("Proveedor no encontrado");
                     return RedirectToAction(nameof(Index));
                 }
+
                 var model = new SupplierFormViewModel
                 {
-                    NombreProveedor= proveedor.NombreProveedor,
+                    NombreProveedor = proveedor.NombreProveedor,
                     Contacto = proveedor.Contacto,
                     Direccion = proveedor.Direccion,
                     IdUsuario = proveedor.IdUsuario,
@@ -221,30 +213,31 @@ namespace GestorInventario.Controllers.ProveedorController
                 _logger.LogError(ex, "Error al mostrar la vista de edicion del proveedor");
                 return RedirectToAction("Error", "Home");
             }
-
         }
+
         //Metodo encargado de editar el proveedor
-        [HttpPost] 
+        [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Edit(SupplierFormViewModel model, int Id)
         {
             try
             {
-                var listaUsuarios = await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuariosAsync());
+                var listaUsuarios =
+                    await _policyExecutor.ExecutePolicyAsync(() => _unitOfWork.UserRepository.ObtenerUsuariosAsync());
 
                 // Validación del modelo (opcional, pero recomendado)
                 if (!ModelState.IsValid)
                 {
-                    
                     model.Usuarios = new SelectList(
-                       listaUsuarios,
+                        listaUsuarios,
                         "Id",
                         "NombreCompleto",
                         model.IdUsuario
                     );
 
-                    return View(model);  
+                    return View(model);
                 }
+
                 var dto = new EditarProveedorDto
                 {
                     Id = Id,
@@ -252,9 +245,9 @@ namespace GestorInventario.Controllers.ProveedorController
                     Direccion = model.Direccion,
                     Contacto = model.Contacto,
                     IdUsuario = model.IdUsuario
-
                 };
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _providerService.EditarProveedorAsync(dto));
+                var success =
+                    await _policyExecutor.ExecutePolicyAsync(() => _providerService.EditarProveedorAsync(dto));
 
                 if (success.Success)
                 {
@@ -267,13 +260,13 @@ namespace GestorInventario.Controllers.ProveedorController
 
                     // Recargar SelectList para mostrarlo en caso de error
                     model.Usuarios = new SelectList(
-                       listaUsuarios,
+                        listaUsuarios,
                         "Id",
                         "NombreCompleto",
                         model.IdUsuario
                     );
 
-                    return View(model); 
+                    return View(model);
                 }
             }
             catch (Exception ex)
@@ -282,6 +275,7 @@ namespace GestorInventario.Controllers.ProveedorController
                 return RedirectToAction("Error", "Home");
             }
         }
+
         [HttpGet]
         public async Task<IActionResult> ObtenerInfoReasignacion(int id)
         {
@@ -301,6 +295,7 @@ namespace GestorInventario.Controllers.ProveedorController
 
             return Json(new { success = true, usuarios });
         }
+
         [HttpPost]
         public async Task<IActionResult> ReasignarProveedores([FromBody] ReasignarProveedoresDto request)
         {
@@ -310,7 +305,5 @@ namespace GestorInventario.Controllers.ProveedorController
 
             return Json(new { success = result.Success, message = result.Message });
         }
-
-
     }
 }

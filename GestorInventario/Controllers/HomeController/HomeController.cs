@@ -9,12 +9,12 @@ namespace GestorInventario.Controllers.HomeController
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
+       
         private readonly IPedidoRepository _pedidoRepository;
 
-        public HomeController(ILogger<HomeController> logger, IPedidoRepository pedidoRepository)
+        public HomeController(IPedidoRepository pedidoRepository)
         {
-            _logger = logger;
+         
             _pedidoRepository = pedidoRepository;
         }
 

@@ -11,4 +11,5 @@ public class PlanViewModel
     public required string Id { get; init; }
     public required string productId { get; init; }
     public string CurrencyCode { get; set; }
+    public int NumeroUsuarioSubscritos { get; set; }
 }

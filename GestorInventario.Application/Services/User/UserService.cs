@@ -86,7 +86,11 @@ namespace GestorInventario.Application.Services.User
                         var correo = await _emailService.SendRegisterEmailAsync(
                             new EmailDto { ToEmail = model.Email }, usuario.Id);
                         if (!correo.IsSuccess)
+                        {
                             _logger.LogWarning("No se pudo enviar el email de confirmación");
+                            return  OperationResult<string>.Fail(correo.Message);
+                        }
+                            
                     }
                     return OperationResult<string>.Ok("Usuario creado correctamente");
                 });
@@ -134,10 +138,11 @@ namespace GestorInventario.Application.Services.User
                             new EmailDto { ToEmail = dto.Email }, resultado.Id);
 
                         if (!correo.Success)
+                        {
                             _logger.LogWarning("Error al enviar correo de confirmación: {Error}", correo.Message);
-                        else
-                            _logger.LogInformation("Correo de confirmación enviado al usuario {UserId}", resultado.Id);
-
+                            return  OperationResult<string>.Fail(correo.Message);
+                        }
+                        _logger.LogInformation("Correo de confirmación enviado al usuario {UserId}", resultado.Id);
                         // Revocar todas las sesiones activas tras cambiar el email
                         await _refreshTokenStore.RevokeAllAsync(resultado.Id);
                     }

@@ -34,7 +34,10 @@ namespace GestorInventario.Application.Services.Syncs
                 if (PayPalPlanMapper.HasChanges(existingPlan, planDto))
                 {
                     PayPalPlanMapper.ApplyToExistingPlan(existingPlan, planDto);
-                    await _paypalRepository.ActualizarPlanAsync(existingPlan);
+                    var actualizado = await _paypalRepository.ActualizarPlanAsync(existingPlan);
+                    if (!actualizado.Success)
+                        return OperationResult<int>.Fail(actualizado.Message);
+
                     actualizados++;
                 }
             }

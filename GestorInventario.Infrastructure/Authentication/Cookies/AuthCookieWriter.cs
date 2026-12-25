@@ -19,7 +19,7 @@ public static class AuthCookieWriter
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.None,
+            SameSite = SameSiteMode.Lax,
             IsEssential = true,
             Path = "/"
         };
@@ -53,7 +53,7 @@ public static class AuthCookieWriter
     {
         HttpOnly = true,
         Secure = true,
-        SameSite = SameSiteMode.None,
+        SameSite = SameSiteMode.Lax,
         IsEssential = true,
         Path = "/"
     };

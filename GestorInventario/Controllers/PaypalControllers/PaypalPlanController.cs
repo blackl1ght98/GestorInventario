@@ -85,6 +85,8 @@ namespace GestorInventario.Controllers.PaypalControllers
 
                 var monedas = await _policyExecutor.ExecutePolicyAsync(() =>
                     _unitOfWork.CarritoRepository.ObtenerMonedasAsync());
+                var conteosSuscriptores = await _policyExecutor.ExecutePolicyAsync(() =>
+                    _unitOfWork.PaypalRepository.ObtenerConteoUsuariosSuscritosPorPlanAsync());
                 var viewModel = await _paginationService.PaginarYMapearAsync(
                     queryable,
                     paginacion,
@@ -96,7 +98,8 @@ namespace GestorInventario.Controllers.PaypalControllers
                         CurrencyCode = p.CurrencyCode,
                         Description = p.Description,
                         Name = p.Name,
-                        Status = p.Status
+                        Status = p.Status,
+                        NumeroUsuarioSubscritos = conteosSuscriptores.GetValueOrDefault(p.Id)
                     });
                
 

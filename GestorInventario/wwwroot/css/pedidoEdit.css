@@ -89,18 +89,17 @@
 }
 
 @media (max-width: 576px) {
-    .card
+    .card {
+        margin: 1rem;
+    }
 
-{
-    margin: 1rem;
-}
+    .card-header h2 {
+        font-size: 1.25rem;
+    }
 
-.card-header h2 {
-    font-size: 1.25rem;
-}
-
-.btn {
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
+    .btn {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
 }
 

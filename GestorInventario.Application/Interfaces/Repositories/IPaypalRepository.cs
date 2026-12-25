@@ -14,6 +14,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
         Task<LogRembolso?> ObtenerRembolsoPorNumeroPedidoAsync(string numeroPedido);
         Task<UserSubscription?> ObtenerSuscripcionUsuarioAsync(int userId, string subscriptionId);
         Task<List<UserSubscription>> ObtenerUsuariosSuscritosAlPlanAsync(string planId);
+        Task<Dictionary<string, int>> ObtenerConteoUsuariosSuscritosPorPlanAsync();
         IQueryable<PlanDetails> ObtenerPlanes();
         IQueryable<LogRembolso> ObtenerRembolsos();
         Task<LogRembolso?> ObtenerLogRembolsoAsync(int pedidoId);

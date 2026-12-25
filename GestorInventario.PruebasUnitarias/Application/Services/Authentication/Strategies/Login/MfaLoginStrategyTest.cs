@@ -60,6 +60,9 @@ public class MfaLoginStrategyTest
         var modelo = CrearModelo();
         _authServiceMock.Setup(a => a.Login(modelo))
             .ReturnsAsync(OperationResult<(int, string)>.Ok((42, "test@test.com")));
+        _emailServiceMock.Setup(e => e.SendMfaCodeEmailAsync(
+                It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync(OperationResult<string>.Ok("Código MFA enviado"));
 
         var resultado = await _sut.AuthenticateAsync(modelo);
 

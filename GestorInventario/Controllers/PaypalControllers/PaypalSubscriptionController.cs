@@ -49,7 +49,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         {
             // Define las URLs de retorno y cancelación
             string returnUrl = Url.Action("ConfirmarSuscripcion", "PaypalSubscription", null, Request.Scheme);
-            string cancelUrl = Url.Action("CancelarSuscripcion", "PaypalSubscription", null, Request.Scheme);
+            string cancelUrl = Url.Action("CancelSuscripcion", "PaypalSubscription", null, Request.Scheme);
             try
             {
                 var approvalUrl =
@@ -113,6 +113,11 @@ namespace GestorInventario.Controllers.PaypalControllers
                 TempData["ErrorMessage"] = $"Error al confirmar la suscripción: {ex.Message}";
                 return RedirectToAction("Error", "Home");
             }
+        }
+
+        public async Task<IActionResult> CancelSuscripcion()
+        {
+            return RedirectToAction("MostrarPlanes", "PaypalPlan");
         }
 
         [HttpPost]
@@ -220,13 +225,6 @@ namespace GestorInventario.Controllers.PaypalControllers
 
             try
             {
-                if (string.IsNullOrEmpty(id))
-                {
-                    _logger.LogWarning("El id de la suscripción es requerido");
-                    TempData["ErrorMessage"] = "ID de suscripción requerido.";
-                    return RedirectToAction("Error", "Home");
-                }
-
                 // 1. Obtener datos frescos de PayPal (con política de reintentos)
                 var subscriptionDetails = await _policyExecutor.ExecutePolicyAsync(() =>
                     _paypalSubscriptionService.ObtenerDetallesSuscripcionAsync(id));
@@ -242,7 +240,6 @@ namespace GestorInventario.Controllers.PaypalControllers
                 if (string.IsNullOrEmpty(planId))
                 {
                     _logger.LogWarning("El planId de la suscripción {SubscriptionId} es nulo o vacío", id);
-                    TempData["ErrorMessage"] = "No se encontró el plan asociado a la suscripción.";
                     return RedirectToAction("Error", "Home");
                 }
 

@@ -61,8 +61,11 @@ namespace GestorInventario.Application.Services.Carrito
                 }
 
                 // 3. Eliminar 
-                await _pedidoService.EliminarPedidoAsync(carritoActivo.Id);
-
+               var eliminar=  await _pedidoService.EliminarPedidoAsync(carritoActivo.Id);
+               if (!eliminar.Success)
+               {
+                   return;
+               }
                 _logger.LogInformation("Carrito activo vacío eliminado para el usuario {UsuarioId}", usuarioId);
             }
             catch (Exception ex)

@@ -419,7 +419,11 @@ namespace GestorInventario.Application.Services.Payment
             };
             var enviado = await _emailService.EnviarEmailSolicitudRembolsoAsync(emailRembolso);
             if (!enviado.Success)
+            {
                 _logger.LogWarning("No se pudo enviar el email de reembolso: {Error}", enviado.Message);
+                return  OperationResult<string>.Fail(enviado.Message);
+            }
+                
 
             return OperationResult<string>.Ok("Rembolso procesado con exito");
         }

@@ -39,8 +39,11 @@ public class LimpiezaPedidosExpiradosService : BackgroundService
                     foreach (var pedido in pedidosExpirados)
                     {
                         pedido.EstadoPedido = EstadoPedido.Cancelado.ToString();
-                        await unitOfWork.PedidoRepository.ActualizarPedidoAsync(pedido);
-
+                      var pedidos=  await unitOfWork.PedidoRepository.ActualizarPedidoAsync(pedido);
+                      if (!pedidos.Success)
+                      {
+                          return;
+                      }
                         foreach (var detalle in pedido.DetallePedido)
                         {
                             var producto = await unitOfWork.ProductRepository.ObtenerProductoPorIdAsync(detalle.ProductoId);

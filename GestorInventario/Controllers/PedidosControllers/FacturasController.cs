@@ -14,7 +14,8 @@ namespace GestorInventario.Controllers.PedidosControllers
         private readonly IEmailService _emailService;
         private readonly ILogger<FacturasController> _logger;
 
-        public FacturasController(IPdfService pdfService, ICurrentUserAccessor currentUserAccessor, IEmailService emailService, ILogger<FacturasController> logger)
+        public FacturasController(IPdfService pdfService, ICurrentUserAccessor currentUserAccessor,
+            IEmailService emailService, ILogger<FacturasController> logger)
         {
             _pdfService = pdfService;
             _currentUserAccessor = currentUserAccessor;
@@ -37,7 +38,7 @@ namespace GestorInventario.Controllers.PedidosControllers
             if (!resultado.Success)
             {
                 TempData["ErrorMessage"] = resultado.Message ?? "No se pudo generar la factura.";
-                return RedirectToAction("DetallesPagoEjecutado","Payment", new { id });
+                return RedirectToAction("DetallesPagoEjecutado", "Payment", new { id });
             }
 
             var pdfBytes = resultado.Data;
@@ -46,8 +47,9 @@ namespace GestorInventario.Controllers.PedidosControllers
 
             return File(pdfBytes, "application/pdf", fileName);
         }
+
         [HttpGet]
-        [Authorize] 
+        [Authorize]
         public async Task<IActionResult> SendInvoiceByEmail(string id)
         {
             if (string.IsNullOrEmpty(id))
@@ -62,19 +64,20 @@ namespace GestorInventario.Controllers.PedidosControllers
             if (string.IsNullOrEmpty(emailDestinatario))
             {
                 TempData["ErrorMessage"] = "No se encontró email del cliente.";
-                return RedirectToAction("DetallesPagoEjecutado", new { id });
+                return RedirectToAction("DetallesPagoEjecutado", "Payment", new { id });
             }
 
 
             var emailDto = new EmailDto { ToEmail = emailDestinatario };
-          var factura = await _emailService.SendInvoiceEmailAsync(emailDto, id);
-          if (!factura.Success)
-          {
-              TempData["ErrorMessage"] = factura.Message;
-          }
+            var factura = await _emailService.SendInvoiceEmailAsync(emailDto, id);
+            if (!factura.Success)
+            {
+                TempData["ErrorMessage"] = factura.Message;
+                return  RedirectToAction("DetallesPagoEjecutado", "Payment", new { id });
+            }
+
             TempData["SuccessMessage"] = "Factura enviada por email correctamente.";
             return RedirectToAction("Index", "Pedidos");
-            
         }
     }
 }

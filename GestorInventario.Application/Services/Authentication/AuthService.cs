@@ -174,7 +174,9 @@ namespace GestorInventario.Application.Services.Authentication
             usuarioDB.FechaExpiracionContrasenaTemporal = null;
             usuarioDB.ResetTokenUsed = true;
 
-            await _userRepository.ActualizarUsuarioAsync(usuarioDB);
+           await _userRepository.ActualizarUsuarioAsync(usuarioDB);
+           
+
             await _refreshTokenStore.RevokeAllAsync(usuarioDB.Id);
             return OperationResult<string>.Ok("Contraseña cambiada con exito");
         }
@@ -274,8 +276,7 @@ namespace GestorInventario.Application.Services.Authentication
             var user = await _userRepository.ObtenerEmailAsync(email);
 
             if (user == null)
-                return OperationResult<string>.Fail(
-                    "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
+                return OperationResult<string>.Fail("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
 
             var userEmail = await _emailService.SendPasswordResetEmailAsync(new EmailDto
             {
@@ -283,15 +284,13 @@ namespace GestorInventario.Application.Services.Authentication
             }, user.Id);
 
             if (!userEmail.Success)
+            {
                 _logger.LogWarning("Fallo enviando correo de restablecimiento al usuario {UserId}: {Reason}",
                     user.Id, userEmail.Message);
-            else
-                _logger.LogInformation("Correo de restablecimiento enviado al usuario {UserId}", user.Id);
-
+                return OperationResult<string>.Fail(userEmail.Message);
+            }
+            _logger.LogInformation("Correo de restablecimiento enviado al usuario {UserId}", user.Id);
             return OperationResult<string>.Ok("Email enviado");
         }
-
-
-       
     }
 }

@@ -53,6 +53,25 @@ namespace GestorInventario.Infrastructure.Repositories.PaypalRepository
                 .Where(us => us.PaypalPlanId == planId)
                 .ToListAsync();
         }
+
+        /// <summary>
+        /// Cuenta usuarios distintos con suscripción no cancelada por plan (PaypalPlanId).
+        /// Un usuario suscrito a varios planes se cuenta una vez en cada plan.
+        /// </summary>
+        public async Task<Dictionary<string, int>> ObtenerConteoUsuariosSuscritosPorPlanAsync()
+        {
+            var filas = await _context.UserSubscription
+                .Where(us => us.PaypalPlanId != null &&
+                             us.Subscription.Status != EstadoSuscripcion.CANCELLED.ToString())
+                .Select(us => new { us.PaypalPlanId, us.UserId, us.SubscriptionId })
+                .ToListAsync();
+
+            return filas
+                .GroupBy(x => x.PaypalPlanId!)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => x.UserId?.ToString() ?? x.SubscriptionId).Distinct().Count());
+        }
         public IQueryable<SubscriptionDetails> ObtenerSubscripciones()
         {
             return _context.SubscriptionDetails

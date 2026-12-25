@@ -24,6 +24,7 @@ using GestorInventario.Application.Services.Plans;
 using GestorInventario.Application.Services.Producto;
 using GestorInventario.Application.Services.Provider;
 using GestorInventario.Application.Services.Refunds;
+using GestorInventario.Application.Services.Roles;
 using GestorInventario.Application.Services.Subscription;
 using GestorInventario.Application.Services.Syncs;
 using GestorInventario.Application.Services.User;
@@ -115,6 +116,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IRefundService, RefundService>();
             services.AddScoped<IProviderService, ProviderService>();
+            services.AddScoped<IRoleService, RoleService>();
             // Otros servicios de aplicación
 
             services.AddScoped<IPlanService, PlanService>();
@@ -130,7 +132,6 @@ namespace GestorInventario.Infrastructure.Configuration
         public static IServiceCollection AddSingletonServices(this IServiceCollection services)
         {
             // --- Integraciones de Pagos (PayPal) ---
-            services.AddSingleton<IPayPalHttpClient, PayPalHttpClient>();
             services.AddSingleton<IPaypalOrderService, PaypalOrderService>();
             services.AddSingleton<IPaypalOrderTrackingService, PaypalOrderTrackingService>();
             services.AddSingleton<IPaypalSubscriptionService, PaypalSubscriptionService>();

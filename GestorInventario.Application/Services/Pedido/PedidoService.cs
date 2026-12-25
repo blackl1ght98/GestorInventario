@@ -228,4 +228,52 @@ public class PedidoService : IPedidoService
 
         return OperationResult<PedidoDetalleDto>.Ok(dto);
     }
+
+    public async Task<OperationResult<string>> CancelarPedidoAsync(int pedidoId)
+    {
+        var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
+        if (pedido == null) return OperationResult<string>.Fail();
+
+        // Solo se puede cancelar si no está enviado ni entregado
+        if (pedido.EstadoPedido == EstadoPedido.Enviado.ToString()
+            || pedido.EstadoPedido == EstadoPedido.Entregado.ToString())
+            return OperationResult<string>.Fail("No se puede cancelar un pedido ya enviado");
+        if (pedido.EsCarrito)
+        {
+            return OperationResult<string>.Fail("No se puede cancelar un pedido que esta en el carrito");
+           
+        }
+        pedido.EstadoPedido = EstadoPedido.Cancelado.ToString();
+        var actualizar= await _pedidoRepository.ActualizarPedidoAsync(pedido);
+        if (!actualizar.Success)
+        {
+            return OperationResult<string>.Fail(actualizar.Message);
+          
+        }
+        return OperationResult<string>.Ok();
+    }
+
+    public async Task<OperationResult<string>> ConfirmarEntregaAsync(int pedidoId)
+    {
+        var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
+        if (pedido == null)   return OperationResult<string>.Fail();
+
+        if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
+            return OperationResult<string>.Fail("No puedes confirmar la entrega de un pedido cancelado" );
+
+        if (pedido.EstadoPedido == EstadoPedido.Carrito.ToString())
+            return OperationResult<string>.Fail("No se puede confirmar la entrega de un carrito" );
+          
+
+        if (pedido.EstadoPedido != EstadoPedido.Enviado.ToString())
+            return OperationResult<string>.Fail("El pedido no está enviado" );
+          
+        pedido.EstadoPedido = EstadoPedido.Entregado.ToString();
+        var actualizar= await _pedidoRepository.ActualizarPedidoAsync(pedido);
+        if (!actualizar.Success)
+        {
+            return OperationResult<string>.Fail(actualizar.Message);
+        }
+        return OperationResult<string>.Ok();
+    }
 }

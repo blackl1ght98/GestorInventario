@@ -16,13 +16,14 @@ namespace GestorInventario.Controllers.RoleController
         private readonly IPaginationService _paginationService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<RoleController> _logger;
-
+        private readonly IRoleService _roleService;
         public RoleController(IPolicyExecutor policyExecutor, IPaginationService paginationService,
-            IUnitOfWork unitOfWork, ILogger<RoleController> logger)
+            IUnitOfWork unitOfWork,IRoleService roleService, ILogger<RoleController> logger)
         {
             _policyExecutor = policyExecutor;
             _paginationService = paginationService;
             _unitOfWork = unitOfWork;
+            _roleService = roleService;
             _logger = logger;
         }
 
@@ -100,62 +101,18 @@ namespace GestorInventario.Controllers.RoleController
                 return RedirectToAction("Error", "Home");
             }
         }
-
-        //Metodo para editar el rol se llama desde el script ver-usuario-rol.js
         [HttpPost]
         [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> CambiarRol([FromBody] CambiarRolDto request)
         {
             try
             {
-                var usuario = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _unitOfWork.UserRepository.ObtenerUsuarioPorIdAsync(request.Id));
-
-                if (usuario == null)
+                var cambiarRol = await _roleService.CambiarRol(request.Id, request.RolId);
+                if (!cambiarRol.Success)
                 {
-                    return Json(new { success = false, errorMessage = "Usuario no encontrado" });
+                    return Json(new { success = false, errorMessage = cambiarRol.Message });
                 }
-
-                if (usuario.IdRolNavigation == null)
-                {
-                    return Json(new { success = false, errorMessage = "El rol actual del usuario no está definido." });
-                }
-
-                // Obtener todos los roles disponibles
-                var rolesDomainResult = _policyExecutor.ExecutePolicy(() => _unitOfWork.RoleRepository.ObtenerRoles())
-                    .ToList();
-
-                if (!rolesDomainResult.Any())
-                {
-                    return Json(new { success = false, errorMessage = "No se encontraron roles disponibles." });
-                }
-
-                // Buscar el nuevo rol
-                var nuevoRol = rolesDomainResult.FirstOrDefault(r => r.Id == request.RolId);
-                if (nuevoRol == null)
-                {
-                    return Json(new { success = false, errorMessage = "El rol seleccionado no existe." });
-                }
-
-                // Evitar cambio innecesario
-                if (usuario.IdRol == nuevoRol.Id)
-                {
-                    return Json(new { success = false, errorMessage = "El usuario ya tiene el rol seleccionado." });
-                }
-
-                usuario.IdRol = nuevoRol.Id;
-                var actualizar = await _unitOfWork.UserRepository.ActualizarUsuarioAsync(usuario);
-                if (!actualizar.Success)
-                {
-                    return BadRequest(new { success = false, errorMessage = actualizar.Message });
-                }
-
-
-                return Json(new
-                {
-                    success = true,
-                    message = $"El rol del usuario ha sido cambiado a {nuevoRol.Nombre}."
-                });
+                return Json(new { success = true, errorMessage = cambiarRol.Message });
             }
             catch (Exception ex)
             {
@@ -167,5 +124,6 @@ namespace GestorInventario.Controllers.RoleController
                 });
             }
         }
+      
     }
 }

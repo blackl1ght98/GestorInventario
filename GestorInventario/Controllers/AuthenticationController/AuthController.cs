@@ -193,8 +193,7 @@ namespace GestorInventario.Controllers.AuthenticationController
         {
             try
             {
-                // Revocar en servidor antes de borrar las cookies: una copia del
-                // refresh token no debe poder renovar sesión tras el logout.
+         
                 if (_current.IsAuthenticated())
                     await _refreshTokenStore.RevokeAllAsync(_current.GetCurrentUserId());
 
@@ -213,9 +212,9 @@ namespace GestorInventario.Controllers.AuthenticationController
         }
 
 
-        [Authorize(Policy = "EsAdministrador")]
-        [HttpPost("reset-password/{email}")]
-        [ValidateAntiForgeryToken]
+      
+     
+       
         public async Task<IActionResult> ResetPassword(string email)
         {
             try

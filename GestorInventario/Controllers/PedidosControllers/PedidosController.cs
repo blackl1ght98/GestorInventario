@@ -143,23 +143,11 @@ namespace GestorInventario.Controllers.PedidosControllers
         [Authorize]
         public async Task<IActionResult> CancelarPedido([FromQuery] int pedidoId)
         {
-            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
-            if (pedido == null) return NotFound();
-
-            // Solo se puede cancelar si no está enviado ni entregado
-            if (pedido.EstadoPedido == EstadoPedido.Enviado.ToString()
-                || pedido.EstadoPedido == EstadoPedido.Entregado.ToString())
-                return BadRequest(new { success = false, errorMessage = "No se puede cancelar un pedido ya enviado" });
-            if (pedido.EsCarrito)
+            var pedido = await _pedidoService.CancelarPedidoAsync(pedidoId);
+            if (!pedido.Success)
             {
-                return BadRequest(new {success=false,errorMessage = "No se puede cancelar un pedido que esta en el carrito"});
+                return BadRequest(new { success = false, errorMessage = pedido.Message });
             }
-            pedido.EstadoPedido = EstadoPedido.Cancelado.ToString();
-           var actualizar= await _pedidoRepository.ActualizarPedidoAsync(pedido);
-           if (!actualizar.Success)
-           {
-               return BadRequest(new { success = false, errorMessage = actualizar.Message});
-           }
             return Ok(new { success = true, message = "Pedido cancelado correctamente" });
         }
 
@@ -168,21 +156,13 @@ namespace GestorInventario.Controllers.PedidosControllers
         [Authorize]
         public async Task<IActionResult> ConfirmarEntrega(int pedidoId)
         {
-            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
-            if (pedido == null) return NotFound();
-
-            if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
-                return BadRequest(new { success = false, errorMessage = "No puedes confirmar la entrega de un pedido cancelado" });
-
-            if (pedido.EstadoPedido == EstadoPedido.Carrito.ToString())
-                return BadRequest(new { success = false, errorMessage = "No se puede confirmar la entrega de un carrito" });
-
-            if (pedido.EstadoPedido != EstadoPedido.Enviado.ToString())
-                return BadRequest("El pedido no está enviado");
-            pedido.EstadoPedido = EstadoPedido.Entregado.ToString();
-            await _pedidoRepository.ActualizarPedidoAsync(pedido);
-
-            return Ok();
+            var pedido = await _pedidoService.ConfirmarEntregaAsync(pedidoId);
+            if (!pedido.Success)
+            {
+                return BadRequest(new { success = false, errorMessage = pedido.Message });
+            }
+            return Ok(new { success = true, message = "Pedido enviado correctamente" });
+     
         }
 
         public List<string> GetCarrierFromEnum()

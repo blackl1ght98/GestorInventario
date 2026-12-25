@@ -189,11 +189,11 @@ namespace GestorInventario.Controllers.RembolsoController
                 };
 
                 var refund = await _refundService.RefundFormAsync(dto);
-                if (refund.Success && User.IsAdministrador() )
+                if (refund.Success  )
                 {
-                    return RedirectToAction("Index", "User");
+                    return RedirectToAction(nameof(FormularioRembolso));
                 }
-                return RedirectToAction("Index", "Pedido");
+                return RedirectToAction("Index", "Pedidos");
             }
             catch (Exception ex)
             {
