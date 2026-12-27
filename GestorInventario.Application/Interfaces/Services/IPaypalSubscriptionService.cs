@@ -22,11 +22,11 @@ namespace GestorInventario.Application.Interfaces.Services
             string currency);
         Task<OperationResult<string>> SubscribirseAsync(string id, string returnUrl, string cancelUrl, string planName);
         Task<OperationResult<PaypalSubscriptionDto>> ObtenerDetallesSuscripcionAsync(string subscriptionId);
-        Task<OperationResult<(string planId, string planStatus)>> DesactivarPlan(string planId);
-        Task<OperationResult<(string planId, string planStatus)>> ActivarPlan(string planId);
-        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> CancelarSuscripcion(string subscriptionId, string reason);
-        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> SuspenderSuscripcion(string subscriptionId, string reason);
-        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> ActivarSuscripcion(string subscriptionId, string reason);
+        Task<OperationResult<(string planId, string planStatus)>> DesactivarPlanAsync(string planId);
+        Task<OperationResult<(string planId, string planStatus)>> ActivarPlanAsync(string planId);
+        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> CancelarSuscripcionAsync(string subscriptionId, string reason);
+        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> SuspenderSuscripcionAsync(string subscriptionId, string reason);
+        Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> ActivarSuscripcionAsync(string subscriptionId, string reason);
       
     }
 }

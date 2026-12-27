@@ -21,8 +21,9 @@ namespace GestorInventario.Controllers.PedidosControllers
             _logger = logger;
             _pedidoService = pedido;
         }  
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         [HttpPost]
+        [ValidateAntiForgeryToken]
       
         public async Task<IActionResult> AgregarInfoEnvio([FromBody] RegistrarTrackingDto envio)
         {

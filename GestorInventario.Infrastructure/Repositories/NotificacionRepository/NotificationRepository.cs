@@ -31,11 +31,11 @@ namespace GestorInventario.Infrastructure.Repositories.NotificacionRepository
             var notificaciones = _context.Notificacion.Where(u=>u.UsuarioId==usuarioId).OrderByDescending(x=>x.FechaCreacion).AsQueryable();
             return notificaciones;
         }
-        public async Task<OperationResult<string>> MarcarNotificacionComoLeidaAsync(int id)
+        public async Task<OperationResult<string>> MarcarNotificacionComoLeidaAsync(int id, int usuarioId)
         {
             return await _context.ExecuteInTransactionAsync(async () =>
             {
-                var notificacion = await _context.Notificacion.FindAsync(id);
+                var notificacion = await _context.Notificacion.FirstOrDefaultAsync(n => n.Id == id && n.UsuarioId == usuarioId);
                 if (notificacion is null)
                     return OperationResult<string>.Fail();
 

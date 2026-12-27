@@ -18,9 +18,9 @@ namespace GestorInventario.Infrastructure.Authentication.Login
 
         public async Task<OperationResult<AuthResultDto>> AuthenticateAsync(LoginDto model)
         {
-            var user = await _policyExecutor.ExecutePolicyAsync(() => _authService.Login(model));
+            var user = await _policyExecutor.ExecutePolicyAsync(() => _authService.LoginAsync(model));
 
-            if (!user.Success )
+            if (!user.Success)
             {
                 return OperationResult<AuthResultDto>.Fail(user.Message);
             }

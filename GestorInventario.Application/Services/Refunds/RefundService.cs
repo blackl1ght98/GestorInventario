@@ -383,6 +383,12 @@ namespace GestorInventario.Application.Services.Refunds
 
             int usuarioActual = _currentUserAccesor.GetCurrentUserId();
 
+            if (pedido.IdUsuario != usuarioActual && !_currentUserAccesor.IsAdmin())
+            {
+                _logger.LogWarning("Solicitud de reembolso rechazada: el pedido {NumeroPedido} no pertenece al usuario {UserId}", form.NumeroPedido, usuarioActual);
+                return OperationResult<string>.Fail("No puedes solicitar el reembolso de un pedido que no es tuyo.");
+            }
+
             // 2/4. Obtener email del usuario actual.
             var emailCliente = _currentUserAccesor.GetCurrentUserEmail();
 

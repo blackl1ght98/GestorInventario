@@ -2,6 +2,7 @@
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Resilience;
 using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Domain.enums.Notification;
 using GestorInventario.Mappers;
 using GestorInventario.Shared.Utilities;
@@ -20,6 +21,7 @@ namespace GestorInventario.Controllers.PaymentController
         private readonly IPaypalRepository _paypalRepository;
         private readonly INotificationService _notificationService;
         private readonly IPedidoRepository _pedidoRepository;
+        private readonly ICurrentUserAccessor _currentUserAccessor;
         public PaymentController(
             ILogger<PaymentController> logger,
             IPolicyExecutor policyExecutor,
@@ -28,7 +30,8 @@ namespace GestorInventario.Controllers.PaymentController
             IPaymentService paymentService,
             IPaypalRepository paypalRepository,
             INotificationService notificationService,
-            IPedidoRepository pedidoRepository)
+            IPedidoRepository pedidoRepository,
+            ICurrentUserAccessor currentUserAccessor)
         {
             _logger = logger;
             _policyExecutor = policyExecutor;
@@ -38,8 +41,10 @@ namespace GestorInventario.Controllers.PaymentController
             _paypalRepository = paypalRepository;
             _notificationService = notificationService;
             _pedidoRepository = pedidoRepository;
+            _currentUserAccessor = currentUserAccessor;
         }
 
+        [Authorize]
         public async Task<IActionResult> Success(string token)
         {
             try
@@ -104,6 +109,13 @@ namespace GestorInventario.Controllers.PaymentController
         public async Task<IActionResult> ReintentarPago(int pedidoId)
         {
             CultureHelper.SetInvariantCulture();
+
+            if (!await EsPedidoDelUsuarioOAdminAsync(pedidoId))
+            {
+                _logger.LogWarning("ReintentarPago rechazado: el pedido {PedidoId} no pertenece al usuario actual", pedidoId);
+                return RedirectToAction("Error", "Home");
+            }
+
             try
             {
                 var resultado =
@@ -169,6 +181,12 @@ namespace GestorInventario.Controllers.PaymentController
                     _logger.LogWarning("Sincronización omitida: no se resolvió el pedido de {PaymentId}", paymentId);
                     return OperationResult<string>.Fail("No se pudo resolver el pedido del pago");
                 }
+
+                if (!await EsPedidoDelUsuarioOAdminAsync(pedidoId.Value))
+                {
+                    _logger.LogWarning("Sincronización rechazada: el pedido del pago {PaymentId} no pertenece al usuario actual", paymentId);
+                    return OperationResult<string>.Fail("No tienes permiso para sincronizar este pago");
+                }
              
 
             try
@@ -210,8 +228,31 @@ namespace GestorInventario.Controllers.PaymentController
                 return RedirectToAction("Error", "Home");
             }
 
+            if (!await EsPagoDelUsuarioOAdminAsync(paymentId))
+            {
+                _logger.LogWarning("Acceso denegado al detalle del pago {PaymentId}: no pertenece al usuario actual", paymentId);
+                return RedirectToAction("Error", "Home");
+            }
+
             var viewModel = PayPalPaymentMapper.ToViewModel(paypalDetail);
             return View(viewModel);
+        }
+
+        private async Task<bool> EsPedidoDelUsuarioOAdminAsync(int pedidoId)
+        {
+            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
+            if (pedido is null) return false;
+
+            return pedido.IdUsuario == _currentUserAccessor.GetCurrentUserId()
+                || _currentUserAccessor.IsAdmin();
+        }
+
+        private async Task<bool> EsPagoDelUsuarioOAdminAsync(string paymentId)
+        {
+            var pedidoId = await _pedidoRepository.ObtenerPedidoIdPorPaymentIdAsync(paymentId);
+            if (pedidoId is null or <= 0) return false;
+
+            return await EsPedidoDelUsuarioOAdminAsync(pedidoId.Value);
         }
     }
 }

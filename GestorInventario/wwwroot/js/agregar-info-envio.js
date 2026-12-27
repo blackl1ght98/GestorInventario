@@ -63,11 +63,13 @@
         clearMessage();
 
         try {
+            const tokenElement = document.querySelector('meta[name="csrf-token"]');
             const response = await fetch('/Envios/AgregarInfoEnvio', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'RequestVerificationToken': tokenElement ? tokenElement.getAttribute('content') : ''
                 },
                 body: JSON.stringify({
                     PedidoId: currentPedidoId,

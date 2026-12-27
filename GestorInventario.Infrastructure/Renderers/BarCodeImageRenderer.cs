@@ -50,7 +50,7 @@ namespace GestorInventario.Infrastructure.Renderers
                 throw new InvalidOperationException("No se pudo reservar el buffer para el código de barras.");
             Marshal.Copy(pixelData.Pixels, 0, src, pixelData.Pixels.Length);
 
-            canvas.DrawBitmap(bitmapBarcode, 0, 0);
+            canvas.DrawBitmap(bitmapBarcode, 0, 0, SKSamplingOptions.Default, null);
 
             // Dibuja el texto bajo el código usando la tipografía por defecto del sistema (cross-platform).
             using var typeface = SKTypeface.Default;
@@ -64,7 +64,7 @@ namespace GestorInventario.Infrastructure.Renderers
             float textX = pixelData.Width / 2f;
             float textY = pixelData.Height + (textAreaHeight / 2f);
 
-            canvas.DrawText(barcode, textX, textY, font, paint);
+            canvas.DrawText(barcode, textX, textY, SKTextAlign.Left, font, paint);
 
             using var image = SKImage.FromBitmap(bitmapFinal);
             using var data = image.Encode(SKEncodedImageFormat.Png, 100);

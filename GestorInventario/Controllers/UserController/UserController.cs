@@ -182,6 +182,13 @@ namespace GestorInventario.Controllers.UserController
                 var userIdClaim = _currentUserAccessor.GetCurrentUserId();
                 int usuarioAEditarId = id == 0 ? userIdClaim : id;
 
+                if (!_currentUserAccessor.IsAdmin() && usuarioAEditarId != userIdClaim)
+                {
+                    _logger.LogWarning("Intento de acceso no autorizado al perfil del usuario {UserId}", id);
+                    TempData["ErrorMessage"] = "No tienes permiso para editar este usuario.";
+                    return RedirectToAction("Error", "Home");
+                }
+
                
                 var usuario = await _policyExecutor.ExecutePolicyAsync(
                     () => _unitOfWork.UserRepository.ObtenerUsuarioPorIdAsync(usuarioAEditarId));
@@ -218,6 +225,7 @@ namespace GestorInventario.Controllers.UserController
         }
         [Authorize]
         [HttpPost]
+        [ValidateAntiForgeryToken]
      
         public async Task<ActionResult> Edit(EditUserFormViewModel userVM)
         {
@@ -227,6 +235,15 @@ namespace GestorInventario.Controllers.UserController
                 {
                     return View(userVM);
                 }
+
+                int usuarioActual = _currentUserAccessor.GetCurrentUserId();
+                if (!_currentUserAccessor.IsAdmin() && userVM.Id != usuarioActual)
+                {
+                    _logger.LogWarning("Intento de edición no autorizada del usuario {UserId} por el usuario {UsuarioActual}", userVM.Id, usuarioActual);
+                    TempData["ErrorMessage"] = "No tienes permiso para editar este usuario.";
+                    return RedirectToAction("Error", "Home");
+                }
+
                 var dto = new EditUserDto
                 {
                     Id = userVM.Id,

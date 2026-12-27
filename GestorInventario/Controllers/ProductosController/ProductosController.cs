@@ -294,6 +294,8 @@ namespace GestorInventario.Controllers.ProductosController
 
 
         [HttpPost]
+        [Authorize(Policy = "EsAdministrador")]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> Edit(ProductFormViewModel model)
         {
             try

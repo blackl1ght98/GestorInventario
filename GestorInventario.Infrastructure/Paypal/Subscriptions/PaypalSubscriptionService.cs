@@ -623,7 +623,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region desactivar plan de suscripcion
 
-        public async Task<OperationResult<(string planId, string planStatus)>> DesactivarPlan(string planId)
+        public async Task<OperationResult<(string planId, string planStatus)>> DesactivarPlanAsync(string planId)
         {
             try
             {
@@ -649,7 +649,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Activar plan
 
-        public async Task<OperationResult<(string planId, string planStatus)>> ActivarPlan(string planId)
+        public async Task<OperationResult<(string planId, string planStatus)>> ActivarPlanAsync(string planId)
         {
             try
             {
@@ -675,7 +675,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Cancelar Subscripcion
 
-        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> CancelarSuscripcion(
+        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> CancelarSuscripcionAsync(
             string subscriptionId, string reason)
         {
             try
@@ -707,7 +707,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Suspender suscripcion
 
-        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> SuspenderSuscripcion(
+        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> SuspenderSuscripcionAsync(
             string subscriptionId, string reason)
         {
             try
@@ -736,7 +736,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
         #region Activar suscripcion
 
-        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> ActivarSuscripcion(
+        public async Task<OperationResult<(string subId, EstadoSuscripcion subStatus)>> ActivarSuscripcionAsync(
             string subscriptionId, string reason)
         {
             try

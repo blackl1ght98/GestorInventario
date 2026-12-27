@@ -1,5 +1,6 @@
 ﻿using GestorInventario.Application.DTOS.Email;
 using GestorInventario.Application.Interfaces.EmailServices;
+using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
 using Microsoft.AspNetCore.Authorization;
@@ -13,14 +14,16 @@ namespace GestorInventario.Controllers.PedidosControllers
         private readonly ICurrentUserAccessor _currentUserAccessor;
         private readonly IEmailService _emailService;
         private readonly ILogger<FacturasController> _logger;
+        private readonly IPedidoRepository _pedidoRepository;
 
         public FacturasController(IPdfService pdfService, ICurrentUserAccessor currentUserAccessor,
-            IEmailService emailService, ILogger<FacturasController> logger)
+            IEmailService emailService, ILogger<FacturasController> logger, IPedidoRepository pedidoRepository)
         {
             _pdfService = pdfService;
             _currentUserAccessor = currentUserAccessor;
             _emailService = emailService;
             _logger = logger;
+            _pedidoRepository = pedidoRepository;
         }
 
         [HttpGet]
@@ -30,6 +33,13 @@ namespace GestorInventario.Controllers.PedidosControllers
             if (string.IsNullOrEmpty(id))
             {
                 _logger.LogWarning("Descarga de factura rechazada: id inválido");
+                return RedirectToAction("Error", "Home");
+            }
+
+            if (!await EsFacturaDelUsuarioOAdminAsync(id))
+            {
+                _logger.LogWarning("Descarga de factura rechazada: el pago {Id} no pertenece al usuario actual", id);
+                TempData["ErrorMessage"] = "No tienes permiso para acceder a esta factura.";
                 return RedirectToAction("Error", "Home");
             }
 
@@ -58,6 +68,13 @@ namespace GestorInventario.Controllers.PedidosControllers
                 return RedirectToAction("Error", "Home");
             }
 
+            if (!await EsFacturaDelUsuarioOAdminAsync(id))
+            {
+                _logger.LogWarning("Envío de factura rechazado: el pago {Id} no pertenece al usuario actual", id);
+                TempData["ErrorMessage"] = "No tienes permiso para acceder a esta factura.";
+                return RedirectToAction("Error", "Home");
+            }
+
             // Obtener email del cliente       
             var emailDestinatario = _currentUserAccessor.GetCurrentUserEmail();
 
@@ -78,6 +95,18 @@ namespace GestorInventario.Controllers.PedidosControllers
 
             TempData["SuccessMessage"] = "Factura enviada por email correctamente.";
             return RedirectToAction("Index", "Pedidos");
+        }
+
+        private async Task<bool> EsFacturaDelUsuarioOAdminAsync(string pagoId)
+        {
+            var pedidoId = await _pedidoRepository.ObtenerPedidoIdPorPaymentIdAsync(pagoId);
+            if (pedidoId is null) return false;
+
+            var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId.Value);
+            if (pedido is null) return false;
+
+            return pedido.IdUsuario == _currentUserAccessor.GetCurrentUserId()
+                || _currentUserAccessor.IsAdmin();
         }
     }
 }

@@ -64,13 +64,15 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
         }
 
+        [Authorize(Policy = "EsAdministrador")]
         public IActionResult EditarProductoPaypal()
         {
             return View();
         }
 
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditarProductoPaypal(string id, EditProductPaypal model)
         {
             if (ModelState.IsValid)
@@ -87,7 +89,8 @@ namespace GestorInventario.Controllers.PaypalControllers
                 }
                 catch (Exception ex)
                 {
-                    return StatusCode(500, $"Error al crear el plan de suscripción: {ex.Message}");
+                    _logger.LogError(ex, "Error al editar el producto PayPal {Id}", id);
+                    return StatusCode(500, "Error al editar el producto. Inténtalo de nuevo más tarde.");
                 }
             }
 

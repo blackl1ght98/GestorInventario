@@ -27,9 +27,11 @@ namespace GestorInventario.Controllers.NotificationController
             _logger = logger;
         }
 
+        [Authorize]
         public async Task<IActionResult> Index(Paginacion paginacion) =>
             View(await ObtenerViewmodelAsync(paginacion));
 
+        [Authorize]
         public async Task<IActionResult> NotificationUser(Paginacion paginacion)
         {
             try
@@ -63,10 +65,14 @@ namespace GestorInventario.Controllers.NotificationController
                 });
         }
         [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarcarLeida(int id)
         {
                  
-            var result = await _policyExecutor.ExecutePolicyAsync(() => _notificationRepository.MarcarNotificacionComoLeidaAsync(id));
+            int usuarioId = _currentUserAccessor.GetCurrentUserId();
+
+            var result = await _policyExecutor.ExecutePolicyAsync(() => _notificationRepository.MarcarNotificacionComoLeidaAsync(id, usuarioId));
             if (result.Success)
             {
                 return RedirectToAction(nameof(Index));
@@ -78,6 +84,8 @@ namespace GestorInventario.Controllers.NotificationController
             }
         }
         [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarcarTodasLeidas()
         {
             int usuarioId = _currentUserAccessor.GetCurrentUserId();
@@ -122,7 +130,7 @@ namespace GestorInventario.Controllers.NotificationController
             }
             catch (Exception ex)
             {
-                
+                _logger.LogError(ex, "Error al obtener la última notificación no leída");
                 return Json(null);
             }
         }

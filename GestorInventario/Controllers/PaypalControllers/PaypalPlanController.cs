@@ -46,6 +46,8 @@ namespace GestorInventario.Controllers.PaypalControllers
 
 
         [HttpPost]
+        [Authorize(Policy = "EsAdministrador")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ActualizarPrecioPlan([FromBody] UpdatePlanPriceRequestDto request)
         {
             try
@@ -65,8 +67,9 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error al actualizar el precio del plan");
                 return StatusCode(500,
-                    new { success = false, errorMessage = $"Error al actualizar el precio del plan: {ex.Message}" });
+                    new { success = false, errorMessage = "Error al actualizar el precio del plan. Inténtalo de nuevo más tarde." });
             }
         }
     
@@ -121,7 +124,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Administrador")]
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> SincronizarPagina(int pagina)
         {
             var result = await _syncService.SyncPlansFromPayPalAsync(pagina);
@@ -137,7 +140,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             });
         }
 
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         //Metodo que obtiene los datos necesarios antes de crear el product al que se suscribira
         public async Task<IActionResult> CrearProductoYPlan()
         {
@@ -154,7 +157,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         //Metodo que crea el product  y plan al que se suscribira el usuario
 
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> CrearProductoYPlan(PayPalProductPlanViewModel model, string monedaSeleccionada)
         {
             CultureHelper.SetInvariantCulture();
@@ -206,7 +209,7 @@ namespace GestorInventario.Controllers.PaypalControllers
 
         //Metodo para desactivar el plan
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> DesactivarPlan(string id)
         {
             try
@@ -219,7 +222,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                     return RedirectToAction(nameof(MostrarPlanes));
                 }
 
-                var result = await _paypalSubscriptionService.DesactivarPlan(id);
+                var result = await _paypalSubscriptionService.DesactivarPlanAsync(id);
                 if (!result.Success)
                 {
                     TempData["ErrorMessage"] = result.Message;
@@ -231,17 +234,18 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Error al eliminar el product y el plan: {ex.Message}");
+                _logger.LogError(ex, "Error al desactivar el plan");
+                return StatusCode(500, "Error al desactivar el plan. Inténtalo de nuevo más tarde.");
             }
         }
 
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> ActivarPlan(string id)
         {
             try
             {
-                var activatePlan = await _paypalSubscriptionService.ActivarPlan(id);
+                var activatePlan = await _paypalSubscriptionService.ActivarPlanAsync(id);
                 if (activatePlan.Success)
                 {
                     await _planService.ActualizarEstadoPlanAsync(activatePlan.Data.planId, activatePlan.Data.planStatus);
@@ -251,7 +255,8 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Error al eliminar el product y el plan: {ex.Message}");
+                _logger.LogError(ex, "Error al activar el plan");
+                return StatusCode(500, "Error al activar el plan. Inténtalo de nuevo más tarde.");
             }
         }
     }

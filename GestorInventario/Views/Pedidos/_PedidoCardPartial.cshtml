@@ -35,13 +35,13 @@
                         <i class="bi bi-eye me-2"></i>Ver Detalles
                     </a>
 
+                    @{
+                        var captura = Model.PalPaymentCaptures?.FirstOrDefault();
+                    }
+
                     @if (User.IsAdministrador())
                     {
                         <div class="btn-group" role="group">
-                            @{
-                                var captura = Model.PalPaymentCaptures?.FirstOrDefault();
-                            }
-
                             @if (captura != null)
                             {
                                 <button type="button"
@@ -73,37 +73,6 @@
                                 @(Model.EsCarrito || Model.EsCancelado ? "disabled" : "")>
                             <i class="bi bi-truck me-2"></i>Agregar Envío
                         </button>
-
-                        <div class="d-grid gap-2 mt-2">
-                            @if (captura != null)
-                            {
-                                <a asp-action="DetallesPagoEjecutado"
-                                   asp-controller="Payment"
-                                   asp-route-paymentId="@captura.PaymentId"
-                                   asp-route-pedidoId="@Model.Id"
-                                   class="btn btn-outline-info">
-                                    Detalles del Pago
-                                </a>
-                                <a asp-action="Sincronizar"
-                                   asp-controller="Payment"
-                                   asp-route-paymentId="@captura.PaymentId"
-                                   asp-route-pedidoId="@Model.Id"
-                                   class="btn btn-outline-info">
-                                    Sincronizar
-                                </a>
-                            }
-                            else
-                            {
-                                <a asp-action="ReintentarPago"
-                                   asp-controller="Payment"
-                                   asp-route-pedidoId="@Model.Id"
-                                   class="btn btn-sm btn-outline-primary @(Model.EsCanceladoOCarrito ? "disabled" : "")"
-                                   aria-disabled="@(Model.EsCanceladoOCarrito ? "true" : "false")"
-                                   style="@(Model.EsCanceladoOCarrito ? "pointer-events: none; opacity: 0.65;" : "")">
-                                    <i class="fas fa-credit-card me-1"></i> Completar pago
-                                </a>
-                            }
-                        </div>
                     }
                     else
                     {
@@ -122,6 +91,37 @@
                             </button>
                         </div>
                     }
+
+                    <div class="d-grid gap-2 mt-2">
+                        @if (captura != null)
+                        {
+                            <a asp-action="DetallesPagoEjecutado"
+                               asp-controller="Payment"
+                               asp-route-paymentId="@captura.PaymentId"
+                               asp-route-pedidoId="@Model.Id"
+                               class="btn btn-outline-info">
+                                Detalles del Pago
+                            </a>
+                            <a asp-action="Sincronizar"
+                               asp-controller="Payment"
+                               asp-route-paymentId="@captura.PaymentId"
+                               asp-route-pedidoId="@Model.Id"
+                               class="btn btn-outline-info">
+                                Sincronizar
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-action="ReintentarPago"
+                               asp-controller="Payment"
+                               asp-route-pedidoId="@Model.Id"
+                               class="btn btn-sm btn-outline-primary @(Model.EsCanceladoOCarrito ? "disabled" : "")"
+                               aria-disabled="@(Model.EsCanceladoOCarrito ? "true" : "false")"
+                               style="@(Model.EsCanceladoOCarrito ? "pointer-events: none; opacity: 0.65;" : "")">
+                                <i class="fas fa-credit-card me-1"></i> Completar pago
+                            </a>
+                        }
+                    </div>
                 </div>
             </div>
         </div>

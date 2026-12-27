@@ -85,7 +85,7 @@ public class PayPalServiceErrorTests
     {
         var sut = CrearSut(new FakePayPalClient { Codigo = 500, Cuerpo = "fallo interno" });
 
-        var resultado = await sut.DesactivarPlan("PLAN-1");
+        var resultado = await sut.DesactivarPlanAsync("PLAN-1");
 
         Assert.False(resultado.Success);
         Assert.Equal("Error al desactivar el plan: 500- fallo interno", resultado.Message);

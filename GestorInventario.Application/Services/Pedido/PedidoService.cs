@@ -213,6 +213,12 @@ public class PedidoService : IPedidoService
             return OperationResult<PedidoDetalleDto>.Fail();
         }
 
+        int usuarioActual = _currentUserAccessor.GetCurrentUserId();
+        if (pedido.IdUsuario != usuarioActual && !_currentUserAccessor.IsAdmin())
+        {
+            return OperationResult<PedidoDetalleDto>.Fail("No tienes permiso para ver este pedido.");
+        }
+
         var detalles = pedido.DetallePedido?.ToList() ?? new List<DetallePedido>();
         if (pedido.EsCarrito && !detalles.Any())
         {
@@ -233,6 +239,12 @@ public class PedidoService : IPedidoService
     {
         var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
         if (pedido == null) return OperationResult<string>.Fail();
+
+        int usuarioActual = _currentUserAccessor.GetCurrentUserId();
+        if (pedido.IdUsuario != usuarioActual && !_currentUserAccessor.IsAdmin())
+        {
+            return OperationResult<string>.Fail("No tienes permiso para cancelar este pedido.");
+        }
 
         // Solo se puede cancelar si no está enviado ni entregado
         if (pedido.EstadoPedido == EstadoPedido.Enviado.ToString()
@@ -257,6 +269,12 @@ public class PedidoService : IPedidoService
     {
         var pedido = await _pedidoRepository.ObtenerPedidoPorIdAsync(pedidoId);
         if (pedido == null)   return OperationResult<string>.Fail();
+
+        int usuarioActual = _currentUserAccessor.GetCurrentUserId();
+        if (pedido.IdUsuario != usuarioActual && !_currentUserAccessor.IsAdmin())
+        {
+            return OperationResult<string>.Fail("No tienes permiso para confirmar la entrega de este pedido.");
+        }
 
         if (pedido.EstadoPedido == EstadoPedido.Cancelado.ToString())
             return OperationResult<string>.Fail("No puedes confirmar la entrega de un pedido cancelado" );

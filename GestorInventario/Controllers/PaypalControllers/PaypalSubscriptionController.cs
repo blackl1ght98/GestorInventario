@@ -110,11 +110,12 @@ namespace GestorInventario.Controllers.PaypalControllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al confirmar la suscripción con ID {SubscriptionId}", subscription_id);
-                TempData["ErrorMessage"] = $"Error al confirmar la suscripción: {ex.Message}";
+                TempData["ErrorMessage"] = "Error al confirmar la suscripción. Inténtalo de nuevo más tarde.";
                 return RedirectToAction("Error", "Home");
             }
         }
 
+        [Authorize]
         public async Task<IActionResult> CancelSuscripcion()
         {
             return RedirectToAction("MostrarPlanes", "PaypalPlan");
@@ -133,7 +134,19 @@ namespace GestorInventario.Controllers.PaypalControllers
                     return RedirigirSegunRol();
                 }
 
-                var result = await _paypalSubscriptionService.CancelarSuscripcion(Id, Reason);
+                int usuarioId = _currentUserAccessor.GetCurrentUserId();
+                if (!_currentUserAccessor.IsAdmin())
+                {
+                    var pertenece = await _unitOfWork.PaypalRepository.ObtenerSuscripcionUsuarioAsync(usuarioId, Id);
+                    if (pertenece is null)
+                    {
+                        _logger.LogWarning("Intento de cancelación no autorizado de la suscripción {Id} por el usuario {UserId}", Id, usuarioId);
+                        TempData["ErrorMessage"] = "No tienes permiso para cancelar esta suscripción.";
+                        return RedirigirSegunRol();
+                    }
+                }
+
+                var result = await _paypalSubscriptionService.CancelarSuscripcionAsync(Id, Reason);
                 if (!result.Success)
                     return RedirigirSegunRol();
 
@@ -149,7 +162,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
         }
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SuspenderSuscripcion(string Id, string Reason)
         {
@@ -164,7 +177,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 if (string.IsNullOrWhiteSpace(Reason))
                     Reason = "Suspension manual por administrador";
 
-                var result = await _paypalSubscriptionService.SuspenderSuscripcion(Id, Reason);
+                var result = await _paypalSubscriptionService.SuspenderSuscripcionAsync(Id, Reason);
                 if (!result.IsSuccess)
                 {
                     return RedirigirSegunRol();
@@ -184,7 +197,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         }
 
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ActivarSuscripcion(string Id, string Reason)
         {
@@ -198,7 +211,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 Reason = "Activación manual por administrador";
             try
             {
-                var result = await _paypalSubscriptionService.ActivarSuscripcion(Id, Reason);
+                var result = await _paypalSubscriptionService.ActivarSuscripcionAsync(Id, Reason);
                 if (!result.Success)
                 {
                     _logger.LogWarning("PayPal rechazó la activación de la suscripción {SubscriptionId}", Id);
@@ -212,7 +225,7 @@ namespace GestorInventario.Controllers.PaypalControllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al activar suscripción {Id}", Id);
-                TempData["ErrorMessage"] = $"Error al activar la suscripción: {ex.Message}";
+                TempData["ErrorMessage"] = "Error al activar la suscripción. Inténtalo de nuevo más tarde.";
                 return RedirigirSegunRol();
             }
         }
@@ -222,6 +235,18 @@ namespace GestorInventario.Controllers.PaypalControllers
         public async Task<IActionResult> DetallesSuscripcion(string id)
         {
             CultureHelper.SetInvariantCulture();
+
+            int usuarioId = _currentUserAccessor.GetCurrentUserId();
+            if (!_currentUserAccessor.IsAdmin())
+            {
+                var pertenece = await _unitOfWork.PaypalRepository.ObtenerSuscripcionUsuarioAsync(usuarioId, id);
+                if (pertenece is null)
+                {
+                    _logger.LogWarning("Acceso no autorizado a la suscripción {Id} por el usuario {UserId}", id, usuarioId);
+                    TempData["ErrorMessage"] = "No tienes permiso para consultar esta suscripción.";
+                    return RedirectToAction("Error", "Home");
+                }
+            }
 
             try
             {
@@ -259,7 +284,7 @@ namespace GestorInventario.Controllers.PaypalControllers
         }
 
         [HttpGet]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> TodasSuscripciones([FromQuery] Paginacion paginacion)
         {
             try

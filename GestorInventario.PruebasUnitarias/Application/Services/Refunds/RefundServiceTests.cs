@@ -292,4 +292,73 @@ public class RefundServiceTests
         _mockPaypalRefund.Verify(s => s.RefundCaptureAsync(
             It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
     }
+
+    private static RefundFormDto FormularioReembolso() => new()
+    {
+        NumeroPedido = "PED-10",
+        NombreCliente = "Cliente",
+        EmailCliente = "cliente@test.com",
+        MotivoRembolso = "Prueba"
+    };
+
+    [Fact]
+    public async Task RefundFormAsync_PedidoAjenoNoAdmin_FallaConMensajeDePermiso()
+    {
+        var pedido = new Pedidos
+        {
+            Id = 10,
+            NumeroPedido = "PED-10",
+            IdUsuario = 99,
+            EstadoPedido = "Pagado",
+            PayPalPaymentCaptures = new List<PayPalPaymentCaptures>
+            {
+                new() { PaymentId = "pay-1", CaptureId = "cap-1" }
+            }
+        };
+        _mockOrder.Setup(r => r.ObtenerNumeroPedidoAsync("PED-10")).ReturnsAsync(pedido);
+        _mockCurrentUser.Setup(x => x.GetCurrentUserId()).Returns(7);
+        _mockCurrentUser.Setup(x => x.IsAdmin()).Returns(false);
+
+        var resultado = await _sut.RefundFormAsync(FormularioReembolso());
+
+        Assert.False(resultado.Success);
+        Assert.Equal("No puedes solicitar el reembolso de un pedido que no es tuyo.", resultado.Message);
+        _mockPaypalOrder.Verify(s => s.ObtenerDetallesPagoEjecutadoAsync(It.IsAny<string>()), Times.Never);
+        _mockPaymentService.Verify(s => s.ProcesarRembolsoAsync(
+            It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<int>(), It.IsAny<RefundFormDto>(),
+            It.IsAny<int>(), It.IsAny<string?>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RefundFormAsync_PedidoAjenoAdmin_NoFallaPorPermiso()
+    {
+        var pedido = new Pedidos
+        {
+            Id = 10,
+            NumeroPedido = "PED-10",
+            IdUsuario = 99,
+            EstadoPedido = "Pagado",
+            PayPalPaymentCaptures = new List<PayPalPaymentCaptures>
+            {
+                new() { PaymentId = "pay-1", CaptureId = "cap-1" }
+            }
+        };
+        _mockOrder.Setup(r => r.ObtenerNumeroPedidoAsync("PED-10")).ReturnsAsync(pedido);
+        _mockCurrentUser.Setup(x => x.GetCurrentUserId()).Returns(7);
+        _mockCurrentUser.Setup(x => x.IsAdmin()).Returns(true);
+        _mockCurrentUser.Setup(x => x.GetCurrentUserEmail()).Returns("admin@test.com");
+        _mockPaypalOrder.Setup(s => s.ObtenerDetallesPagoEjecutadoAsync("pay-1"))
+            .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Ok(OrderDetails()));
+        _mockPaymentService.Setup(s => s.ProcesarRembolsoAsync(
+                It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<int>(), It.IsAny<RefundFormDto>(),
+                It.IsAny<int>(), It.IsAny<string?>()))
+            .ReturnsAsync(OperationResult<string>.Ok("Reembolso procesado"));
+
+        var resultado = await _sut.RefundFormAsync(FormularioReembolso());
+
+        Assert.True(resultado.Success);
+        Assert.DoesNotContain("permiso", resultado.Message ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+        _mockPaymentService.Verify(s => s.ProcesarRembolsoAsync(
+            It.IsAny<PayPalOrderDetailsDto>(), 7, It.IsAny<RefundFormDto>(), 10, "admin@test.com"), Times.Once);
+    }
 }

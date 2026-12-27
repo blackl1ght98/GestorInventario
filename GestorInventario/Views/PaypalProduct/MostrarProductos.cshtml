@@ -1,4 +1,5 @@
-﻿@using GestorInventario.Shared.Utilities.Pagination
+﻿@using GestorInventario.Domain.enums.Usuario
+@using GestorInventario.Shared.Utilities.Pagination
 
 
 @model PagedResult<GestorInventario.ViewModels.Paypal.ProductPaypalViewmodel>
@@ -24,11 +25,14 @@
 
     <!-- Botón de acción -->
     <div class="d-flex justify-content-end mb-4">
-        <a asp-action="CrearProductoYPlan" asp-controller="PaypalPlan"
-           class="btn btn-primary btn-lg shadow-sm">
-            <i class="bi bi-plus-circle me-2"></i>
-            Crear Nuevo Producto + Plan
-        </a>
+        @if (User.IsInRole(Rol.Administrador.ToString()))
+        {
+            <a asp-action="CrearProductoYPlan" asp-controller="PaypalPlan"
+               class="btn btn-primary btn-lg shadow-sm">
+                <i class="bi bi-plus-circle me-2"></i>
+                Crear Nuevo Producto + Plan
+            </a>
+        }
     </div>
 
     <!-- Mensaje si no hay productos -->

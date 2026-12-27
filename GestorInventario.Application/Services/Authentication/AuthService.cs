@@ -38,7 +38,7 @@ namespace GestorInventario.Application.Services.Authentication
             _refreshTokenStore = refreshTokenStore;
         }
 
-        public async Task<OperationResult<(int usuarioId, string email)>> Login(LoginDto model)
+        public async Task<OperationResult<(int usuarioId, string email)>> LoginAsync(LoginDto model)
         {
             if (string.IsNullOrEmpty(model.Password) || model.Password.Length > PasswordPolicy.MaxLength)
             {

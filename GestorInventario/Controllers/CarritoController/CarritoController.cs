@@ -150,6 +150,7 @@ namespace GestorInventario.Controllers.CarritoController
         //Metodo para incrementar  productos
         [HttpPost]
         [Authorize]
+        [ValidateAntiForgeryToken]
        
         public async Task<ActionResult> Incrementar(int id)
         {
@@ -187,7 +188,8 @@ namespace GestorInventario.Controllers.CarritoController
        //Metodo para eliminar un product
         [HttpPost]
         [Authorize]
-        
+        [ValidateAntiForgeryToken]
+         
         public async Task<IActionResult> EliminarProductoCarritoAsync(int id)
         {
             try
