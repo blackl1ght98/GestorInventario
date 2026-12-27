@@ -6,7 +6,7 @@ namespace GestorInventario.Application.DTOS.Pedido;
 public class LineaPedidoDto
 {
     public int DetalleId { get; set; }
-    public string NombreProducto { get; set; }
+    public string NombreProducto { get; set; } = null!;
     public string? Descripcion { get; set; }
     public int Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }

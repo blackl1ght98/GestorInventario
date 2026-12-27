@@ -326,7 +326,7 @@ public class RefundServiceTests
         _mockPaypalOrder.Verify(s => s.ObtenerDetallesPagoEjecutadoAsync(It.IsAny<string>()), Times.Never);
         _mockPaymentService.Verify(s => s.ProcesarRembolsoAsync(
             It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<int>(), It.IsAny<RefundFormDto>(),
-            It.IsAny<int>(), It.IsAny<string?>()), Times.Never);
+            It.IsAny<int>(), It.IsAny<string>()), Times.Never);
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public class RefundServiceTests
             .ReturnsAsync(OperationResult<PayPalOrderDetailsDto>.Ok(OrderDetails()));
         _mockPaymentService.Setup(s => s.ProcesarRembolsoAsync(
                 It.IsAny<PayPalOrderDetailsDto>(), It.IsAny<int>(), It.IsAny<RefundFormDto>(),
-                It.IsAny<int>(), It.IsAny<string?>()))
+                It.IsAny<int>(), It.IsAny<string>()))
             .ReturnsAsync(OperationResult<string>.Ok("Reembolso procesado"));
 
         var resultado = await _sut.RefundFormAsync(FormularioReembolso());

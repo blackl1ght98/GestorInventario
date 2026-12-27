@@ -22,7 +22,7 @@ namespace GestorInventario.Application.Services.Syncs
             if (!result.Success)
                 return OperationResult<int>.Fail(result.Message);
 
-            var planesPayPal = result.Data;
+            var planesPayPal = result.Data!;
             int actualizados = 0;
 
             foreach (var planDto in planesPayPal.Plans)

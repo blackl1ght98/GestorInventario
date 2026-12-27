@@ -9,18 +9,18 @@ public static class ProviderMapper
     {
         return new Proveedores
         {
-            NombreProveedor = model.NombreProveedor,
-            Contacto = model.Contacto,
-            Direccion = model.Direccion,
+            NombreProveedor = model.NombreProveedor!,
+            Contacto = model.Contacto!,
+            Direccion = model.Direccion!,
             IdUsuario = model.IdUsuario
         };
     }
 
     public static void AplicarCambios(Proveedores proveedor, EditarProveedorDto model)
     {
-        proveedor.NombreProveedor = model.NombreProveedor;
-        proveedor.Contacto = model.Contacto;
-        proveedor.Direccion = model.Direccion;
+        proveedor.NombreProveedor = model.NombreProveedor!;
+        proveedor.Contacto = model.Contacto!;
+        proveedor.Direccion = model.Direccion!;
         proveedor.IdUsuario = model.IdUsuario;
     }
 }

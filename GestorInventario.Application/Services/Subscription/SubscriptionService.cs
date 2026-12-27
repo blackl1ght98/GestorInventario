@@ -34,7 +34,7 @@ namespace GestorInventario.Application.Services.Subscription
                     plan);
 
                 var existingSubscription = await _paypalRepository
-                    .ObtenerSubscriptionIdAsync(subscriptionDetails.Id);
+                    .ObtenerSubscriptionIdAsync(subscriptionDetails.Id!);
                 
                 var dto = SubscriptionMappers.MapToDto(detallesSuscripcion,subscriptionDetails,plan.Id);
                 if (existingSubscription is null)

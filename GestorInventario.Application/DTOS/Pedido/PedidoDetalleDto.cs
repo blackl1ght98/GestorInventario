@@ -6,10 +6,10 @@ namespace GestorInventario.Application.DTOS.Pedido;
 public class PedidoDetalleDto
 {
     public DateTime FechaPedido { get; set; }
-    public string NombreCliente { get; set; }
-    public string NumeroPedido { get; set; }
-    public string EstadoPedido { get; set; }
-    public string Currency { get; set; }
+    public string NombreCliente { get; set; } = null!;
+    public string NumeroPedido { get; set; } = null!;
+    public string EstadoPedido { get; set; } = null!;
+    public string Currency { get; set; } = null!;
     public List<LineaPedidoDto> Lineas { get; set; } = new();
     public decimal TotalSinIva { get; set; }
     public decimal TotalIva { get; set; }

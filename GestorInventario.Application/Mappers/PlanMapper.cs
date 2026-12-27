@@ -130,7 +130,8 @@ namespace GestorInventario.Application.Mappers
                     ? ParseDecimal(regular.PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
                     : 0;
                 planDetail.CurrencyCode = trial.PricingScheme?.FixedPrice?.CurrencyCode
-                    ?? regular.PricingScheme?.FixedPrice?.CurrencyCode;
+                    ?? regular.PricingScheme?.FixedPrice?.CurrencyCode
+                    ?? string.Empty;
             }
             else if (planDetails.BillingCycles.Count == 1)
             {
@@ -142,7 +143,7 @@ namespace GestorInventario.Application.Mappers
                 planDetail.RegularFixedPrice = regular.PricingScheme.FixedPrice?.Value != null
                     ? ParseDecimal(regular.PricingScheme.FixedPrice.Value, CultureInfo.InvariantCulture)
                     : 0;
-                planDetail.CurrencyCode = regular.PricingScheme?.FixedPrice?.CurrencyCode;
+                planDetail.CurrencyCode = regular.PricingScheme?.FixedPrice?.CurrencyCode ?? string.Empty;
             }
 
             return planDetail;

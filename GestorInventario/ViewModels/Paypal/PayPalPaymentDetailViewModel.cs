@@ -14,7 +14,7 @@ namespace GestorInventario.ViewModels.Paypal
         public ShippingInfo Shipping { get; init; } = new();
         public AmountInfo Amount { get; init; } = new();
         public PayeeInfo Payee { get; init; } = new();
-        public CaptureInfo Capture { get; init; } = new();
+        public CaptureInfo? Capture { get; init; }
         public RefundInfo? Refund { get; init; }
         public decimal TotalReembolsado { get; set; }
         public List<PayPalPaymentItemDto> Items { get; init; } = new();

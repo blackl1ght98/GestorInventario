@@ -109,7 +109,7 @@ namespace GestorInventario.Application.Services.User
             // porque su cambio pasa por PendingEmail y confirmación.
             resultado.NombreCompleto = dto.NombreCompleto;
             resultado.FechaNacimiento = dto.FechaNacimiento ?? default;
-            resultado.Telefono = dto.Telefono;
+            resultado.Telefono = dto.Telefono!;
             resultado.Direccion = dto.Direccion;
             resultado.Ciudad = dto.Ciudad;
             resultado.CodigoPostal = dto.CodigoPostal;
@@ -190,7 +190,7 @@ namespace GestorInventario.Application.Services.User
         public async Task<OperationResult<string>> ValidarRegistroAsync(ConfirmarTokenDto confirmacion)
         {
             var validacion = await ValidarTokenConfirmacionAsync(
-                confirmacion.UserId, confirmacion.Token, "confirmación", u => u.ConfirmacionEmail);
+                confirmacion.UserId, confirmacion.Token!, "confirmación", u => u.ConfirmacionEmail);
             if (!validacion.Success)
                 return OperationResult<string>.Fail(validacion.Message);
 
@@ -205,7 +205,7 @@ namespace GestorInventario.Application.Services.User
         public async Task<OperationResult<string>> ValidarCorreoAsync(ConfirmarTokenDto confirmacion)
         {
             var validacion = await ValidarTokenConfirmacionAsync(
-                confirmacion.UserId, confirmacion.Token, "cambio de email",
+                confirmacion.UserId, confirmacion.Token!, "cambio de email",
                 u => u.ConfirmacionEmail && string.IsNullOrEmpty(u.PendingEmail));
             if (!validacion.Success)
                 return OperationResult<string>.Fail(validacion.Message);

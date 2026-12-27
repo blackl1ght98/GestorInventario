@@ -9,7 +9,7 @@ public static class PayPalPaymentMapper
 {
     public static PayPalPaymentDetailViewModel ToViewModel(PayPalPaymentDetails entity)
     {
-        if (entity == null) return null;
+        if (entity == null) return null!;
 
         var ultimoCapture = entity.PayPalPaymentCaptures?.OrderByDescending(c => c.Id).FirstOrDefault();
         var ultimaInfoEnvio = entity.PayPalPaymentShipping?.OrderByDescending(c => c.Id).FirstOrDefault();

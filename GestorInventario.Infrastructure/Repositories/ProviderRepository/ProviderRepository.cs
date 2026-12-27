@@ -21,13 +21,13 @@ namespace GestorInventario.Infrastructure.Repositories.ProviderRepository
             _context.Proveedores.Where(m => m.Id == id);
 
         public async Task<Proveedores> ObtenerProveedorIdAsync(int id) =>
-            await ProveedoresPorId(id).FirstOrDefaultAsync();
+            (await ProveedoresPorId(id).FirstOrDefaultAsync())!;
 
         public async Task<Proveedores> ObtenerProveedorNombreAsync(string nombreProveedor) =>
-            await _context.Proveedores.FirstOrDefaultAsync(m => m.NombreProveedor == nombreProveedor);
+            (await _context.Proveedores.FirstOrDefaultAsync(m => m.NombreProveedor == nombreProveedor))!;
 
         public async Task<Proveedores> ObtenerProveedoresConProductosAsync(int Id) =>
-            await ProveedoresPorId(Id).Include(p => p.Productos).FirstOrDefaultAsync();
+            (await ProveedoresPorId(Id).Include(p => p.Productos).FirstOrDefaultAsync())!;
 
         public async Task<OperationResult<Proveedores>> AddAsync(Proveedores proveedore) =>
             await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(proveedore), proveedore);

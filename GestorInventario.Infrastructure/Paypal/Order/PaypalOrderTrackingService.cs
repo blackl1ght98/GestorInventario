@@ -42,15 +42,15 @@ public class PaypalOrderTrackingService : IPaypalOrderTrackingService
                 Items = items.Select(i => new TrackingItems
                 {
                     Name = i.Name,
-                    Sku = i.Sku,
+                    Sku = i.Sku!,
                     Quantity = i.Quantity,
                     Upc = new Upc
                     {
-                        Type = i.BarcodeType,
-                        Code = i.BarcodeCode
+                        Type = i.BarcodeType!,
+                        Code = i.BarcodeCode!
                     },
-                    ImageUrl = i.ImageUrl,
-                    Url = i.Url
+                    ImageUrl = i.ImageUrl!,
+                    Url = i.Url!
                 }).ToList()
             };
 

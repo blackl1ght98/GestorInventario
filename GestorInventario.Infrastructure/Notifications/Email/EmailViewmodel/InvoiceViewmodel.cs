@@ -2,7 +2,7 @@
 {
     public class InvoiceViewmodel
     {
-        public string IdPago { get; set; }           
-        public string EnlaceDescarga { get; set; }
+        public string IdPago { get; set; } = null!;
+        public string EnlaceDescarga { get; set; } = null!;
     }
 }

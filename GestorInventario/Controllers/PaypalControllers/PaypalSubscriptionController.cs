@@ -48,19 +48,19 @@ namespace GestorInventario.Controllers.PaypalControllers
         public async Task<IActionResult> IniciarSuscripcion(string plan_id, string planName)
         {
             // Define las URLs de retorno y cancelación
-            string returnUrl = Url.Action("ConfirmarSuscripcion", "PaypalSubscription", null, Request.Scheme);
-            string cancelUrl = Url.Action("CancelSuscripcion", "PaypalSubscription", null, Request.Scheme);
+            string? returnUrl = Url.Action("ConfirmarSuscripcion", "PaypalSubscription", null, Request.Scheme);
+            string? cancelUrl = Url.Action("CancelSuscripcion", "PaypalSubscription", null, Request.Scheme);
             try
             {
                 var approvalUrl =
-                    await _paypalSubscriptionService.SubscribirseAsync(plan_id, returnUrl, cancelUrl, planName);
+                    await _paypalSubscriptionService.SubscribirseAsync(plan_id, returnUrl!, cancelUrl!, planName);
                 if (!approvalUrl.Success)
                 {
                     return RedirectToAction("Index", "Home");
                 }
 
 
-                return Redirect(approvalUrl.Data);
+                return Redirect(approvalUrl.Data!);
             }
             catch (Exception ex)
             {
@@ -90,7 +90,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                     return RedirectToAction("Error", "Home");
                 }
 
-                string planId = subscriptionDetails.Data.PlanId ?? string.Empty;
+                string planId = subscriptionDetails.Data!.PlanId ?? string.Empty;
 
 
                 var detallesSuscripcion =
@@ -261,7 +261,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                 }
 
                 // 2. Sincronizar/Crear el detalle en nuestra BD
-                string planId = subscriptionDetails.Data.PlanId ?? string.Empty;
+                string planId = subscriptionDetails.Data!.PlanId ?? string.Empty;
                 if (string.IsNullOrEmpty(planId))
                 {
                     _logger.LogWarning("El planId de la suscripción {SubscriptionId} es nulo o vacío", id);
@@ -352,7 +352,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                         SubscriberName = s.Subscription.SubscriberName,
                         SubscriptionId = s.SubscriptionId,
                         TrialIntervalCount = s.Subscription.TrialIntervalCount,
-                        NombreCompleto = s.User.NombreCompleto ?? string.Empty,
+                        NombreCompleto = s.User!.NombreCompleto ?? string.Empty,
                     });
               
 

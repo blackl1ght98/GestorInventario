@@ -152,7 +152,7 @@ namespace GestorInventario.Application.Services.Plans
 
             string? planCurrency = planDetails.Data.BillingCycles
                 ?.FirstOrDefault(c => c.PricingScheme?.FixedPrice?.CurrencyCode != null)
-                ?.PricingScheme.FixedPrice.CurrencyCode;
+                ?.PricingScheme?.FixedPrice?.CurrencyCode;
             if (string.IsNullOrEmpty(planCurrency))
             {
                 return OperationResult<string>.Fail("No se pudo determinar la moneda del plan.");
@@ -174,7 +174,7 @@ namespace GestorInventario.Application.Services.Plans
                     $"No se ha podido actualizar el plan en este momento, intentelo de nuevo mas tarde. {result.Message}");
             }
 
-            var guardado = await GuardarActualizacionPrecioPlanAsync(result.Data);
+            var guardado = await GuardarActualizacionPrecioPlanAsync(result.Data!);
             if (!guardado.Success)
                 return OperationResult<string>.Fail(guardado.Message);
 

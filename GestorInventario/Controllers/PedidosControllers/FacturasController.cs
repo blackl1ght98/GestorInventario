@@ -51,7 +51,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                 return RedirectToAction("DetallesPagoEjecutado", "Payment", new { id });
             }
 
-            var pdfBytes = resultado.Data;
+            var pdfBytes = resultado.Data!;
             var fileName = $"Factura_Pago_{id}.pdf";
 
 

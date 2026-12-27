@@ -21,7 +21,7 @@ namespace GestorInventario.Infrastructure.Services
         {
             var principal = _contextAccessor.HttpContext?.User;
 
-            if (principal == null || !principal.Identity.IsAuthenticated)
+            if (principal == null || !principal.Identity!.IsAuthenticated)
             {
                 LimpiarCookiesCompletamente();
                 return 0;

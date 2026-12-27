@@ -32,7 +32,7 @@ namespace GestorInventario.Infrastructure.Renderers
                 if (!File.Exists(physicalPath))
                 {
                     _logger.LogWarning("Imagen no encontrada: {Path}", physicalPath);
-                    return null;
+                    return null!;
                 }
 
                 // 3. DECODIFICAR: abrimos el archivo y SkiaSharp lo interpreta como bitmap.
@@ -44,7 +44,7 @@ namespace GestorInventario.Infrastructure.Renderers
                 if (bitmap == null)
                 {
                     _logger.LogWarning("No se pudo decodificar la imagen: {Path}", physicalPath);
-                    return null;
+                    return null!;
                 }
 
                 // 5. BITMAP POR DEFECTO: empezamos apuntando al original.

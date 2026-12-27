@@ -122,7 +122,7 @@ namespace GestorInventario.Controllers.PaymentController
                     await _policyExecutor.ExecutePolicyAsync(() => _paymentService.ReintentarPagoAsync(pedidoId));
                 if (resultado.Success)
                 {
-                    return Redirect(resultado.Data);
+                    return Redirect(resultado.Data!);
                 }
                 else
                 {

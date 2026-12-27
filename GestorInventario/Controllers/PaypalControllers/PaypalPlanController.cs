@@ -174,14 +174,14 @@ namespace GestorInventario.Controllers.PaypalControllers
             try
             {
                 var finalResult = await _paypalSubscriptionService.CreateProductAsync(
-                        model.Name,
-                        model.Description,
-                        model.Type,
-                        model.Category
+                        model.Name!,
+                        model.Description!,
+                        model.Type!,
+                        model.Category!
                     ).BindAsync(async productId => await _paypalSubscriptionService.CreateSubscriptionPlanAsync(
                         productId,
-                        model.PlanName,
-                        model.PlanDescription,
+                        model.PlanName!,
+                        model.PlanDescription!,
                         model.Amount,
                         monedaSeleccionada,
                         model.IntervalUnit,
@@ -189,7 +189,7 @@ namespace GestorInventario.Controllers.PaypalControllers
                         model.HasTrialPeriod ? model.TrialAmount : 0.00m
                     )).BindAsync(async planId => await _paypalSubscriptionService.ObtenerDetallesPlanAsync(planId))
                     .BindAsync(async detallesPlan =>
-                        await _planService.GuardarDetallesPlanAsync(detallesPlan.Id, detallesPlan));
+                        await _planService.GuardarDetallesPlanAsync(detallesPlan!.Id!, detallesPlan!));
 
                 if (!finalResult.Success)
                 {

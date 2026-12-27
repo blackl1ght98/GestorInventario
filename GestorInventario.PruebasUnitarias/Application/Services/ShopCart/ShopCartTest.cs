@@ -59,9 +59,9 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Carrito activo vacío eliminado")),
+            It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains("Carrito activo vacío eliminado")),
             It.IsAny<Exception>(),
-            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
     [Fact]
@@ -75,9 +75,9 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Warning,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("sin usuario autenticado")),
+            It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains("sin usuario autenticado")),
             It.IsAny<Exception>(),
-            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
     [Fact]
@@ -93,9 +93,9 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Debug,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("No se encontró carrito activo")),
+            It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains("No se encontró carrito activo")),
             It.IsAny<Exception>(),
-            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
     [Fact]
@@ -112,9 +112,9 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Information,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("tiene productos")),
+            It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains("tiene productos")),
             It.IsAny<Exception>(),
-            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
     [Fact]
@@ -129,9 +129,9 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Error,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Error al intentar eliminar")),
+            It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains("Error al intentar eliminar")),
             It.IsAny<Exception>(),
-            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
     // ---------------------------------------------------------- ObtenerOCrearCarritoUsuarioAsync
@@ -177,9 +177,9 @@ public class ShopCartTest
         _mockLogger.Verify(x => x.Log(
             LogLevel.Error,
             It.IsAny<EventId>(),
-            It.Is<It.IsAnyType>((v, t) => v.ToString()!.Contains("Ocurrio un error inesperado")),
+            It.Is<It.IsAnyType>((v, t) => v!.ToString()!.Contains("Ocurrio un error inesperado")),
             It.IsAny<Exception>(),
-            It.IsAny<Func<It.IsAnyType, Exception, string>>()), Times.Once);
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
     // ------------------------------------------------------------------- IncrementarCantidadAsync

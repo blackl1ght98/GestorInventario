@@ -7,7 +7,7 @@ public static class FacturaMapper
     {
         public static FacturaPdfDto ToDto(PayPalPaymentDetails data)
         {
-            if (data == null) return null;
+            if (data == null) return null!;
 
             var ultimoCapture = data.PayPalPaymentCaptures?
                 .OrderByDescending(c => c.Id)

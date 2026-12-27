@@ -45,7 +45,7 @@ public static class SubscriptionDetailsMapper
                 },
                 
                 FinalPaymentTime = response.BillingInfo.FinalPaymentTime,
-                CycleExecutions = response.BillingInfo.CycleExecutions.Select(c => new CycleExecutionDto
+                CycleExecutions = response.BillingInfo.CycleExecutions?.Select(c => new CycleExecutionDto
                 {
                     CyclesCompleted = c.CyclesCompleted,
                     CyclesRemaining = c.CyclesRemaining,

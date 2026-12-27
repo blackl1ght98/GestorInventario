@@ -57,16 +57,16 @@ namespace GestorInventario.Infrastructure.ExternalServices.Request
     public record PricingSchemeRq
     {
         [JsonProperty("fixed_price")]
-        public FixedPriceRq FixedPrice { get; init; } // Precio fijo
+        public required FixedPriceRq FixedPrice { get; init; } // Precio fijo
     }
 
     public record FixedPriceRq
     {
         [JsonProperty("value")]
-        public  string Value { get; init; } // Valor del precio
+        public required string Value { get; init; } // Valor del precio
 
         [JsonProperty("currency_code")]
-        public  string CurrencyCode { get; init; } // Código de moneda
+        public required string CurrencyCode { get; init; } // Código de moneda
     }
 
     public record PaymentPreferencesRq
@@ -75,10 +75,10 @@ namespace GestorInventario.Infrastructure.ExternalServices.Request
         public  bool AutoBillOutstanding { get; init; } // Preferencia de facturación automática
 
         [JsonProperty("setup_fee")]
-        public FixedPriceRq SetupFee { get; init; } // Tarifa inicial
+        public required FixedPriceRq SetupFee { get; init; } // Tarifa inicial
 
         [JsonProperty("setup_fee_failure_action")]
-        public  string SetupFeeFailureAction { get; init; } // Acción en caso de fallo de tarifa inicial
+        public required string SetupFeeFailureAction { get; init; } // Acción en caso de fallo de tarifa inicial
 
         [JsonProperty("payment_failure_threshold")]
         public  int PaymentFailureThreshold { get; init; } // Umbral de fallos de pago

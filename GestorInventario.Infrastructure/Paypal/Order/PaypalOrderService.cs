@@ -86,7 +86,7 @@ namespace GestorInventario.Infrastructure.Paypal.Order
                 return new Item
                 {
                     Name = item.Name,
-                    Description = item.Description,
+                    Description = item.Description!,
                     Quantity = item.Quantity,
                     UnitAmount = new Money
                     {

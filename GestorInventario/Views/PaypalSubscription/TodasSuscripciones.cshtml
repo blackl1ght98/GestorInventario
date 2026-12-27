@@ -36,7 +36,7 @@
         </div>
     }
     @await Component.InvokeAsync("Pagination", new {
-        paginas = Model.Paginas,
+        paginas = Model!.Paginas,
    
         action = "TodasSuscripciones"
     })

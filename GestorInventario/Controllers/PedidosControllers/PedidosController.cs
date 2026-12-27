@@ -89,7 +89,7 @@ namespace GestorInventario.Controllers.PedidosControllers
                         EstadoPedido = p.EstadoPedido,
                         FechaPedido = p.FechaPedido,
                         NombreCompleto = p.IdUsuarioNavigation.NombreCompleto,
-                        TrackingNumber = p.TrackingNumber,
+                        TrackingNumber = p.TrackingNumber!,
                         Transportista = p.Transportista,
                         DetallePedidos = p.DetallePedido.ToList(),
                         PalPaymentCaptures = p.PayPalPaymentCaptures.ToList(),

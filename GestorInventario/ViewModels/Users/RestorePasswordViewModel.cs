@@ -8,17 +8,17 @@ namespace GestorInventario.ViewModels.Users
         public int UserId { get; set; }
 
         [Required(ErrorMessage = "El token es requerido")]
-        public string Token { get; set; }
+        public string Token { get; set; } = null!;
 
         [Required(ErrorMessage = "La contraseña temporal es requerida")]
         [Display(Name = "Contraseña Temporal")]
-        public string TemporaryPassword { get; set; }
+        public string TemporaryPassword { get; set; } = null!;
 
         [Required(ErrorMessage = "La nueva contraseña es requerida")]
         [StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres")]
         [DataType(DataType.Password)]
         [Display(Name = "Nueva Contraseña")]
-        public string Password { get; set; }
+        public string Password { get; set; } = null!;
 
         
     }

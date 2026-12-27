@@ -80,7 +80,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 }
 
                 // 2. Si la estrategia indica es la que  requiere MFA....
-                if (result.Data.RequiresMfa)
+                if (result.Data!.RequiresMfa)
                 {
                     Response.Cookies.Append(AuthCookieWriter.MfaCookie, result.Data.Id.ToString(), new CookieOptions
                     {

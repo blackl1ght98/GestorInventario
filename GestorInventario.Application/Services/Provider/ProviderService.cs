@@ -18,7 +18,7 @@ public class ProviderService : IProviderService
 
     public async Task<OperationResult<string>> CrearProveedorAsync(CrearProveedorDto model)
     {
-        var existingProvider = await _repository.ObtenerProveedorNombreAsync(model.NombreProveedor);
+        var existingProvider = await _repository.ObtenerProveedorNombreAsync(model.NombreProveedor!);
         if (existingProvider != null)
         {
             return OperationResult<string>.Fail("Ya existe un proveedor registrado con ese nombre");

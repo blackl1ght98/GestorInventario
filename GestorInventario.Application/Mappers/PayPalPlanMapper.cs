@@ -112,8 +112,8 @@ public static class PayPalPlanMapper
 
             if (regularCycle is not null)
             {
-                existingPlan.RegularIntervalUnit = regularCycle.Frequency?.IntervalUnit;
-                existingPlan.RegularIntervalCount = regularCycle.Frequency.IntervalCount;
+                existingPlan.RegularIntervalUnit = (regularCycle.Frequency?.IntervalUnit)!;
+                existingPlan.RegularIntervalCount = regularCycle.Frequency!.IntervalCount;
                 existingPlan.RegularTotalCycles = regularCycle.TotalCycles;
 
                 var regularPrice = ParseDecimal(regularCycle.PricingScheme?.FixedPrice?.Value);

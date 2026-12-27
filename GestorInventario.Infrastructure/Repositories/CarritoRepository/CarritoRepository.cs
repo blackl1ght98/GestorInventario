@@ -18,8 +18,8 @@ namespace GestorInventario.Infrastructure.Repositories.CarritoRepository
 
         // Obtener el carrito del usuario (Pedidos con EsCarrito = 1)
         public async Task<Pedidos> ObtenerCarritoUsuarioAsync(int userId) =>
-            await _context.Pedidos
-                .FirstOrDefaultAsync(x => x.IdUsuario == userId && x.EsCarrito);
+            (await _context.Pedidos
+                .FirstOrDefaultAsync(x => x.IdUsuario == userId && x.EsCarrito))!;
 
         public async Task<List<Pedidos>> ObtenerCarritosActivosAsync(int userId) => await _context.Pedidos
             .Include(p => p.DetallePedido)

@@ -10,7 +10,7 @@ namespace GestorInventario.Mappers;
         // Mapea la orden completa
         public static OrderDetailsViewmodel ToViewModel(this PedidoDetalleDto dto)
         {
-            if (dto == null) return null;
+            if (dto == null) return null!;
 
             return new OrderDetailsViewmodel
             {
@@ -33,7 +33,7 @@ namespace GestorInventario.Mappers;
         // Mapea cada línea del detalle
         public static DetallePedidoLineaViewModel ToViewModel(this LineaPedidoDto dto)
         {
-            if (dto == null) return null;
+            if (dto == null) return null!;
 
             return new DetallePedidoLineaViewModel
             {

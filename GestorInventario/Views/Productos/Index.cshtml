@@ -46,7 +46,7 @@
                 <div class="col-6 col-md-2">
                     <select name="idProveedor" class="form-select">
                         <option value="">Todos los proveedores</option>
-                        @foreach (var proveedor in ViewBag.Proveedores as SelectList)
+                        @foreach (var proveedor in (ViewBag.Proveedores as SelectList)!)
                         {
                             <option value="@proveedor.Value"
                                     selected="@(ViewData["idProveedor"]?.ToString() == proveedor.Value)">

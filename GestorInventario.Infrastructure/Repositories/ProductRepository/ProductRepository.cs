@@ -32,7 +32,7 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
             await _context.Proveedores.ConUsuario(incluirUsuario: false).ToListAsync();
 
         public async Task<Productos> ObtenerProductoPorIdAsync(int id) =>
-            await _context.Productos.ConProveedor().FirstOrDefaultAsync(m => m.Id == id);
+            (await _context.Productos.ConProveedor().FirstOrDefaultAsync(m => m.Id == id))!;
 
         public async Task<List<Productos>> ObtenerProductosPorIdsAsync(IEnumerable<int> ids) =>
             await _context.Productos
@@ -40,16 +40,16 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
                 .ToListAsync();
 
         public async Task<Productos> ObtenerProductoCompletoAsync(int Id) =>
-            await _context.Productos
+            (await _context.Productos
                 .ConProveedor()
                 .Include(p => p.DetallePedido)
                 .ThenInclude(dp => dp.Pedido)
-                .FirstOrDefaultAsync(m => m.Id == Id);
+                .FirstOrDefaultAsync(m => m.Id == Id))!;
 
         public async Task<DetallePedido> ObtenerDetallesCarritoAsync(int idCarrito, int idProducto) =>
-            await _context.DetallePedido
+            (await _context.DetallePedido
                 .DelPedido(idCarrito)
-                .FirstOrDefaultAsync(d => d.ProductoId == idProducto);
+                .FirstOrDefaultAsync(d => d.ProductoId == idProducto))!;
 
         public async Task<OperationResult<Productos>> EliminarProductoAsync(Productos producto) =>
             await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(producto), producto);

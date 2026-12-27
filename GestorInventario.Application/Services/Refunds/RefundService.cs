@@ -97,7 +97,7 @@ namespace GestorInventario.Application.Services.Refunds
             if (resultRefund.IsFailure)
                 return OperationResult<(int, int, decimal, string)>.Fail(resultRefund.Message);
 
-            var finalRefund = resultRefund.Data;
+            var finalRefund = resultRefund.Data!;
             var usuarioActual = _currentUserAccesor.GetCurrentUserId();
 
             // 4/5. Reembolso en PayPal y confirmación en BD encadenados: si el
@@ -426,7 +426,7 @@ namespace GestorInventario.Application.Services.Refunds
                 usuarioActual,
                 form,
                 pedido.Id,
-                emailCliente);
+                emailCliente!);
 
             if (!resultado.Success)
             {

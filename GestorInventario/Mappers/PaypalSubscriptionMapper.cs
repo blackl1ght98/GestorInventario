@@ -9,7 +9,7 @@ public class PaypalSubscriptionMapper
 {
     public static SubscriptionDetailViewModel ToViewModel(SubscriptionDto details)
     {
-        if (details == null) return null;
+        if (details == null) return null!;
         
         return new SubscriptionDetailViewModel
         {

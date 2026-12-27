@@ -391,7 +391,7 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
 
 
                 var pricingUpdates = DeterminePricingUpdates(
-                    responseBody.Data, trialAmount, regularAmount, currency, planId);
+                    responseBody.Data!, trialAmount, regularAmount, currency, planId);
 
                 if (!pricingUpdates.Any())
                     return OperationResult<PlanPriceUpdateResultDto>.Fail(
@@ -609,6 +609,10 @@ namespace GestorInventario.Infrastructure.Paypal.Subscriptions
                     return OperationResult<PaypalSubscriptionDto>.Fail(respuesta.Message);
 
                 var subscriptionDetails = JsonConvert.DeserializeObject<PaypalSubscriptionResponse>(respuesta.Unwrap());
+                if (subscriptionDetails is null)
+                    return OperationResult<PaypalSubscriptionDto>.Fail(
+                        "No se pudieron obtener los detalles de la suscripción.");
+
                 var result = SubscriptionDetailsMapper.ToDto(subscriptionDetails);
                 return OperationResult<PaypalSubscriptionDto>.Ok(result);
             }

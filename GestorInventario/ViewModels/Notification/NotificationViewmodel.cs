@@ -6,8 +6,8 @@ public class NotificationViewmodel
 {
     public string Tipo { get; set; } = string.Empty;
     public bool Leida { get; set; }
-    public string Titulo { get; set; }
-    public string Mensaje { get; set; }
+    public string Titulo { get; set; } = null!;
+    public string Mensaje { get; set; } = null!;
     public DateTime FechaCreacion { get; set; }
     public int Id { get; set; }
     public string BadgeCssClass => Tipo switch

@@ -66,14 +66,14 @@ public class RefreshTokenStoreTests
 
         var escritura = Assert.Single(db.Invocations, i =>
             i.Method.Name == "StringSetAsync" &&
-            i.Arguments[0].ToString() == $"{JwtTokenConstants.RefreshTokenKeyPrefix}7:{Jti}");
-        Assert.Equal($"{JwtTokenConstants.RefreshTokenKeyPrefix}7:{Jti}", escritura.Arguments[0].ToString());
-        Assert.Equal("1", escritura.Arguments[1].ToString());
-        Assert.Contains("86400", escritura.Arguments[2].ToString()!); // 24 h en segundos
+            i.Arguments[0]!.ToString() == $"{JwtTokenConstants.RefreshTokenKeyPrefix}7:{Jti}");
+        Assert.Equal($"{JwtTokenConstants.RefreshTokenKeyPrefix}7:{Jti}", escritura.Arguments[0]!.ToString());
+        Assert.Equal("1", escritura.Arguments[1]!.ToString());
+        Assert.Contains("86400", escritura.Arguments[2]!.ToString()!); // 24 h en segundos
 
         var indice = Assert.Single(db.Invocations, i => i.Method.Name == "SetAddAsync");
-        Assert.Equal($"{JwtTokenConstants.RefreshIndexKeyPrefix}7", indice.Arguments[0].ToString());
-        Assert.Equal(Jti, indice.Arguments[1].ToString());
+        Assert.Equal($"{JwtTokenConstants.RefreshIndexKeyPrefix}7", indice.Arguments[0]!.ToString());
+        Assert.Equal(Jti, indice.Arguments[1]!.ToString());
     }
 
     [Fact]

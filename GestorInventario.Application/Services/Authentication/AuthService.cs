@@ -159,7 +159,7 @@ namespace GestorInventario.Application.Services.Authentication
 
             var usuarioDB = resultadoValidacion.Data!;
 
-            var resultadoHashTemp = _hashService.Hash(cambio.TemporaryPassword, usuarioDB.ResetTokenSalt);
+            var resultadoHashTemp = _hashService.Hash(cambio.TemporaryPassword!, usuarioDB.ResetTokenSalt!);
             if (usuarioDB.TemporaryPassword != resultadoHashTemp.Hash)
                 return OperationResult<string>.Fail("La contraseña temporal no es válida");
 

@@ -58,7 +58,7 @@ namespace GestorInventario.Infrastructure.Repositories.UserRepository
                 .Include(u => u.Proveedores)
                 .FirstOrDefaultAsync(u => u.Id == id);
 
-            return usuario;
+            return usuario!;
         }
         public async Task<Usuarios> ObtenerUsuarioConDependenciasAsync(int id)
         {
@@ -69,7 +69,7 @@ namespace GestorInventario.Infrastructure.Repositories.UserRepository
                 .Include(u=>u.Notificacion)
                 .FirstOrDefaultAsync(u => u.Id == id);
 
-            return usuario;
+            return usuario!;
         }
     
         public async Task<Usuarios?> ObtenerUsuarioPorIdAsync(int id)

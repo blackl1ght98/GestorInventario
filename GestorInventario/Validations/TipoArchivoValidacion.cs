@@ -43,7 +43,7 @@ namespace GestorInventario.Validations
         protected override ValidationResult IsValid(object? value, ValidationContext validationContext)
         {
             if (value is not IFormFile file)
-                return ValidationResult.Success;
+                return ValidationResult.Success!;
 
             if (!_tiposValidos.Contains(file.ContentType) ||
                 !_extensionesValidas.Contains(Path.GetExtension(file.FileName)))
@@ -51,7 +51,7 @@ namespace GestorInventario.Validations
                 return new ValidationResult(_mensajeError);
             }
 
-            return ValidationResult.Success;
+            return ValidationResult.Success!;
         }
     }
 }

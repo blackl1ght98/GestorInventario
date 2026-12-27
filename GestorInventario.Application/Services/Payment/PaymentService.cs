@@ -50,15 +50,15 @@ namespace GestorInventario.Application.Services.Payment
             if (!result.Success)
                 return OperationResult<string>.Fail(result.Message);
 
-            var infoUsuario = result.Data;
+            var infoUsuario = result.Data!;
 
             // 2. Validar carrito
             var resultado = await ValidarCarritoYObtenerItems(userId);
             if (!resultado.Success)
                 return OperationResult<string>.Fail(resultado.Message);
 
-            var carrito = resultado.Data.Carrito;
-            var itemsDelCarrito = resultado.Data.Items;
+            var carrito = resultado.Data!.Carrito;
+            var itemsDelCarrito = resultado.Data!.Items;
 
             // 3. Preparar checkout (calcula subtotal, iva, total)
             moneda = string.IsNullOrEmpty(moneda) ? "EUR" : moneda;
@@ -131,7 +131,7 @@ namespace GestorInventario.Application.Services.Payment
             var checkout = await PrepararCheckoutParaPagoPayPal(
                 preparePayment,
                 pedido.Currency ?? "EUR",
-                result.Data);
+                result.Data!);
 
 
             checkout.Subtotal = pedido.Subtotal;
@@ -298,7 +298,7 @@ namespace GestorInventario.Application.Services.Payment
 
 
             return OperationResult<string>.Ok(
-                createdPayment.Data.ApprovalUrl,
+                createdPayment.Data!.ApprovalUrl,
                 "Redirigiendo a PayPal para completar el pago");
         }
 
@@ -340,9 +340,9 @@ namespace GestorInventario.Application.Services.Payment
                 {
                     PayPalId = detalles.OrderId,
                     ItemName = item.Name,
-                    ItemSku = item.Sku,
+                    ItemSku = item.Sku!,
                     ItemPrice = item.UnitAmount,
-                    ItemCurrency = item.Currency,
+                    ItemCurrency = item.Currency!,
                     ItemTax = item.Tax,
                     ItemQuantity = item.Quantity
                 });

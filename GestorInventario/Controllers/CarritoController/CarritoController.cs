@@ -130,7 +130,7 @@ namespace GestorInventario.Controllers.CarritoController
                 var resultado = await _policyExecutor.ExecutePolicyAsync(() => _paymentService.PagarAsync(monedaSeleccionada, usuarioId));
                 if (resultado.Success)
                 {
-                    return Redirect(resultado.Data);
+                    return Redirect(resultado.Data!);
                 }
                 else
                 {

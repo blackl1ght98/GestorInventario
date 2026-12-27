@@ -6,15 +6,15 @@
 /// </summary>
 public class DatosProductoDto
 {
-    public string NombreProducto { get; set; }
-    public string DescripcionProducto { get; set; }
-    public string Imagen { get; set; }
+    public string NombreProducto { get; set; } = null!;
+    public string DescripcionProducto { get; set; } = null!;
+    public string Imagen { get; set; } = null!;
     public int Cantidad { get; set; }
     public decimal Precio { get; set; }
     public DateTime FechaCreacion { get; set; }
     public DateTime FechaModificacion { get; set; }
     public int IdProveedor { get; set; }
-    public string CodigoBarras { get; set; }
-    public string  TipoCodigoBarras { get; set; }
-    public string CodigoBarrasImagen { get; set; }
+    public string CodigoBarras { get; set; } = null!;
+    public string  TipoCodigoBarras { get; set; } = null!;
+    public string CodigoBarrasImagen { get; set; } = null!;
 }
