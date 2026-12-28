@@ -78,12 +78,17 @@ public class EnvironmentConfig
 
     private string GetOrThrow(string envKey, string configKey)
     {
-        var value = Environment.GetEnvironmentVariable(envKey) ?? _configuration[configKey];
+        // Trim defensivo: un .env con CRLF o del estilo "KEY = valor " puede colar
+        // \r o espacios en los BORDES del valor y romper autenticaciones externas
+        // (SMTP, PayPal, SQL) con mensajes crípticos. Trim solo recorta bordes:
+        // los espacios INTERNOS (p.ej. la app password de Google "xxxx xxxx xxxx xxxx")
+        // se conservan intactos.
+        var value = (Environment.GetEnvironmentVariable(envKey) ?? _configuration[configKey])?.Trim();
         if (string.IsNullOrWhiteSpace(value))
         {
             throw new InvalidOperationException($"[CONFIG ERROR] Falta la variable obligatoria: {envKey} (o su equivalente en config).");
         }
-        return value;
+        return value!;
     }
 
     // Sobrecarga para claves que cambian entre Desarrollo y Docker
@@ -99,12 +104,14 @@ public class EnvironmentConfig
         var envKeyToUse = IsDocker ? dockerEnvKey : localEnvKey;
         var configKeyToUse = IsDocker ? dockerConfigKey : devConfigKey;
 
-        var value = Environment.GetEnvironmentVariable(envKeyToUse) ?? _configuration[configKeyToUse];
+        // Trim defensivo en bordes (ver sobrecarga principal): los espacios
+        // internos de valores como la app password de Google se conservan.
+        var value = (Environment.GetEnvironmentVariable(envKeyToUse) ?? _configuration[configKeyToUse])?.Trim();
         if (string.IsNullOrWhiteSpace(value))
         {
             throw new InvalidOperationException($"[CONFIG ERROR] Falta la variable obligatoria: {envKeyToUse} (o su configuración '{configKeyToUse}').");
         }
-        return value;
+        return value!;
     }
 
     private bool GetBool(string envKey, string configKey, bool defaultValue)

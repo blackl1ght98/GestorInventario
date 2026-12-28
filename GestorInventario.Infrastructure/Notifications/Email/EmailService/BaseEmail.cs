@@ -76,10 +76,33 @@ namespace GestorInventario.Infrastructure.Notifications.Email.EmailService
             using var smtp = new SmtpClient();
             var emailHost = _environmentConfig.EmailHost;
 
-            await smtp.ConnectAsync(emailHost, emailPort, SecureSocketOptions.StartTls);
-            await smtp.AuthenticateAsync(username, password);
-            await smtp.SendAsync(email);
-            await smtp.DisconnectAsync(true);
+            try
+            {
+                await smtp.ConnectAsync(emailHost, emailPort, SecureSocketOptions.StartTls);
+                await smtp.AuthenticateAsync(username, password);
+                await smtp.SendAsync(email);
+                await smtp.DisconnectAsync(true);
+            }
+            catch (AuthenticationException ex)   // MailKit.Security: credenciales rechazadas (535)
+            {
+                _logger.LogError(ex,
+                    "Autenticación SMTP rechazada por {Host} para '{Usuario}': comprueba que la app password de Google esté completa y sin caracteres ocultos al final (un .env con CRLF puede colar un \\r)",
+                    emailHost, username);
+                throw new InvalidOperationException(
+                    $"El servidor de correo ({emailHost}) rechazó las credenciales de '{username}'. " +
+                    "Verifica que la app password de Google esté completa y que EMAIL_PASSWORD del .env no tenga caracteres ocultos al final (\\r por CRLF).",
+                    ex);
+            }
+            catch (SmtpProtocolException ex)
+            {
+                _logger.LogError(ex,
+                    "El servidor SMTP {Host}:{Puerto} cortó la conexión inesperadamente durante el envío a {Correo}",
+                    emailHost, emailPort, correo);
+                throw new InvalidOperationException(
+                    $"El servidor de correo ({emailHost}:{emailPort}) cortó la conexión durante el envío. " +
+                    "Posibles causas: carácter oculto al final de la contraseña (\\r por CRLF del .env), Gmail bloqueando la IP/sesión, intentos fallidos repetidos (rate-limit), o TLS interrumpido por la red.",
+                    ex);
+            }
 
             return true;
         }
