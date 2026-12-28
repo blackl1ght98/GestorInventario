@@ -89,8 +89,8 @@ $jwtLength = $jwtReference.Length   # 79
 # y con las que el codigo C# lee de Environment.GetEnvironmentVariable.
 #
 # IS_MFA_ENABLED se elimino: el codigo C# ya no la consulta.
-# LOGIN_MODE y AUTH_MODE no se piden al usuario: van con default fijo.
-#   - LOGIN_MODE admite: StandardLogin | MfaLogin
+# LOGIN_MODE y AUTH_MODE si se preguntan al usuario (seccion 2.6) con default.
+#   - LOGIN_MODE admite: StandardLogin | MfaLogin | RoleBasedMfa (LoginModes.cs)
 #   - AUTH_MODE  admite: Symmetric | AsymmetricFixed | AsymmetricDynamic
 $order = @(
     'DB_HOST'
@@ -117,7 +117,6 @@ $order = @(
     'CertificatePassword'
     'LOGIN_MODE'
     'AUTH_MODE'
-    'LICENSE_AUTOMAPPER'
     'TELEGRAM_USER'
     'APP_DOCKER_URL'
 )
@@ -149,9 +148,8 @@ $defaults = @{
     EMAIL_USERNAME           = ''
     EMAIL_PASSWORD           = ''
     CertificatePassword      = '0000'
-    LOGIN_MODE               = 'MfaLogin'
+    LOGIN_MODE               = 'RoleBasedMfa'
     AUTH_MODE                = 'AsymmetricDynamic'
-    LICENSE_AUTOMAPPER       = ''
     TELEGRAM_USER            = ''
     APP_DOCKER_URL           = 'https://localhost:8081'
 }
@@ -247,25 +245,17 @@ if (-not [string]::IsNullOrWhiteSpace($values['EMAIL_USERNAME'])) {
 }
 Ask 'EMAIL_PASSWORD'     'Contrasena de aplicacion de Google' ''
 
-# [2.5] Licencia AutoMapper
-Write-Host "`n   [2.5] Licencia de AutoMapper (LuckyPennySoftware)" -ForegroundColor Yellow
-Write-Host "   A continuacion se abrira la pagina de LuckyPennySoftware." -ForegroundColor DarkCyan
-Write-Host "   Elige el plan GRATUITO, genera tu clave de licencia y pegala aqui abajo." -ForegroundColor DarkCyan
-$null = Read-Host "   Pulsa ENTER para abrir la pagina de LuckyPennySoftware"
-Open-Browser 'https://luckypennysoftware.com/'
-Ask 'LICENSE_AUTOMAPPER' 'Licencia AutoMapper (pega aqui la clave)' ''
-
-# [2.6] Otros
-Write-Host "`n   [2.6] Otros" -ForegroundColor Yellow
+# [2.5] Otros
+Write-Host "`n   [2.5] Otros" -ForegroundColor Yellow
 Ask 'CertificatePassword'  'Contrasena del certificado'        $values['CertificatePassword']
 Ask 'TELEGRAM_USER'        'Usuario CallMeBot (Telegram)'      ''
 
-# [2.7] Modo de aplicacion (login y autenticacion JWT)
+# [2.6] Modo de aplicacion (login y autenticacion JWT)
 # Estos dos los lee el codigo C# desde .env, asi que se preguntan
 # aqui para que el usuario elija y se vuelquen en el archivo.
-#   - LOGIN_MODE: StandardLogin | MfaLogin
+#   - LOGIN_MODE: StandardLogin | MfaLogin | RoleBasedMfa (LoginModes.cs)
 #   - AUTH_MODE : Symmetric | AsymmetricFixed | AsymmetricDynamic
-Write-Host "`n   [2.7] Modo de aplicacion" -ForegroundColor Yellow
+Write-Host "`n   [2.6] Modo de aplicacion" -ForegroundColor Yellow
 
 function Read-Choice {
     param(
@@ -291,7 +281,7 @@ function Read-Choice {
     }
 }
 
-Read-Choice 'LOGIN_MODE' 'Modo de login'                @('StandardLogin', 'MfaLogin')                   $values['LOGIN_MODE']
+Read-Choice 'LOGIN_MODE' 'Modo de login'                @('StandardLogin', 'MfaLogin', 'RoleBasedMfa')   $values['LOGIN_MODE']
 Read-Choice 'AUTH_MODE'  'Modo de autenticacion JWT'    @('Symmetric', 'AsymmetricFixed', 'AsymmetricDynamic') $values['AUTH_MODE']
 
 # Generar claves RSA en XML (.NET legacy: <Modulus><Exponent>...</Exponent></Modulus>

@@ -352,8 +352,8 @@ JWT_LENGTH=${#JWT_REFERENCE}   # 79
 # y con las que el código C# lee de Environment.GetEnvironmentVariable.
 #
 # IS_MFA_ENABLED se eliminó: el código C# ya no la consulta.
-# LOGIN_MODE y AUTH_MODE no se piden al usuario: van con default fijo.
-#   - LOGIN_MODE admite: StandardLogin | MfaLogin
+# LOGIN_MODE y AUTH_MODE sí se preguntan al usuario (sección 2.6) con default.
+#   - LOGIN_MODE admite: StandardLogin | MfaLogin | RoleBasedMfa (LoginModes.cs)
 #   - AUTH_MODE  admite: Symmetric | AsymmetricFixed | AsymmetricDynamic
 ORDER=(
     'DB_HOST'
@@ -380,7 +380,6 @@ ORDER=(
     'CertificatePassword'
     'LOGIN_MODE'
     'AUTH_MODE'
-    'LICENSE_AUTOMAPPER'
     'TELEGRAM_USER'
     'APP_DOCKER_URL'
 )
@@ -412,9 +411,8 @@ declare -A DEFAULTS=(
     [EMAIL_USERNAME]=''
     [EMAIL_PASSWORD]=''
     [CertificatePassword]='0000'
-    [LOGIN_MODE]='MfaLogin'
+    [LOGIN_MODE]='RoleBasedMfa'
     [AUTH_MODE]='AsymmetricDynamic'
-    [LICENSE_AUTOMAPPER]=''
     [TELEGRAM_USER]=''
     [APP_DOCKER_URL]='https://localhost:8081'
 )
@@ -659,26 +657,18 @@ if [ -n "${VALUES[EMAIL_USERNAME]}" ]; then
 fi
 ask 'EMAIL_PASSWORD'     'Contrasena de aplicacion de Google' ''
 
-# [2.5] Licencia AutoMapper
-info "\n   [2.5] Licencia de AutoMapper (LuckyPennySoftware)"
-dimc "   A continuacion se abrira la pagina de LuckyPennySoftware."
-dimc "   Elige el plan GRATUITO, genera tu clave de licencia y pegala aqui abajo."
-read -r -p "   Pulsa ENTER para abrir la pagina de LuckyPennySoftware" || true
-open_browser 'https://luckypennysoftware.com/'
-ask 'LICENSE_AUTOMAPPER' 'Licencia AutoMapper (pega aqui la clave)' ''
-
-# [2.6] Otros
-info "\n   [2.6] Otros"
+# [2.5] Otros
+info "\n   [2.5] Otros"
 ask 'CertificatePassword'  'Contrasena del certificado'        "${VALUES[CertificatePassword]}"
 ask 'TELEGRAM_USER'        'Usuario CallMeBot (Telegram)'      ''
 
-# [2.7] Modo de aplicación (login y autenticación JWT)
+# [2.6] Modo de aplicación (login y autenticación JWT)
 # Estos dos los lee el código C# desde .env, así que se preguntan
 # aquí para que el usuario elija y se vuelquen en el archivo.
-#   - LOGIN_MODE: StandardLogin | MfaLogin
+#   - LOGIN_MODE: StandardLogin | MfaLogin | RoleBasedMfa (LoginModes.cs)
 #   - AUTH_MODE : Symmetric | AsymmetricFixed | AsymmetricDynamic
-info "\n   [2.7] Modo de aplicacion"
-read_choice 'LOGIN_MODE' 'Modo de login'                'StandardLogin' 'MfaLogin'                   "${VALUES[LOGIN_MODE]}"
+info "\n   [2.6] Modo de aplicacion"
+read_choice 'LOGIN_MODE' 'Modo de login'                'StandardLogin' 'MfaLogin' 'RoleBasedMfa'     "${VALUES[LOGIN_MODE]}"
 read_choice 'AUTH_MODE'  'Modo de autenticacion JWT'    'Symmetric' 'AsymmetricFixed' 'AsymmetricDynamic' "${VALUES[AUTH_MODE]}"
 
 # Generar claves RSA en XML (.NET legacy: <Modulus><Exponent>...</Exponent></Modulus>
