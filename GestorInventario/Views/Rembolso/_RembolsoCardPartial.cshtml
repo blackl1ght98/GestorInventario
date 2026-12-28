@@ -1,0 +1,42 @@
+﻿@using GestorInventario.Domain.enums.Paypal
+@model GestorInventario.ViewModels.Refunds.RefundViewmodel
+<tr>
+                            <td class="text-center">@Model.Id</td>
+                            <td>@Model.NumeroPedido</td>
+                            <td>@Model.NombreCliente</td>
+                            <td>@Model.EmailCliente</td>
+                            <td>@Model.FechaRembolso.ToString()</td>
+                            <td class="text-end">@Model.MontoRembolsado.ToString("C")</td>
+                            <td>
+                                <span class="badge @(
+                                                   Model.EstadoRembolso == EstadoRembolso.Aprobado.ToString() ? "bg-success" :
+                                                   Model.EstadoRembolso == EstadoRembolso.Rechazado.ToString() ? "bg-danger" :
+                                    "bg-warning text-dark")">
+                                    @Model.EstadoRembolso
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">
+                                    @Model.TipoRembolso
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <button type="button"
+                                            class="btn btn-outline-warning btn-sm refund-total-btn"
+                                            data-pedido-id="@Model.Id"
+                                            data-currency="@Model.Currency"
+                                            @(Model.RembolsoCompletado ? "disabled" : "")
+                                            title="Reembolsar">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i> Reembolsar
+                                    </button>
+                                    <button class="btn btn-outline-danger btn-sm user-action-button"
+                                            data-rembolso-id="@Model.Id"
+                                            data-user-action="Eliminar"
+                                            title="Eliminar">
+                                        <i class="bi bi-trash me-1"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+

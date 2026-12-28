@@ -1,6 +1,7 @@
-﻿using GestorInventario.Domain.Models;
+﻿using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Data;
-using GestorInventario.Interfaces.Infraestructure.Repositories;
+using GestorInventario.Infrastructure.Extensions;
 using GestorInventario.Shared.Utilities;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,81 +9,39 @@ namespace GestorInventario.Infrastructure.Repositories.PaymentRepository
 {
     public class PaymentRepository:IPaymentRepository
     {
-        public readonly GestorInventarioContext _context;
-     
-   
+        private readonly GestorInventarioContext _context;
         public PaymentRepository(GestorInventarioContext context)
         {
             _context = context;
-          
-         
         }
     
-        public async Task<PayPalPaymentDetail> ObtenerDetallesPagoPorIDAsync(string pagoId)=> await _context.PayPalPaymentDetails
-                .Include(d => d.PayPalPaymentItems)
-                .Include(d => d.PayPalPaymentCaptures)
-                .Include(d => d.PayPalPaymentShippings)
-                .FirstOrDefaultAsync(d => d.Id == pagoId);
-      
-        public async Task<PayPalPaymentDetail> ObtenerDetallesPago(string id) => await _context.PayPalPaymentDetails.Include(d => d.PayPalPaymentItems).Include(x => x.PayPalPaymentShippings).Include(x => x.PayPalPaymentCaptures).Include(x=>x.PayPalPaymentRefunds).FirstOrDefaultAsync(x => x.Id == id);
+        public async Task<PayPalPaymentDetails?> ObtenerDetallesPagoAsync(string id, bool incluirReembolsos = false) =>
+            await _context.PayPalPaymentDetails.ConDetallesDePago(incluirReembolsos)
+                .FirstOrDefaultAsync(d => d.Id == id);
        
-        public async Task<OperationResult<PayPalPaymentDetail>> AgregarDetallePagoAsync(PayPalPaymentDetail detalle)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(detalle);
-                return OperationResult<PayPalPaymentDetail>.Ok("Pedido Agregado", detalle);
-            });
-        }
-        public async Task<OperationResult<PayPalPaymentItem>> AgregarPagoItemAsync(PayPalPaymentItem detalle)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(detalle);
-                return OperationResult<PayPalPaymentItem>.Ok("", detalle);
-            });
-        }
-     
-        public async Task<OperationResult<PayPalPaymentShipping>> AgregarInfoEnvioAsync(PayPalPaymentShipping detalle)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(detalle);
-                return OperationResult<PayPalPaymentShipping>.Ok("", detalle);
-            });
-        }
-        public async Task<OperationResult<PayPalPaymentCapture>> AgregarCaptureAsync(PayPalPaymentCapture detalle)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(detalle);
-                return OperationResult<PayPalPaymentCapture>.Ok("", detalle);
-            });
-        }
+        public async Task<OperationResult<PayPalPaymentDetails>> AgregarDetallePagoAsync(PayPalPaymentDetails detalle) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(detalle), detalle);
 
+        public async Task<OperationResult<PayPalPaymentDetails>> ActualizarDetallePagoAsync(
+            PayPalPaymentDetails detalle) =>
+            await _context.ExecuteWriteAsync(async () =>
+            {
+                _context.Entry(detalle).State = EntityState.Modified;
+                await _context.SaveChangesAsync();
+                _context.Entry(detalle).State = EntityState.Detached;
+            }, detalle);
+
+        public async Task<OperationResult<PayPalPaymentItems>> AgregarPagoItemAsync(PayPalPaymentItems detalle) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(detalle), detalle);
+
+        public async Task<OperationResult<PayPalPaymentShipping>> AgregarInfoEnvioAsync(PayPalPaymentShipping detalle) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(detalle), detalle);
+
+        public async Task<OperationResult<PayPalPaymentCaptures>> AgregarCaptureAsync(PayPalPaymentCaptures detalle) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(detalle), detalle);
+
+        public async Task<OperationResult<PayPalPaymentRefunds>> AgregarRefundAsync(PayPalPaymentRefunds refund) =>
+            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(refund), refund);
        
-        // METODO USADO SOLO EN SINCRONIZACION DE DATOS CON PAYPAL
-        public async Task<OperationResult<string>> EliminarDetallesPagoAsync(PayPalPaymentDetail pago)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentItems);
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentCaptures);
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentShippings);
-                await _context.DeleteRangeEntityAsync(pago.PayPalPaymentRefunds);
-
-
-                return OperationResult<string>.Ok("Pedido eliminado con exito");
-            });
-        }
-
-        public async Task<OperationResult<PayPalPaymentRefund>> AgregarRefundAsync(PayPalPaymentRefund refund)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(refund);
-                return OperationResult<PayPalPaymentRefund>.Ok("Rembolso creada", refund);
-            });
-        }
     }
 }

@@ -1,11 +1,12 @@
-﻿using GestorInventario.Interfaces.Application.MetodosPaginacion;
-using GestorInventario.Interfaces.Application.RetryPolicy;
-using GestorInventario.Interfaces.Infraestructure.Repositories;
-using GestorInventario.Interfaces.Web;
-using GestorInventario.Shared.Utilities;
-using GestorInventario.ViewModels;
+﻿using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Interfaces.Resilience;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Notification;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 
 namespace GestorInventario.Controllers.NotificationController
 {
@@ -14,54 +15,64 @@ namespace GestorInventario.Controllers.NotificationController
         private readonly INotificationRepository _notificationRepository;
         private readonly ICurrentUserAccessor _currentUserAccessor;
         private readonly IPolicyExecutor _policyExecutor;
-        private readonly IPaginationHelper _paginationHelper;
+        private readonly IPaginationService _paginationService;
+        private readonly ILogger<NotificationController> _logger;
 
-
-        public NotificationController(INotificationRepository notificationRepository, ICurrentUserAccessor currentUserAccessor, IPolicyExecutor policyExecutor, IPaginationHelper pagination)
+        public NotificationController(INotificationRepository notificationRepository, ICurrentUserAccessor currentUserAccessor, IPolicyExecutor policyExecutor, IPaginationService pagination, ILogger<NotificationController> logger)
         {
             _notificationRepository = notificationRepository;
             _currentUserAccessor = currentUserAccessor;
             _policyExecutor = policyExecutor;
-            _paginationHelper = pagination; 
+            _paginationService = pagination;
+            _logger = logger;
         }
 
-        public async Task<IActionResult> Index(Paginacion paginacion)
+        [Authorize]
+        public async Task<IActionResult> Index(Paginacion paginacion) =>
+            View(await ObtenerViewmodelAsync(paginacion));
+
+        [Authorize]
+        public async Task<IActionResult> NotificationUser(Paginacion paginacion)
         {
-            int usuarioId= _currentUserAccessor.GetCurrentUserId();
-            var queryable = _policyExecutor.ExecutePolicy(() =>
-                   _notificationRepository.ObtenerNotificaciones(usuarioId));
-            var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                     _paginationHelper.PaginarAsync(queryable, paginacion));
-            var viewmodel = new NotificationViewmodel
+            try
             {
-                Notificaciones = paginationResult.Items,
-                Paginas = paginationResult.Paginas.ToList(),
-                PaginaActual = paginationResult.PaginaActual,
-                TotalPaginas = paginationResult.TotalPaginas,
-            };
-            return View(viewmodel);
+                return PartialView("_NotificacionesDropdown", await ObtenerViewmodelAsync(paginacion));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al cargar las notificaciones del usuario");
+                return RedirectToAction("Error", "Home");
+            }
         }
-        public async Task<IActionResult> ListadoParcial(Paginacion paginacion)
+
+        private async Task<PagedResult<NotificationViewmodel>> ObtenerViewmodelAsync(Paginacion paginacion)
         {
             int usuarioId = _currentUserAccessor.GetCurrentUserId();
             var queryable = _policyExecutor.ExecutePolicy(() =>
-                   _notificationRepository.ObtenerNotificaciones(usuarioId));
-            var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                     _paginationHelper.PaginarAsync(queryable, paginacion));
-            var viewmodel = new NotificationViewmodel
-            {
-                Notificaciones = paginationResult.Items,
-                Paginas = paginationResult.Paginas.ToList(),
-                PaginaActual = paginationResult.PaginaActual,
-                TotalPaginas = paginationResult.TotalPaginas,
-            };
-            return PartialView("_NotificacionesDropdown", viewmodel);
+                _notificationRepository.ObtenerNotificaciones(usuarioId));
+
+            return await _paginationService.PaginarYMapearAsync(
+                queryable,
+                paginacion,
+                n => new NotificationViewmodel
+                {
+                    Id = n.Id,
+                    Leida = n.Leida,
+                    FechaCreacion = n.FechaCreacion,
+                    Mensaje = n.Mensaje,
+                    Tipo = n.Tipo,
+                    Titulo = n.Titulo
+                });
         }
         [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarcarLeida(int id)
         {
                  
-            var result = await _policyExecutor.ExecutePolicyAsync(() => _notificationRepository.MarcarNotificacionComoLeida(id));
+            int usuarioId = _currentUserAccessor.GetCurrentUserId();
+
+            var result = await _policyExecutor.ExecutePolicyAsync(() => _notificationRepository.MarcarNotificacionComoLeidaAsync(id, usuarioId));
             if (result.Success)
             {
                 return RedirectToAction(nameof(Index));
@@ -73,12 +84,14 @@ namespace GestorInventario.Controllers.NotificationController
             }
         }
         [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarcarTodasLeidas()
         {
             int usuarioId = _currentUserAccessor.GetCurrentUserId();
 
             var result = await _policyExecutor.ExecutePolicyAsync(() =>
-                _notificationRepository.MarcarTodasNotificacionesComoLeidas(usuarioId));
+                _notificationRepository.MarcarTodasNotificacionesComoLeidasAsync(usuarioId));
 
             if (result.Success)
             {
@@ -89,6 +102,36 @@ namespace GestorInventario.Controllers.NotificationController
             {
                 TempData["ErrorMessage"] = result.Message;
                 return RedirectToAction("Error", "Home");
+            }
+        }
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> ObtenerConteoNoLeidas()
+        {
+            int count = await _notificationRepository.ContarNoLeidasAsync(_currentUserAccessor.GetCurrentUserId());
+            return Json(new { count });
+        }
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> ObtenerUltimaNoLeida()
+        {
+            try
+            {
+                int usuarioId = _currentUserAccessor.GetCurrentUserId();
+                var ultima = await _notificationRepository.ObtenerUltimaNotificacionNoLeidaAsync(usuarioId);
+
+                if (ultima == null) return Json(null);
+
+                return Json(new {
+                    titulo = ultima.Titulo,
+                    mensaje = ultima.Mensaje,
+                    tipo = ultima.Tipo
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al obtener la última notificación no leída");
+                return Json(null);
             }
         }
     }

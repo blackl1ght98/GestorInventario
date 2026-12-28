@@ -1,0 +1,171 @@
+﻿@using GestorInventario.ViewModels.Users
+
+@model CreateUserFormViewModel
+
+@{
+    ViewData["Title"] = "Crear Usuario - GestorInventario";
+}
+
+<section class="py-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header card-header-brand text-center py-4">
+                        <h1 class="h3 mb-0 fw-bold">Crear Nuevo Usuario</h1>
+                    </div>
+                    <div class="card-body p-4 p-md-5">
+                        <form asp-action="Create" method="post" id="createUserForm">
+                            @Html.AntiForgeryToken()
+
+                            <!-- Email -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-envelope"></i>
+                                    </span>
+                                    <input type="email" class="form-control form-control-lg" id="Email" asp-for="Email"
+                                           placeholder="Correo Electrónico" />
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Contraseña -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-lock"></i>
+                                    </span>
+                                    <input type="password" class="form-control form-control-lg" id="Password" asp-for="Password"
+                                           data-password-policy-input placeholder="Contraseña" />
+                                    <button type="button" class="btn btn-outline-secondary" id="togglePassword" aria-label="Mostrar u ocultar contraseña">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+
+                                <!-- Indicador de fortaleza -->
+                                <div class="mt-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <small class="text-muted fw-bold">Fortaleza de la contraseña:</small>
+                                        <span id="password-strength-text" class="text-muted fw-bold">Ingrese contraseña</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px; border-radius: 4px;">
+                                        <div id="password-strength-bar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+
+                                    <!-- Lista de requisitos: se genera desde PasswordPolicy (fuente única) -->
+                                    @await Html.PartialAsync("_PasswordPolicy")
+                                </div>
+                            </div>
+
+                            <!-- Nombre completo -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-person"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="NombreCompleto" asp-for="NombreCompleto"
+                                           placeholder="Nombre completo" required />
+                                </div>
+                                <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Fecha de nacimiento -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-calendar"></i>
+                                    </span>
+                                    <input type="date" class="form-control form-control-lg" id="FechaNacimiento" asp-for="FechaNacimiento"
+                                           required />
+                                </div>
+                                <span asp-validation-for="FechaNacimiento" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Teléfono -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-telephone"></i>
+                                    </span>
+                                    <input type="tel" class="form-control form-control-lg" id="Telefono" asp-for="Telefono"
+                                           placeholder="Teléfono" required />
+                                </div>
+                                <span asp-validation-for="Telefono" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Dirección -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-house-door"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="Direccion" asp-for="Direccion"
+                                           placeholder="Dirección" required />
+                                </div>
+                                <span asp-validation-for="Direccion" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Ciudad -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-geo-alt"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="Ciudad" asp-for="Ciudad"
+                                           placeholder="Ciudad" required />
+                                </div>
+                                <span asp-validation-for="Ciudad" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Código postal -->
+                            <div class="mb-4">
+                                <div class="input-group">
+                                    <span class="input-group-text input-icon">
+                                        <i class="bi bi-mailbox"></i>
+                                    </span>
+                                    <input type="text" class="form-control form-control-lg" id="CodigoPostal" asp-for="CodigoPostal"
+                                           placeholder="Código postal" required />
+                                </div>
+                                <span asp-validation-for="CodigoPostal" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Rol (solo para administrador) -->
+                            @if (User.IsInRole("Administrador"))
+                            {
+                                <div class="mb-4">
+                                    <div class="input-group">
+                                        <span class="input-group-text input-icon">
+                                            <i class="bi bi-person-badge"></i>
+                                        </span>
+                                        <select class="form-select form-select-lg" id="IdRol" asp-for="IdRol" asp-items="ViewBag.Roles">
+                                            <option value="">Seleccione un rol...</option>
+                                        </select>
+                                    </div>
+                                    <span asp-validation-for="IdRol" class="text-danger small"></span>
+                                </div>
+                            }
+
+                            <!-- Botones -->
+                            <div class="d-flex justify-content-between gap-3">
+                                <button type="submit" class="btn btn-primary btn-lg flex-grow-1" id="submitButton">
+                                    <i class="bi bi-person-plus nav-icon"></i> Crear Usuario
+                                </button>
+                                <a asp-action="Index" class="btn btn-outline-secondary btn-lg flex-grow-1">
+                                    <i class="bi bi-arrow-left nav-icon"></i> Volver
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/mostrarYOcultarPassword.js" asp-append-version="true"></script>
+    <script src="~/js/create-user.js" asp-append-version="true"></script>
+    <script src="~/js/password-strength.js" asp-append-version="true"></script>
+}

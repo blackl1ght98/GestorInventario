@@ -1,4 +1,4 @@
-﻿
+
 @using GestorInventario.ViewModels.Products
 
 @model DeleteProductoViewmodel
@@ -53,11 +53,5 @@
         <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
     </form>
    
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-warning">
-            @TempData["ErrorMessage"]
-        </div>
-    }
   
 </div>

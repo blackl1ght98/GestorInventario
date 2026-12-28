@@ -1,139 +1,115 @@
-﻿using GestorInventario.Domain.enums.Usuario;
+﻿using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Domain.enums.Usuario;
 using GestorInventario.Domain.Models;
 using GestorInventario.Infrastructure.Data;
-using GestorInventario.Interfaces.Infraestructure.Repositories;
-using GestorInventario.Shared.DTOS.User;
+using GestorInventario.Infrastructure.Extensions;
 using GestorInventario.Shared.Utilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace GestorInventario.Infrastructure.Repositories.UserRepository
 {
-    public class UserRepository: IUserRepository
+    public class UserRepository : IUserRepository
     {
-       
-        private readonly GestorInventarioContext _context;
+        private readonly GestorInventarioContext _context;       
         
-       
+    
         public UserRepository(GestorInventarioContext context)
         {
-         
-            _context = context;
-            
+            _context = context;            
         }
-        public async Task<List<Role>> GetAllAsync() => await _context.Roles.ToListAsync();
+        
+        public IQueryable<Usuarios> ObtenerUsuariosPorRol(int rolId) =>
+            ObtenerUsuarios().Where(u => u.IdRol == rolId);
 
-        public async Task<Usuario> ObtenerUsuarioPorId(int id)
+        public async Task<List<string>> ObtenerEmailsAdministradoresAsync(CancellationToken stoppingToken = default) =>
+            await EmailsAdministradoresQuery().ToListAsync(stoppingToken);
+
+        private IQueryable<string> EmailsAdministradoresQuery()
         {
-            var usuario = await _context.Usuarios.AsTracking()
-                .Include(x => x.IdRolNavigation)
-                .FirstOrDefaultAsync(x => x.Id == id);
-            return usuario;
-        }  
-        public async Task<Usuario> ObtenerEmail(string email)
+           var usuarios = _context.Usuarios
+                .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString() && u.Email != null)
+                .Select(u => u.Email);
+           return usuarios;
+        }
+        public IQueryable<Usuarios> ObtenerUsuarios()
         {
-            var correo = await _context.Usuarios.Include(x => x.IdRolNavigation).FirstOrDefaultAsync(u => u.Email == email); 
-            return  correo;
-
+            return _context.Usuarios
+                .Include(u => u.IdRolNavigation)
+                .AsQueryable();
         }
-        public async Task<bool> AnyAsync()
-    => await _context.Usuarios.AnyAsync();
-
-        public async Task<Role?> GetRolByNameAsync(string nombre)
-            => await _context.Roles.FirstOrDefaultAsync(r => r.Nombre == nombre);
-
-        public async Task<Role?> GetByIdRolAsync(int idRol)
-            => await _context.Roles.FirstOrDefaultAsync(r => r.Id == idRol);
-        public async Task<List<Usuario>> ObtenerUsuariosAsync() 
-        { 
-            var listaUsuarios= await _context.Usuarios.Include(u => u.IdRolNavigation).ToListAsync();
-            return listaUsuarios;
-
-        }
-        public async Task<List<string>> ObtenerEmailsAdministradoresAsync()
+        public async Task<OperationResult<string>> ReasignarProveedoresAsync(int usuarioOrigenId, int usuarioDestinoId)
         {
-            return await _context.Usuarios
-                .Where(u => u.IdRolNavigation.Nombre == Rol.Administrador.ToString())
-                .Select(u => u.Email)
-                .ToListAsync();
+            return await _context.ExecuteInTransactionAsync(async () =>
+            {
+                // Una sola UPDATE en lugar de N round-trips por cada proveedor.
+                var filasAfectadas = await _context.Proveedores
+                    .Where(p => p.IdUsuario == usuarioOrigenId)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(p => p.IdUsuario, usuarioDestinoId));
+
+                return OperationResult<string>.Ok(
+                    $"Proveedores reasignados correctamente ({filasAfectadas} actualizados)");
+            });
         }
-        public async Task<Usuario> ObtenerUsuarioConProveedoresYPedidosAsync(int id)
+        public async Task<Usuarios> ObtenerUsuarioConProveedoresAsync(int id)
         {
             var usuario = await _context.Usuarios
                 .Include(u => u.Pedidos)
                 .Include(u => u.Proveedores)
                 .FirstOrDefaultAsync(u => u.Id == id);
 
-            return usuario;
+            return usuario!;
         }
+        public async Task<Usuarios> ObtenerUsuarioConDependenciasAsync(int id)
+        {
+            var usuario = await _context.Usuarios
+                .Include(u => u.Pedidos)
+                .Include(u => u.Proveedores)
+                .Include(u=>u.UserSubscription)
+                .Include(u=>u.Notificacion)
+                .FirstOrDefaultAsync(u => u.Id == id);
+
+            return usuario!;
+        }
+    
+        public async Task<Usuarios?> ObtenerUsuarioPorIdAsync(int id)
+        {
+            var usuario = await _context.Usuarios.AsTracking()
+                .Include(x => x.IdRolNavigation)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            return usuario;
+        }  
+        public async Task<Usuarios?> ObtenerEmailAsync(string email) =>
+            await ObtenerPorEmailConRolAsync(email);
+        public async Task<bool> AnyAsync() => await _context.Usuarios.AnyAsync();
+        public async Task<List<Usuarios>> ObtenerUsuariosAsync() =>
+            await ObtenerUsuarios().ToListAsync();
+
         public async Task<bool> ExisteEmailAsync(string email)
         {
             return await _context.Usuarios.AnyAsync(x => x.Email == email);
         }
-        public async Task ConfirmEmail(ConfirmRegistrationDto confirm)
+        public async Task<Usuarios?> ObtenerPorEmailConRolAsync(string email)
         {
+            return await _context.Usuarios.Include(x=>x.IdRolNavigation).FirstOrDefaultAsync(x => x.Email == email);
+        }
+        public async Task<OperationResult<Usuarios>> AgregarUsuarioAsync(Usuarios usuario) =>
+            await _context.ExecuteWriteAsync(
+                () => _context.AddEntityAsync(usuario), usuario, "Usuario guardado");
 
-            var usuarioUpdate = _context.Usuarios.AsTracking().FirstOrDefault(x => x.Id == confirm.UserId);
-            if (usuarioUpdate != null)
-            {
-                usuarioUpdate.ConfirmacionEmail = true;
-                await _context.UpdateEntityAsync(usuarioUpdate);
-            }
-        }
-        public async Task<OperationResult<string>> ActualizarEmailVerificationTokenAsync(int userId, string token)
-        {
-            var usuario = await _context.Usuarios.FindAsync(userId);
-            if (usuario == null)
-                return OperationResult<string>.Fail("Usuario no encontrado");
+        public async Task<OperationResult<Usuarios>> EliminarUsuarioAsync(Usuarios usuario) =>
+            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(usuario), usuario);
 
-            usuario.EmailVerificationToken = token;
-            await _context.UpdateEntityAsync(usuario);
-            return OperationResult<string>.Ok("Token actualizado correctamente");
-        }
-        public async Task<OperationResult<Usuario>> GuardarPasswordTemporalAsync(
-        string email, string hash, byte[] salt, DateTime fechaExpiracion)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                var usuario = await _context.Usuarios
-                    .AsTracking()
-                    .FirstOrDefaultAsync(x => x.Email == email);
-
-                if (usuario == null)
-                    return OperationResult<Usuario>.Fail("Usuario no encontrado");
-                usuario.TemporaryPassword = hash;
-                usuario.ResetTokenSalt = salt;       
-                usuario.FechaExpiracionContrasenaTemporal = fechaExpiracion;
-                usuario.ResetTokenUsed = false;
-                await _context.UpdateEntityAsync(usuario);
-                return OperationResult<Usuario>.Ok("Password temporal guardada", usuario);
-            });
-        }      
-        public async Task<OperationResult<Usuario>> AgregarUsuarioAsync(Usuario usuario)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(usuario);
-                return OperationResult<Usuario>.Ok("Usuario guardado", usuario);
-            });
-        }
-        public async Task<OperationResult<Role>> AddAsync(Role rol)
-        {
-            return await _context.ExecuteInTransactionAsync(async () =>
-            {
-                await _context.AddEntityAsync(rol);
-                return OperationResult<Role>.Ok("Usuario guardado", rol);
-            });
-        }
-        
-        public async Task<OperationResult<string>> ActualizarUsuarioAsync(Usuario usuario)
+        public async Task<OperationResult<string>> ActualizarUsuarioAsync(Usuarios usuario)
         {
             return await _context.ExecuteInTransactionAsync(async () =>
             {
                 _context.EntityModified(usuario);
                 await _context.UpdateEntityAsync(usuario);
-                return OperationResult<string>.Ok("Edicion realizada con exito");
+                return OperationResult<string>.Ok(string.Empty, "Edicion realizada con exito");
             });
         }
-       
-    }
+
+    }     
 }
+

@@ -1,27 +1,29 @@
-﻿
-using GestorInventario.Composition;
-using GestorInventario.Configuracion;
-
-using GestorInventario.Extensions;
+﻿using GestorInventario.Extensions;
 
 using GestorInventario.Middlewares;
-using GestorInventario.Renderer.PDF;
-using GestorInventario.Shared.DTOS.Configuration;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption;
 using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationModel;
 using Microsoft.Net.Http.Headers;
 using System.Text.Json.Serialization;
+using GestorInventario.Domain.enums.Usuario;
+using GestorInventario.Infrastructure.Configuration;
+using GestorInventario.Infrastructure.Data.Seeders;
+using GestorInventario.Infrastructure.Extensions;
+using StackExchange.Redis;
 using SameSiteMode = Microsoft.AspNetCore.Http.SameSiteMode;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
+var envConfig = new EnvironmentConfig(builder.Configuration);
 // Agregar variables de entorno a la configuración
 builder.Configuration.AddEnvironmentVariables();
 
-//Variables compartidas
-bool useRedis = bool.Parse(Environment.GetEnvironmentVariable("USE_REDIS") ?? "false");
+// Caché distribuida: Redis cuando está activo, memoria en caso contrario.
+if (envConfig.UseRedis)
+    builder.Services.ConfigureRedis(envConfig.RedisConectionString);
+else
+    builder.Services.AddDistributedMemoryCache();
 
 //Para que no salte una excepcion en consultas que son recursivas
 builder.Services.AddControllersWithViews().AddJsonOptions(options => options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
@@ -40,12 +42,6 @@ builder.Services.AddCors(options =>
 
 //Servicios generales
 builder.Services.AddMemoryCache();
-builder.Services.AddMvc();
-using var bootstrapLoggerFactory = LoggerFactory.Create(b =>
-{
-    b.AddConsole();
-    b.AddLog4Net();
-});
 builder.Services.AddAntiforgery();
 builder.Services.AddHttpContextAccessor();
 
@@ -54,28 +50,16 @@ builder.Services.AddRepositories();
 builder.Services.AddApplicationServices();
 builder.Services.AddSingletonServices();
 builder.Services.AddBackgroundServices();
-//Construccion de la URL 
-
-builder.Services.Configure<AppSettings>(builder.Configuration.GetSection(AppSettings.SectionName));
-builder.Services.Configure<PaypalSettings>(builder.Configuration.GetSection(PaypalSettings.SectionName));
 PayPalInvoiceRendererBootstrap.Initialize();
-
-
+//Peticiones de paypal
 builder.Services.AddPayPalHttpClient(builder.Configuration);
-builder.Services.AddAutoMapper(builder.Configuration);
 builder.Services.AddWebOptimizer();
-
-// Si estamos usando Redis lo configuramos
-if (useRedis)
-{
-   builder.Services.ConfigureRedis(builder.Configuration, bootstrapLoggerFactory.CreateLogger("Redis"));
-}
-
-builder.Services.AddHybridCacheService(useRedis);
-//Servicios personalizados de autenticacion
+//Configuracion de la memoria cache
+builder.Services.AddHybridCacheService();
+//Configuracion de autenticacion
 builder.Services.AddConfigureAuthentication(builder.Configuration);
 
-//Fin de los servicios personalizados de autenticacion 
+
 
 builder.Services.ConfigureAntiforgery();
 
@@ -90,10 +74,10 @@ builder.Services.AddHsts(options =>
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("EsAdministrador", policy =>
-        policy.RequireAssertion(ctx => ctx.User.IsInRole("Administrador")));
+        policy.RequireAssertion(ctx => ctx.User.IsInRole(Rol.Administrador.ToString())));
 
     options.AddPolicy("EsUsuario", policy =>
-        policy.RequireAssertion(ctx => ctx.User.IsInRole("Usuario")));
+        policy.RequireAssertion(ctx => ctx.User.IsInRole(Rol.Usuario.ToString())));
 });
 builder.Services.AddSession(options =>
 {
@@ -106,7 +90,6 @@ builder.Services.AddSession(options =>
     //Cuando el usuario rechaza las cookies esto no se vera afectado
     options.Cookie.IsEssential = true;
     //Cuando el usuario rechaza las cookies esto no se vera afectado
-    // Cambios para túnel
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always; 
     options.Cookie.SameSite = SameSiteMode.None; // permite envío cross-site
 });
@@ -120,7 +103,9 @@ builder.Services.AddDataProtection()
 
 
 var app = builder.Build();
-await app.SeedInitialRolesAsync();
+
+await DatabaseSeeder.SeedInitialRolesAsync(app);
+await DatabaseSeeder.SeedInitialMonedasAsync(app);
 app.UseWebOptimizer();
 if (!app.Environment.IsDevelopment())
 {
@@ -183,7 +168,7 @@ app.UseCors();
 app.UseRouting();
 app.UseAuthentication(); // Identifica al usuario
 app.UseSession();
-app.UseJwtAuthStrategy(); // pone en uso el middleware de autenticacion
+app.UseJwtAuthentication(); // pone en uso el middleware de autenticacion
 app.UseAuthorization(); // Evalúa políticas y roles
 
 app.MapControllerRoute(

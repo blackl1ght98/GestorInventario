@@ -1,6 +1,7 @@
-﻿using GestorInventario.Interfaces.Application.Services.PDFService;
-using GestorInventario.Interfaces.Infraestructure.Repositories;
-using GestorInventario.Interfaces.Renderer.PDF;
+﻿using GestorInventario.Application.Interfaces.Renderer;
+using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Mappers;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Services.PDFService
@@ -20,12 +21,12 @@ namespace GestorInventario.Application.Services.PDFService
 
         public async Task<OperationResult<byte[]>> GenerarFacturaPagoEjecutadoAsync(string pagoId)
         {
-            var detalle = await _paymentRepository.ObtenerDetallesPagoPorIDAsync(pagoId);
+            var detalle = await _paymentRepository.ObtenerDetallesPagoAsync(pagoId);
             if (detalle == null)
-                return OperationResult<byte[]>.Fail("No se encontró el detalle de pago");
-
-            var pdfBytes = _invoiceRenderer.Render(detalle);
-            return OperationResult<byte[]>.Ok("Factura generada correctamente", pdfBytes);
+                return OperationResult<byte[]>.Fail();
+            var facturaDto = FacturaMapper.ToDto(detalle);
+            var pdfBytes = _invoiceRenderer.Render(facturaDto);
+            return OperationResult<byte[]>.Ok(pdfBytes, "Factura generada correctamente");
         }
     }
 }

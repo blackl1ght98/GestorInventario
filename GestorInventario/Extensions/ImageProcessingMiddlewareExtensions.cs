@@ -1,5 +1,6 @@
-﻿using GestorInventario.Interfaces.Renderer.Images;
-using Microsoft.AspNetCore.Http;
+﻿using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Shared.Utilities;
+
 
 namespace GestorInventario.Extensions
 {
@@ -7,7 +8,7 @@ namespace GestorInventario.Extensions
     {
         private const int DefaultQuality = 80;
         private const int DefaultCacheSeconds = 300;
-        private const string RoutePrefix = "/imagenes/";
+        private const string RoutePrefix = "/" + CarpetasContenido.Imagenes + "/";
 
         private static readonly Dictionary<string, string> AllowedContentTypes =
             new(StringComparer.OrdinalIgnoreCase)
@@ -73,7 +74,7 @@ namespace GestorInventario.Extensions
             var height = GetQueryIntValue(query, "height");
             var quality = GetQueryIntValue(query, "quality") ?? DefaultQuality;
 
-            var processedImage = await imageService.ProcessImageOnDemand(
+            var processedImage = await imageService.ProcessImageOnDemandAsync(
                 context.Request.Path, width, height, quality);
 
             if (processedImage is null)

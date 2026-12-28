@@ -1,57 +1,54 @@
 ﻿using GestorInventario.Extensions;
-using GestorInventario.Interfaces.Application.MetodosPaginacion;
-using GestorInventario.Interfaces.Application.RetryPolicy;
-using GestorInventario.Interfaces.Application.Services.Products;
-using GestorInventario.Interfaces.Infraestructure.Repositories;
-using GestorInventario.Interfaces.Web;
-using GestorInventario.Shared.DTOS.Products;
-using GestorInventario.Shared.DTOS.User;
-using GestorInventario.Shared.Utilities;
 using GestorInventario.ViewModels.Products;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Security.Claims;
+using GestorInventario.Application.DTOS.Producto;
+using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Interfaces.Resilience;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Context;
+using GestorInventario.Shared.Utilities.Pagination;
 
 namespace GestorInventario.Controllers.ProductosController
 {
     public class ProductosController : Controller
     {
-             
-        private readonly ILogger<ProductosController> _logger;       
-        private readonly IProductoRepository _productoRepository;                    
+        private readonly ILogger<ProductosController> _logger;
+        private readonly IProductRepository _productRepository;
         private readonly IPolicyExecutor _policyExecutor;
-        private readonly IPaginationHelper _paginationHelper;
+        private readonly IPaginationService _paginationService;
         private readonly ICurrentUserAccessor _current;
-        private readonly IProductService _productoService;
-        
+        private readonly IProductoService _productoService;
+
         public ProductosController(
             IPolicyExecutor policyExecutor,
-            IPaginationHelper pagination,
-            ICurrentUserAccessor currentUserAccessor, 
-            ILogger<ProductosController> logger, 
-            IProductoRepository productoRepository,    
-            IProductService productoService)
+            IPaginationService pagination,
+            ICurrentUserAccessor currentUserAccessor,
+            ILogger<ProductosController> logger,
+            IProductRepository productRepository,
+            IProductoService productoService)
         {
-            _logger = logger;                  
-            _productoRepository = productoRepository;         
-            _policyExecutor = policyExecutor;      
-            _paginationHelper = pagination;
+            _logger = logger;
+            _productRepository = productRepository;
+            _policyExecutor = policyExecutor;
+            _paginationService = pagination;
             _current = currentUserAccessor;
             _productoService = productoService;
-         
         }
+
         //Metodo para obtener los productos
         [HttpGet]
         [Authorize]
-        public async Task<IActionResult> Index(string buscar, string ordenarPorPrecio, int? idProveedor, [FromQuery] Paginacion paginacion)
+        public async Task<IActionResult> Index(string buscar, string ordenarPorPrecio, int? idProveedor,
+            [FromQuery] Paginacion paginacion)
         {
             try
             {
-                
-
                 // Obtiene la consulta como IQueryable
-                var productos =  _policyExecutor.ExecutePolicy(() => _productoRepository.ObtenerTodosLosProductos());
+                var productos = _policyExecutor.ExecutePolicy(() => _productRepository.ObtenerTodosLosProductos());
 
                 // Aplicamos los filtros a la consulta
                 if (!string.IsNullOrEmpty(buscar))
@@ -68,84 +65,81 @@ namespace GestorInventario.Controllers.ProductosController
                         _ => productos
                     };
                 }
-
                 if (idProveedor.HasValue)
                 {
                     productos = productos.Where(p => p.IdProveedor == idProveedor.Value);
                 }
-
-                // Aplicar paginación
-                // 🔹 Usamos el helper directamente
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationHelper.PaginarAsync(productos, paginacion)
-                );
-
                 // Obtener proveedores
-                var proveedores = await _policyExecutor.ExecutePolicyAsync(() => _productoRepository.ObtenerProveedores());
-
-           
-
-                // Crear el ViewModel
-                var viewModel = new ProductsIndexViewModel
-                {
-                    Productos = paginationResult.Items,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginacion.Pagina,
-                    Buscar = buscar,
-                    OrdenarPorPrecio = ordenarPorPrecio,
-                    IdProveedor = idProveedor,
-                    Proveedores = new SelectList(proveedores, "Id", "NombreProveedor")
-                };
-                ViewData["Proveedores"] = new SelectList(await _policyExecutor.ExecutePolicyAsync(() => _productoRepository.ObtenerProveedores()), "Id", "NombreProveedor");
+                var proveedores =
+                    await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedoresAsync());
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    productos,
+                    paginacion,
+                    p => new ProductoViewmodel
+                    {
+                        Cantidad = p.Cantidad,
+                        Descripcion = p.Descripcion,
+                        Id = p.Id,
+                        NombreProducto = p.NombreProducto,
+                        Imagen = p.Imagen,
+                        NombreProveedor = p.IdProveedorNavigation.NombreProveedor,
+                        Precio = p.Precio
+                    },
+                    new ProductContext
+                    {
+                        OrdenarPorPrecio = ordenarPorPrecio,
+                        IdProveedor = idProveedor,
+                        Proveedores = new SelectList(proveedores, "Id", "NombreProveedor")
+                    }
+                    );
+               
+                ViewData["Proveedores"] = new SelectList(proveedores, "Id", "NombreProveedor");
 
                 return View(viewModel);
             }
             catch (Exception ex)
             {
-               
-                _logger.LogError(ex, "Error al mostrar la vista");
+                _logger.LogError(ex, "Error al mostrar la vista de productos");
                 return RedirectToAction("Error", "Home");
             }
         }
 
-        [Authorize(Roles = "Administrador")]
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> Create()
         {
             try
             {
-               
-                ViewData["Productos"] = new SelectList(await _productoRepository.ObtenerProveedores(), "Id", "NombreProveedor");
-                var proveedores = await _productoRepository.ObtenerProveedores();
+                ViewData["Productos"] =
+                    new SelectList(await _productRepository.ObtenerProveedoresAsync(), "Id", "NombreProveedor");
+                var proveedores = await _productRepository.ObtenerProveedoresAsync();
                 var model = new ProductFormViewModel
                 {
-                    NombreProducto="",
-                    Descripcion="",
-                   Proveedores = proveedores.ToSelectList(
-                   u => u.Id,
-                   u => u.NombreProveedor,
-                   placeholder: "Seleccione un proveedor..."
-               )
+                    NombreProducto = "",
+                    Descripcion = "",
+                    Proveedores = proveedores.ToSelectList(
+                        u => u.Id,
+                        u => u.NombreProveedor,
+                        placeholder: "Seleccione un proveedor..."
+                    )
                 };
 
                 return View(model);
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
-                _logger.LogError(ex, "Error al mostrar la vista de creacion del producto");
+                _logger.LogError(ex, "Error al mostrar la vista de creacion del product");
                 return RedirectToAction("Error", "Home");
             }
-
         }
-        //Metodo que crea el producto
+
+        //Metodo que crea el product
         [HttpPost]
-        [Authorize(Roles = "Administrador")]
-        [ValidateAntiForgeryToken]  
+        [Authorize(Policy = "EsAdministrador")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(ProductFormViewModel model)
         {
             // Recargamos siempre la lista de proveedores para que no se pierda el dropdown
-            var proveedores = await _productoRepository.ObtenerProveedores();
+            var proveedores = await _productRepository.ObtenerProveedoresAsync();
             model.Proveedores = proveedores.ToSelectList(
                 u => u.Id,
                 u => u.NombreProveedor,
@@ -155,24 +149,23 @@ namespace GestorInventario.Controllers.ProductosController
             // VALIDACIÓN DEL MODELO
             if (!ModelState.IsValid)
             {
-                return View(model);  
+                return View(model);
             }
 
             try
             {
-                var dto = new ProductoDto
+                var dto = new CrearProductoConImagenDto
                 {
                     NombreProducto = model.NombreProducto,
                     Descripcion = model.Descripcion,
                     Cantidad = model.Cantidad,
                     Precio = model.Precio,
                     IdProveedor = model.IdProveedor,
-                    ArchivoImagenBytes = await ToBytesAsync(model.ArchivoImagen),
+                    ArchivoImagenBytes = await FileHelper.ToBytesAsync(model.ArchivoImagen),
                     ArchivoImagenNombre = model.ArchivoImagen?.FileName,
-                    ArchivoImagenContentType = model.ArchivoImagen?.ContentType,
                 };
                 var resultado = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _productoService.CrearProducto(dto));
+                    _productoService.CrearProductoAsync(dto));
 
                 if (resultado.Success)
                 {
@@ -181,117 +174,104 @@ namespace GestorInventario.Controllers.ProductosController
                 }
                 else
                 {
-                    TempData["ErrorMessage"] = resultado.Message ?? "Error al crear el producto.";
+                    TempData["ErrorMessage"] = resultado.Message ?? "Error al crear el product.";
                     return View(model);
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al crear el producto: {NombreProducto}", model.NombreProducto);
-                TempData["ConectionError"] = "El servidor ha tardado mucho en responder, inténtelo de nuevo más tarde.";
-                return View(model);  
+                _logger.LogError(ex, "Error al crear el product: {NombreProducto}", model.NombreProducto);
+                TempData["ConnectionError"] = "El servidor ha tardado mucho en responder, inténtelo de nuevo más tarde.";
+                return View(model);
             }
         }
-        private static async Task<byte[]?> ToBytesAsync(IFormFile? file)
-        {
-            // 1. CASO BORDE: si no hay archivo, devolvemos null
-            if (file is null || file.Length == 0) return null;
 
-            // 2. CREAMOS un MemoryStream vacío (un buffer en memoria que se puede escribir)
-            using var ms = new MemoryStream();
+     
 
-            // 3. COPIAMOS los bytes del archivo subido al MemoryStream
-            await file.CopyToAsync(ms);
-
-            // 4. CONVERTIMOS el MemoryStream en un byte[]
-            return ms.ToArray();
-        }
-        //Metodo que obtiene la información necesaria para eliminar el producto
-        [Authorize(Roles = "Administrador")]
+        //Metodo que obtiene la información necesaria para eliminar el product
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<IActionResult> Delete(int id)
         {
             try
             {
-               
-                
-                var producto = await _policyExecutor.ExecutePolicyAsync(() => _productoRepository.ObtenerProductoPorIdAsync(id));    
+                var producto =
+                    await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProductoPorIdAsync(id));
                 if (producto == null)
                 {
-                    _logger.LogError("No se ha encontrado el producto");
+                    _logger.LogWarning("No se encontró el producto solicitado");
                     return RedirectToAction(nameof(Index));
                 }
-                var viewmodel = new DeleteProductoViewmodel 
-                { 
+
+                var viewmodel = new DeleteProductoViewmodel
+                {
                     Id = id,
-                    NombreProducto= producto.NombreProducto,
-                    Descripcion= producto.Descripcion,
-                    Cantidad= producto.Cantidad,
-                    Precio= producto.Precio,
-                    NombreProvedor= producto.IdProveedorNavigation.NombreProveedor
-                
-                
+                    NombreProducto = producto.NombreProducto,
+                    Descripcion = producto.Descripcion,
+                    Cantidad = producto.Cantidad,
+                    Precio = producto.Precio,
+                    NombreProvedor = producto.IdProveedorNavigation.NombreProveedor
                 };
                 return View(viewmodel);
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
-                _logger.LogError(ex, "Error al eliminar el producto");
+                TempData["ConnectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+                _logger.LogError(ex, "Error al eliminar el product");
                 return RedirectToAction("Error", "Home");
             }
-
         }
-        //Metodo que elimina el producto
+
+        //Metodo que elimina el product
         [HttpPost]
-        [Authorize(Roles = "Administrador")]
+        [Authorize(Policy = "EsAdministrador")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int Id)
+        public async Task<IActionResult> DeleteConfirmed(int id)
         {
             try
             {
-               
                 var existeUsuario = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 int usuarioId;
                 if (int.TryParse(existeUsuario, out usuarioId))
-                {                  
-                    var success = await _policyExecutor.ExecutePolicyAsync(() => _productoService.EliminarProducto(Id));
+                {
+                    var success = await _policyExecutor.ExecutePolicyAsync(() => _productoService.EliminarProductoAsync(id));
                     if (success.Success)
                     {
-                       
                         return RedirectToAction(nameof(Index));
                     }
                     else
                     {
                         TempData["ErrorMessage"] = success.Message;
-                        return RedirectToAction(nameof(Delete), new { id = Id });
+                        return RedirectToAction(nameof(Delete), new { id = id });
                     }
                 }
+
                 return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
-
-
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
-                _logger.LogError(ex,"Error al eliminar el producto");
+                TempData["ConnectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+                _logger.LogError(ex, "Error al eliminar el product");
                 return RedirectToAction("Error", "Home");
-            }                    
+            }
         }
-       
-        [Authorize(Roles = "Administrador")]
+
+        [Authorize(Policy = "EsAdministrador")]
         public async Task<ActionResult> Edit(int id)
         {
             try
             {
-               
-
-                var producto = await _policyExecutor.ExecutePolicyAsync(() => _productoRepository.ObtenerProductoPorIdAsync(id));
+                var producto =
+                    await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProductoPorIdAsync(id));
                 if (producto == null)
                 {
                     TempData["ErrorMessage"] = "No se ha encontrado el producto";
+                    return RedirectToAction(nameof(Index));
                 }
-                
-                ViewData["Productos"] = new SelectList(await _policyExecutor.ExecutePolicyAsync(() => _productoRepository.ObtenerProveedores()), "Id", "NombreProveedor");
+
+                ViewData["Productos"] =
+                    new SelectList(
+                        await _policyExecutor.ExecutePolicyAsync(() => _productRepository.ObtenerProveedoresAsync()), "Id",
+                        "NombreProveedor");
                 ProductFormViewModel viewModel = new ProductFormViewModel()
                 {
                     Id = producto.Id,
@@ -306,22 +286,20 @@ namespace GestorInventario.Controllers.ProductosController
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
-                _logger.LogError(ex, "Error al editar el producto");
+                TempData["ConnectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+                _logger.LogError(ex, "Error al editar el product");
                 return RedirectToAction("Error", "Home");
             }
-
         }
 
-       
+
         [HttpPost]
-     
-      
+        [Authorize(Policy = "EsAdministrador")]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> Edit(ProductFormViewModel model)
         {
             try
             {
-                
                 if (ModelState.IsValid)
                 {
                     var dto = new EditarProductoDto
@@ -330,15 +308,14 @@ namespace GestorInventario.Controllers.ProductosController
                         NombreProducto = model.NombreProducto,
                         Descripcion = model.Descripcion,
                         Cantidad = model.Cantidad,
-                        Imagen = model.Imagen,
                         Precio = model.Precio,
-                        IdProveedor = model.IdProveedor,    
-                        ArchivoImagenBytes = await ToBytesAsync(model.ArchivoImagen),
+                        IdProveedor = model.IdProveedor,
+                        ArchivoImagenBytes = await FileHelper.ToBytesAsync(model.ArchivoImagen),
                         ArchivoImagenNombre = model.ArchivoImagen?.FileName,
-                        ArchivoImagenContentType = model.ArchivoImagen?.ContentType,
                     };
                     int usuarioId = _current.GetCurrentUserId();
-                    var success = await _policyExecutor.ExecutePolicyAsync(() => _productoService.EditarProducto(dto, usuarioId));
+                    var success =
+                        await _policyExecutor.ExecutePolicyAsync(() => _productoService.EditarProductoAsync(dto, usuarioId));
                     if (success.Success)
                     {
                         return RedirectToAction(nameof(Index));
@@ -347,21 +324,17 @@ namespace GestorInventario.Controllers.ProductosController
                     {
                         TempData["ErrorMessage"] = success.Message;
                     }
+
                     return RedirectToAction("Index");
                 }
+
                 return View(nameof(Edit));
-            
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
-                _logger.LogError(ex, "Error al editar el producto");
+                _logger.LogError(ex, "Error al editar el product");
                 return RedirectToAction("Error", "Home");
             }
-
         }
-       
-       
-
     }
 }

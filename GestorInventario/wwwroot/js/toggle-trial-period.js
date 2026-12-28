@@ -2,13 +2,14 @@
     var checkbox = document.getElementById("HasTrialPeriodCheckbox");
     var trialPeriodFields = document.getElementById("trialPeriodFields");
 
+    // Si la vista no incluye los campos de prueba, no hay nada que alternar.
+    if (!checkbox || !trialPeriodFields) return;
+
     // Función para manejar el cambio del checkbox
     checkbox.addEventListener("change", function () {
         trialPeriodFields.style.display = checkbox.checked ? "block" : "none";
     });
 
-    // Verificar el estado inicial
-    if (checkbox.checked) {
-        trialPeriodFields.style.display = "block";
-    }
+    // Estado inicial: visible solo si el checkbox viene marcado.
+    trialPeriodFields.style.display = checkbox.checked ? "block" : "none";
 });

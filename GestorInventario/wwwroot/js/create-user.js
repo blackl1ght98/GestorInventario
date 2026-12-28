@@ -22,7 +22,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const emailInput = document.getElementById('Email');
     if (emailInput) {
         emailInput.addEventListener('input', function () {
-            const feedback = this.nextElementSibling;
+            // Dentro de un input-group el span de validación es hermano del grupo, no del input.
+            const feedback = this.closest('.input-group')?.nextElementSibling;
+            if (!feedback) return;
             const email = this.value;
             if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                 feedback.textContent = 'Por favor, introduce un email válido.';
@@ -36,10 +38,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const telefonoInput = document.getElementById('Telefono');
     if (telefonoInput) {
         telefonoInput.addEventListener('input', function () {
-            const feedback = this.nextElementSibling;
+            const feedback = this.closest('.input-group')?.nextElementSibling;
+            if (!feedback) return;
             const telefono = this.value;
-            if (telefono && !/^\d{3}-\d{3}-\d{4}$/.test(telefono)) {
-                feedback.textContent = 'Usa el formato 123-456-7890';
+            // Formato internacional permisivo: dígitos con +, espacios, guiones o paréntesis.
+            if (telefono && !/^\+?[\d\s\-()]{7,20}$/.test(telefono)) {
+                feedback.textContent = 'Introduce un teléfono válido (dígitos, espacios, guiones o +)';
             } else {
                 feedback.textContent = '';
             }

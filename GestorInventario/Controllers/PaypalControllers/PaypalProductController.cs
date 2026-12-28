@@ -1,8 +1,8 @@
-﻿using GestorInventario.Interfaces.Application.MetodosPaginacion;
-using GestorInventario.Interfaces.Application.RetryPolicy;
-using GestorInventario.Interfaces.Application.Services.Paypal.PaypalApi.Subscription;
-using GestorInventario.Shared.DTOS.Paypal.Projections;
-using GestorInventario.Shared.Utilities;
+﻿using GestorInventario.Application.Interfaces.Resilience;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Projections;
+
+using GestorInventario.Shared.Utilities.Pagination;
 using GestorInventario.ViewModels.Paypal;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,34 +11,30 @@ namespace GestorInventario.Controllers.PaypalControllers
 {
     public class PaypalProductController : Controller
     {
-          
-        private readonly ILogger<PaypalProductController> _logger;     
+        private readonly ILogger<PaypalProductController> _logger;
         private readonly IPolicyExecutor _policyExecutor;
-        private readonly IPaypalSubscriptionService _paypalSubscriptionService;         
-        private readonly IPaginationHelper _paginationHelper;      
+        private readonly IPaypalSubscriptionService _paypalSubscriptionService;
+        private readonly IPaginationService _paginationService;
+
         public PaypalProductController(
-         ILogger<PaypalProductController> logger,
-         IPolicyExecutor policyExecutor,
-         IPaginationHelper paginationHelper,
-         IPaypalSubscriptionService paypalSubscriptionService
+            ILogger<PaypalProductController> logger,
+            IPolicyExecutor policyExecutor,
+            IPaginationService paginationService,
+            IPaypalSubscriptionService paypalSubscriptionService
         )
         {
-            _paypalSubscriptionService = paypalSubscriptionService;        
-            _policyExecutor= policyExecutor;
-            _logger = logger;               
-            _paginationHelper = paginationHelper;
-          
-            
+            _paypalSubscriptionService = paypalSubscriptionService;
+            _policyExecutor = policyExecutor;
+            _logger = logger;
+            _paginationService = paginationService;
         }
-
-
         [HttpGet]
         [Authorize]
         public async Task<IActionResult> MostrarProductos([FromQuery] Paginacion paginacion)
         {
             try
             {
-                // Obtener productos de PayPal 
+                // Obtener productos de PayPal (ya viene en memoria desde la API)
                 var result = await _policyExecutor.ExecutePolicyAsync(() =>
                     _paypalSubscriptionService.GetProductsAsync(paginacion.Pagina, paginacion.CantidadAMostrar));
 
@@ -48,38 +44,18 @@ namespace GestorInventario.Controllers.PaypalControllers
                     TempData["ErrorMessage"] = result.Message ?? "No se pudieron obtener los productos de PayPal.";
                     return RedirectToAction("Index", "Home");
                 }
+                
+                var page = result.Unwrap();
 
-                // Desestructurar la tupla desde result.Data
-                var (respuestaProductos, tienePaginaSiguiente) = result.Data;
+                // La lista ya viene paginada de PayPal: se pasa su HasNextPage real
+                // para que la UI no muestre "Siguiente" en la última página.
+                var viewModel = await _paginationService.PaginarYMapearAsync(
+                    page.Products,
+                    paginacion,
+                    p => p.ToProjection(),
+                    page.HasNextPage);
 
-                // Mapear productos a DTO
-                var productos = respuestaProductos?.Products?.Select(p => new ProductoProjection
-                {
-                    Id = p.Id,
-                    Nombre = p.Name,
-                    Descripcion = p.Description
-                }).ToList() ?? new List<ProductoProjection>();
-
-                // Usar el helper para generar la paginación
-                var paginationResult = _paginationHelper.PaginarSinTotal(
-                    items: productos,
-                    paginaActual: paginacion.Pagina,
-                    hasNextPage: tienePaginaSiguiente,
-                    cantidadAMostrar: paginacion.CantidadAMostrar,
-                    radio: paginacion.Radio
-                );
-
-                var model = new PayPalProductsIndexViewModel
-                {
-                    Productos = paginationResult.Items,
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual,
-                    TienePaginaSiguiente = paginationResult.Paginas.LastOrDefault()?.Habilitada ?? false,
-                    TienePaginaAnterior = paginacion.Pagina > 1
-                };
-
-                return View(model);
+                return View(viewModel);
             }
             catch (Exception ex)
             {
@@ -88,35 +64,37 @@ namespace GestorInventario.Controllers.PaypalControllers
             }
         }
 
+        [Authorize(Policy = "EsAdministrador")]
         public IActionResult EditarProductoPaypal()
         {
             return View();
         }
-       
+
         [HttpPost]
-        [Authorize]
+        [Authorize(Policy = "EsAdministrador")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditarProductoPaypal(string id, EditProductPaypal model)
         {
-
             if (ModelState.IsValid)
             {
-
                 try
                 {
-                    
-                    var productResponse = await _paypalSubscriptionService.EditarProducto(id, model.Name, model.Description);
-                    return RedirectToAction(nameof(MostrarProductos));
+                  var editar =  await _paypalSubscriptionService.EditarProductoAsync(id, model.Name, model.Description);
+                  if (!editar.Success)
+                  {
+                      TempData["ErrorMessage"] = editar.Message;
+                      return RedirectToAction(nameof(EditarProductoPaypal));
+                  }
+                  return RedirectToAction(nameof(MostrarProductos));
                 }
                 catch (Exception ex)
                 {
-                    return StatusCode(500, $"Error al crear el plan de suscripción: {ex.Message}");
+                    _logger.LogError(ex, "Error al editar el producto PayPal {Id}", id);
+                    return StatusCode(500, "Error al editar el producto. Inténtalo de nuevo más tarde.");
                 }
             }
 
             return View(model);
         }
-
-       
-
     }
 }

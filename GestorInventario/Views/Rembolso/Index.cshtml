@@ -1,11 +1,7 @@
-﻿@using GestorInventario.Domain.enums.Paypal
+﻿
+@using GestorInventario.Shared.Utilities.Pagination
 @using GestorInventario.ViewModels.Refunds
-
-@model RefundsViewModel
-
-
-
-
+@model  PagedResult<RefundViewmodel>
 @{
     ViewData["Title"] = "Gestión de Rembolsos";
 }
@@ -42,25 +38,8 @@
             </form>
         </div>
     </div>
-
-    <!-- Mensajes -->
-    @if (TempData["ConnectionError"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ConnectionError"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-x-circle me-2"></i>@TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
     <!-- Lista de Rembolsos -->
-    @if (!Model.Rembolsos.Any())
+    @if (!Model.Items.Any())
     {
         <div class="text-center py-5">
             <i class="bi bi-arrow-counterclockwise display-1 text-muted mb-3"></i>
@@ -70,152 +49,37 @@
     }
     else
     {
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            @foreach (var rembolso in Model.Rembolsos)
-            {
-                <div class="col">
-                    <div class="card h-100 border-0 shadow-sm hover-card transition-all">
-                        <div class="card-body p-4 d-flex flex-column">
-
-                            <h5 class="card-title fw-semibold text-primary mb-3">
-                                @rembolso.NombreCliente
-                            </h5>
-
-                            <div class="mb-4">
-                                <p class="mb-2">
-                                    <i class="bi bi-envelope text-muted me-2"></i>
-                                    <strong>Email:</strong> @rembolso.EmailCliente
-                                </p>
-                                <p class="mb-2">
-                                    <i class="bi bi-calendar text-muted me-2"></i>
-                                    <strong>Fecha:</strong> @rembolso.FechaRembolso
-                                </p>
-                                <p class="mb-2">
-                                    <i class="bi bi-receipt text-muted me-2"></i>
-                                    <strong>Nº Pedido:</strong> @rembolso.NumeroPedido
-                                </p>
-                                <p class="mb-2">
-                                    <strong>Estado Rembolso:</strong>
-                                    @{
-                                        var estadoTexto = rembolso.EstadoRembolso;
-                                        var estadoClass = estadoTexto == EstadoRembolso.Aprobado.ToString() ? "bg-success"
-                                                        : estadoTexto == EstadoRembolso.Rechazado.ToString() ? "bg-danger"
-                                                        : "bg-warning";
-                                    }
-                                    <span class="badge @estadoClass">
-                                        @rembolso.EstadoRembolso
-                                    </span>
-                                </p>
-                               
-                            </div>
-
-                            @if (!string.IsNullOrEmpty(rembolso.MotivoRembolso))
-                            {
-                                <p class="text-muted small">
-                                    <strong>Motivo:</strong> @rembolso.MotivoRembolso
-                                </p>
-                            }
-
-                            <!-- Acciones -->
-                            <div class="mt-auto pt-3 border-top">
-                                <div class="d-flex flex-wrap gap-2">
-                                    <button type="button"
-                                            class="btn btn-outline-warning flex-fill btn-sm refund-total-btn"
-                                            data-pedido-id="@rembolso.Pedido?.Id"
-                                            data-currency="@rembolso.Pedido?.Currency"
-                                            @(rembolso.Pedido?.EstadoPedido == "Rembolsado" ? "disabled" : "")>
-                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reembolsar
-                                    </button>
-
-                                    <button class="btn btn-outline-danger flex-fill btn-sm user-action-button"
-                                            data-rembolso-id="@rembolso.Id"
-                                            data-user-action="Eliminar">
-                                        <i class="bi bi-trash me-1"></i>Eliminar
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
+        <div class="table-responsive">
+            <table class="table table-hover align-middle table-striped">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center">#</th>
+                        <th>Nº Pedido</th>
+                        <th>Cliente</th>
+                        <th>Correo</th>
+                        <th>Fecha</th>
+                        <th class="text-end">Monto</th>
+                        <th>Estado</th>
+                        <th>Tipo</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rembolso in Model.Items)
+                    {
+                        <partial name="_RembolsoCardPartial" model="rembolso"/>
+                    }
+                </tbody>
+            </table>
         </div>
     }
-
-    <!-- Paginación -->
-    @if (Model.Paginas != null && Model.Paginas.Any())
-    {
-        <nav aria-label="Navegación de páginas" class="mt-5">
-            <ul class="pagination justify-content-center pagination-lg">
-                @foreach (var pagina in Model.Paginas)
-                {
-                    <li class="page-item @(pagina.Habilitada ? "" : "disabled") @(pagina.Activa ? "active" : "")">
-                        <a class="page-link"
-                           href="@Url.Action("Index", new { pagina = pagina.Pagina, buscar = Model.Buscar })">
-                            @if (pagina.Texto == "Anterior")
-                            {
-                                <span>« Anterior</span>
-                            }
-                            else if (pagina.Texto == "Siguiente")
-                            {
-
-                                <span>Siguiente »</span>
-                            }
-                            else
-                            {
-
-                                @pagina.Texto
-                            }
-                        </a>
-                    </li>
-                }
-            </ul>
-        </nav>
-    }
+    @await Component.InvokeAsync("Pagination", new {
+        paginas = Model.Paginas,
+        action = "Index"
+    })
 </div>
 
-<!-- Modal Reembolso Total -->
-<div class="modal fade" id="confirmRefundTotalModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-3 shadow">
-            <div class="modal-header bg-warning">
-                <h5 class="modal-title text-dark">Confirmar Reembolso Total</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p id="refundText" class="mb-3">⚠️ Esta acción reembolsará el pedido completo.</p>
-                <div id="refundResult" class="alert d-none" role="alert"></div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button class="btn btn-danger" id="confirmRefundTotalBtn">
-                    <i class="bi bi-check-circle me-2"></i>Confirmar Reembolso
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Genérico de Confirmación -->
-<div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-3 shadow">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title" id="confirmModalLabel">Confirmación</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p id="confirmMessage">¿Estás seguro de que deseas realizar esta acción?</p>
-                <p id="loadingMessage" class="d-none text-center text-muted mt-3">
-                    <span class="spinner-border spinner-border-sm me-2"></span>Procesando...
-                </p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="confirmActionBtn">Confirmar</button>
-            </div>
-        </div>
-    </div>
-</div>
+<partial name="_ModalPartial"/>
 
 @section Scripts {
     <script src="~/js/eliminar-rembolso.js" asp-append-version="true"></script>

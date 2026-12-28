@@ -1,0 +1,24 @@
+﻿using GestorInventario.Domain.Models;
+using GestorInventario.Shared.Utilities;
+
+namespace GestorInventario.Application.Interfaces.Repositories
+{
+    public interface IPaymentRepository
+    {
+
+
+        //Consultas
+       
+        Task<PayPalPaymentDetails?> ObtenerDetallesPagoAsync(string id, bool incluirReembolsos = false);
+     
+        //Operaciones
+        Task<OperationResult<PayPalPaymentDetails>> AgregarDetallePagoAsync(PayPalPaymentDetails detalle);
+        Task<OperationResult<PayPalPaymentDetails>> ActualizarDetallePagoAsync(PayPalPaymentDetails detalle);
+        Task<OperationResult<PayPalPaymentItems>> AgregarPagoItemAsync(PayPalPaymentItems detalle);
+        Task<OperationResult<PayPalPaymentShipping>> AgregarInfoEnvioAsync(PayPalPaymentShipping detalle);
+        Task<OperationResult<PayPalPaymentCaptures>> AgregarCaptureAsync(PayPalPaymentCaptures detalle);
+
+        Task<OperationResult<PayPalPaymentRefunds>> AgregarRefundAsync(PayPalPaymentRefunds refund);
+
+    }
+}

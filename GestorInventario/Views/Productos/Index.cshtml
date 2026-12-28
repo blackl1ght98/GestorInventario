@@ -1,7 +1,7 @@
-﻿@using GestorInventario.ViewModels.Products
-
-@using Microsoft.AspNetCore.Mvc.Rendering
-@model ProductsIndexViewModel
+﻿@using GestorInventario.Shared.Utilities.Pagination
+@using GestorInventario.Context
+@using GestorInventario.ViewModels.Products
+@model PagedResult<ProductoViewmodel,ProductContext>
 @{
     ViewData["Title"] = "Catálogo de Productos - GestorInventario";
     ViewData["MetaDescription"] = "Explora nuestro catálogo completo de productos. Gestiona inventario, realiza pedidos y administra productos con nuestro sistema integral.";
@@ -30,8 +30,8 @@
         <div class="card-body">
             <form asp-controller="Productos" asp-action="Index" method="get" class="row g-3">
                 <div class="col-12 col-md-5">
-                    <input type="text" name="buscar" class="form-control" 
-                           placeholder="Buscar por nombre del producto" 
+                    <input type="text" name="buscar" class="form-control"
+                           placeholder="Buscar por nombre del producto"
                            value="@ViewData["Buscar"]" />
                 </div>
 
@@ -43,12 +43,12 @@
                     </select>
                 </div>
 
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-2">
                     <select name="idProveedor" class="form-select">
                         <option value="">Todos los proveedores</option>
-                        @foreach (var proveedor in ViewBag.Proveedores as SelectList)
+                        @foreach (var proveedor in (ViewBag.Proveedores as SelectList)!)
                         {
-                            <option value="@proveedor.Value" 
+                            <option value="@proveedor.Value"
                                     selected="@(ViewData["idProveedor"]?.ToString() == proveedor.Value)">
                                 @proveedor.Text
                             </option>
@@ -56,108 +56,42 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-1">
-                    <button type="submit" class="btn btn-primary w-100">
+                <div class="col-12 col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill" title="Buscar">
                         <i class="bi bi-search"></i>
                     </button>
+                    <a asp-controller="Productos" asp-action="Index"
+                       class="btn btn-outline-secondary flex-fill" title="Limpiar filtros">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
                 </div>
-            </form>
-
-            <!-- Botón limpiar filtros -->
-            <form asp-controller="Productos" asp-action="Index" method="get" class="mt-2">
-                <button type="submit" class="btn btn-outline-secondary w-100">
-                    Limpiar Filtros
-                </button>
             </form>
         </div>
     </div>
 
     <!-- Catálogo de productos -->
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
-        @foreach (var producto in Model.Productos)
-        {
-            <div class="col">
-                <div class="card h-100 border-0 shadow-sm hover-card">
-                    <!-- Imagen responsive -->
-                    <div class="position-relative">
-                        <img src="@producto.Imagen?width=600"
-                             srcset="@producto.Imagen?width=300 300w,
-                                     @producto.Imagen?width=600 600w,
-                                     @producto.Imagen?width=900 900w"
-                             class="card-img-top img-fluid"
-                             style="aspect-ratio: 16 / 9; object-fit: cover;"
-                             alt="@producto.NombreProducto"
-                             loading="lazy" />
-                    </div>
-
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">@producto.NombreProducto</h5>
-                        <p class="card-text flex-grow-1 text-muted small">@producto.Descripcion</p>
-
-                        <div class="mt-auto">
-                            <p class="fw-bold fs-5 mb-1">@producto.Precio.ToString("C")</p>
-                            <p class="text-muted small mb-2">
-                                Stock: <strong>@producto.Cantidad</strong>
-                            </p>
-                            <p class="text-muted small">
-                                Proveedor: @producto.IdProveedorNavigation?.NombreProveedor
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="card-footer bg-white border-0 pt-0">
-                        <form asp-action="Agregar" asp-controller="Carrito" method="post" class="mb-2">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="idProducto" value="@producto.Id" />
-                            <div class="input-group input-group-sm">
-                                <input type="number" name="cantidad" class="form-control" 
-                                       min="1" max="@producto.Cantidad" value="1" />
-                                <button type="submit" class="btn btn-success">
-                                    <i class="bi bi-cart-plus"></i>
-                                </button>
-                            </div>
-                        </form>
-
-                        @if (User.IsInRole("Administrador"))
-                        {
-                            <div class="d-flex gap-2">
-                                <a href="@Url.Action("Edit", new { id = producto.Id })" 
-                                   class="btn btn-outline-primary btn-sm flex-fill">
-                                    <i class="bi bi-pencil"></i> Editar
-                                </a>
-                                <a href="@Url.Action("Delete", new { id = producto.Id })" 
-                                   class="btn btn-outline-danger btn-sm flex-fill">
-                                    <i class="bi bi-trash"></i> Eliminar
-                                </a>
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-
-    <!-- Paginación -->
-    @if (Model.Paginas != null && Model.Paginas.Any())
+    @if (!Model.Items.Any())
     {
-        <nav aria-label="Page navigation" class="mt-5">
-            <ul class="pagination justify-content-center">
-                @foreach (var pagina in Model.Paginas)
-                {
-                    <li class="page-item @(pagina.Habilitada ? "" : "disabled") @(pagina.Activa ? "active" : "")">
-                        <a class="page-link" 
-                           href="@Url.Action("Index", new { 
-                               pagina = pagina.Pagina, 
-                               buscar = Model.Buscar, 
-                               ordenarPorPrecio = Model.OrdenarPorPrecio, 
-                               idProveedor = Model.IdProveedor })">
-                            @if (pagina.Texto == "Anterior") { <span aria-hidden="true">«</span> }
-                            else if (pagina.Texto == "Siguiente") { <span aria-hidden="true">»</span> }
-                            else { @pagina.Texto }
-                        </a>
-                    </li>
-                }
-            </ul>
-        </nav>
+        <div class="empty-state">
+            <i class="bi bi-box"></i>
+            <h4 class="h5">No se encontraron productos</h4>
+            <p class="mb-0">Prueba con otros filtros o crea el primero.</p>
+        </div>
     }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+            @foreach (var producto in Model.Items)
+            {
+                <partial name="_ProductoCardPartial" model="producto"/>
+            }
+        </div>
+    }
+    @await Component.InvokeAsync("Pagination", new {
+        paginas = Model.Paginas,
+        buscar = Model.Buscar,
+        action = "Index",
+        parametrosAdicionales = new { ordenarPorPrecio = Model.Contexto.OrdenarPorPrecio, idProveedor =Model.Contexto.IdProveedor }
+    })
+    
 </div>

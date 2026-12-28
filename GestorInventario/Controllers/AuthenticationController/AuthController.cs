@@ -1,87 +1,77 @@
-﻿
+﻿using GestorInventario.Application.DTOS.Auth;
+using GestorInventario.Application.Interfaces.Authentication;
+using GestorInventario.Application.Interfaces.Resilience;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Extensions;
-using GestorInventario.Interfaces.Application.RetryPolicy;
-using GestorInventario.Interfaces.Application.Services.Authentication.Services;
-using GestorInventario.Interfaces.Application.Services.Authentication.TokenGeneration;
-using GestorInventario.Interfaces.Application.Services.Authentication.TokenGeneration.Generators;
-using GestorInventario.Interfaces.Application.Services.Common;
-using GestorInventario.Interfaces.Application.Services.ShopCart;
-using GestorInventario.Interfaces.Web;
-using GestorInventario.Shared.DTOS.Auth;
-using GestorInventario.Shared.DTOS.User;
+using GestorInventario.Infrastructure.Authentication.Cookies;
 using GestorInventario.ViewModels.Users;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
-
 
 
 namespace GestorInventario.Controllers.AuthenticationController
 {
     public class AuthController : Controller
     {
-
-           
-        private readonly ITokenService _tokenService;          
-        private readonly ILogger<AuthController> _logger;       
+        private readonly ITokenService _tokenService;
+        private readonly ILogger<AuthController> _logger;
         private readonly IPolicyExecutor _policyExecutor;
-        private readonly IShopCartService _carritoService;
+        private readonly ICarritoService _carritoService;
         private readonly ICurrentUserAccessor _current;
         private readonly IAuthService _authService;
-        private readonly IHybridCacheService _cache;   
-        private readonly ILoginGenerator _loginGenerator;
+        private readonly ILoginService _loginService;
+        private readonly IJwtTokenSettings _jwtTokenSettings;
+        private readonly IRefreshTokenStore _refreshTokenStore;
+
         public AuthController(
-         ITokenService tokenService,  
-         ICurrentUserAccessor currentUser,
-         ILogger<AuthController> logger,   
-         IPolicyExecutor policyExecutor,  
-         IShopCartService carritoService, 
-         IAuthService authService,
-         IHybridCacheService cache,
-    
-         ILoginGenerator factory
+            ITokenService tokenService,
+            ICurrentUserAccessor currentUser,
+            ILogger<AuthController> logger,
+            IPolicyExecutor policyExecutor,
+            ICarritoService carritoService,
+            IAuthService authService,
+            ILoginService loginService,
+            IJwtTokenSettings jwtTokenSettings,
+            IRefreshTokenStore refreshTokenStore
         )
         {
-           
-            _tokenService = tokenService;                
-            _logger = logger;     
+            _tokenService = tokenService;
+            _logger = logger;
             _policyExecutor = policyExecutor;
             _carritoService = carritoService;
-            _current= currentUser;
+            _current = currentUser;
             _authService = authService;
-            _cache = cache;
-         
-            _loginGenerator = factory;
+            _loginService = loginService;
+            _jwtTokenSettings = jwtTokenSettings;
+            _refreshTokenStore = refreshTokenStore;
         }
-        
+
         [AllowAnonymous]
         [HttpGet]
         public IActionResult Login()
         {
-
             if (_current.IsAuthenticated())
             {
                 return RedirectToAction("Index", "Home");
             }
+
             return View();
         }
 
-     
-       
+
         [AllowAnonymous]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid) return View(model);
 
             try
             {
-                foreach (var cookie in Request.Cookies) { Response.Cookies.Delete(cookie.Key); }
-            
-                var dto= new LoginDto { Email = model.Email, Password=model.Password };
-                // 1. Obtenemos la estrategia según la configuración
-                var result = await _loginGenerator.AuthenticateAsync(dto);
+                var dto = new LoginDto { Email = model.Email, Password = model.Password };
+                // 1. Obtenemos la estrategia según la configuración: MfaLoginStrategy o StandardLoginStrategy
+                var result = await _loginService.AuthenticateAsync(dto);
 
                 if (!result.Success)
                 {
@@ -90,34 +80,41 @@ namespace GestorInventario.Controllers.AuthenticationController
                 }
 
                 // 2. Si la estrategia indica es la que  requiere MFA....
-                if (result.Data.RequiresMfa)
+                if (result.Data!.RequiresMfa)
                 {
-                    Response.Cookies.Append("mfa_pending", result.Data.User.Id.ToString(), new CookieOptions
+                    Response.Cookies.Append(AuthCookieWriter.MfaCookie, result.Data.Id.ToString(), new CookieOptions
                     {
                         HttpOnly = true,
                         Secure = true,
+                        SameSite = SameSiteMode.None,
+                        IsEssential = true,
+                        Path = "/",
                         Expires = DateTime.UtcNow.AddMinutes(5)
                     });
-                    TempData["LoginModel"] = JsonConvert.SerializeObject(model);
+
                     return RedirectToAction("VerifyMfa", "Auth");
                 }
 
                 // 3. Si NO requiere MFA, generamos tokens directamente
-                var tokenResponse = await _tokenService.GenerarToken(result.Data.User);
-                Response.Cookies.Append("auth", tokenResponse.Token, new CookieOptions
+                var tokenResponse = await _tokenService.GenerarTokenAsync(result.Data.Id);
+                if (!tokenResponse.Success)
                 {
-                    HttpOnly = true,
-                    SameSite = SameSiteMode.None,
-                    Secure = true,
-                    Expires = DateTime.UtcNow.AddMinutes(10)
-                });
-                Response.Cookies.Append("refreshToken", tokenResponse.RefreshToken, new CookieOptions
+                    _logger.LogError("Error al generar el token para el usuario {UserId}: {Reason}",
+                        result.Data.Id, tokenResponse.Message);
+                    return RedirectToAction("Error", "Home");
+                }
+
+                var token = tokenResponse.Unwrap();
+                AuthCookieWriter.Borrar(Response);
+                AuthCookieWriter.Escribir(Response, token.Token, token.RefreshToken,
+                    _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos(),
+                    _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
+                var userId = result.Data.Id;
+                var crearCarrito = await _carritoService.ObtenerOCrearCarritoUsuarioAsync(userId);
+                if (!crearCarrito.Success)
                 {
-                    HttpOnly = true,
-                    SameSite = SameSiteMode.None,
-                    Secure = true,
-                    Expires = DateTime.UtcNow.AddHours(24)
-                });
+                    return RedirectToAction("Error", "Home");
+                }
 
                 return RedirectToAction("Index", "Home");
             }
@@ -127,7 +124,7 @@ namespace GestorInventario.Controllers.AuthenticationController
                 return RedirectToAction("Error", "Home");
             }
         }
-       
+
         [AllowAnonymous]
         [HttpGet]
         public IActionResult VerifyMfa()
@@ -137,124 +134,87 @@ namespace GestorInventario.Controllers.AuthenticationController
             return View();
         }
 
+        [AllowAnonymous]
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> VerifyMfa(string codigo)
         {
             var pendingUserId = Request.Cookies["mfa_pending"];
-            if (string.IsNullOrEmpty(pendingUserId)) return RedirectToAction("Login");
+            if (string.IsNullOrEmpty(pendingUserId))
+                return RedirectToAction(nameof(Login));
 
-            // 1. LOGICA DE REINTENTOS
-            string attemptsKey = $"MFA_Attempts_{pendingUserId}";
-            var attemptsStr = await _cache.GetStringAsync(attemptsKey);
-            int attempts = string.IsNullOrEmpty(attemptsStr) ? 0 : int.Parse(attemptsStr);
+            var result = await _authService.CompletarMfaAsync(pendingUserId, codigo);
 
-            if (attempts >= 3)
+            if (!result.Success)
             {
-
-                await _cache.RemoveAsync($"MFA_{pendingUserId}");
-                await _cache.RemoveAsync(attemptsKey);
-                Response.Cookies.Delete("mfa_pending");
-
-                TempData["ErrorMessage"] = "Demasiados intentos fallidos. Por seguridad, reinicie el proceso de login.";
-                return RedirectToAction("Login");
-            }
-
-            // Recuperamos el modelo de TempData para la vista en caso de error
-            var modelJson = TempData["LoginModel"] as string;
-            LoginDto model = null;
-            if (!string.IsNullOrEmpty(modelJson))
-            {
-                model = JsonConvert.DeserializeObject<LoginDto>(modelJson);
-            }
-
-            // 2. Validar código de la caché
-            var cachedCode = await _cache.GetStringAsync($"MFA_{pendingUserId}");
-
-            if (string.IsNullOrEmpty(codigo) || cachedCode != codigo)
-            {
-
-                attempts++;
-                await _cache.SetStringAsync(attemptsKey, attempts.ToString(), TimeSpan.FromMinutes(5));
-
-                ModelState.AddModelError("", $"Código incorrecto. Le quedan {3 - attempts} intentos.");
-
-
-                TempData["LoginModel"] = modelJson;
-
-                if (model == null) return RedirectToAction(nameof(Login));
-
-                var viewmodel = new LoginViewModel { Email = model.Email, Password = model.Password };
-                return View(viewmodel);
-            }
-
-            // 3. CÓDIGO CORRECTO: Generamos los tokens 
-            try
-            {
-                // Limpiamos el contador de intentos ya que tuvo éxito
-                await _cache.RemoveAsync(attemptsKey);
-
-                var user = await _policyExecutor.ExecutePolicyAsync(() => _authService.Login(model.Email, model));
-                var tokenResponse = await _tokenService.GenerarToken(user.Data);
-
-                // Creamos las cookies
-                Response.Cookies.Append("auth", tokenResponse.Token, new CookieOptions
+                // Bloqueo por intentos → limpiar cookie y volver a login
+                if (result.ErrorCode == "auth_too_many_attempts")
                 {
-                    HttpOnly = true,
-                    SameSite = SameSiteMode.None,
-                    Secure = true,
-                    Expires = DateTime.UtcNow.AddMinutes(10)
-                });
-                Response.Cookies.Append("refreshToken", tokenResponse.RefreshToken, new CookieOptions
-                {
-                    HttpOnly = true,
-                    SameSite = SameSiteMode.None,
-                    Secure = true,
-                    Expires = DateTime.UtcNow.AddHours(24)
-                });
+                    Response.Cookies.Delete("mfa_pending");
+                    return RedirectToAction(nameof(Login));
+                }
 
-                // 4. Limpiar cookie temporal y código de caché
-                Response.Cookies.Delete("mfa_pending");
-                await _cache.RemoveAsync($"MFA_{pendingUserId}");
-
-                return RedirectToAction("Index", "Home");
+                ModelState.AddModelError("", result.Message);
+                return View();
             }
-            catch (Exception ex)
+
+            var tokenResponse = await _tokenService.GenerarTokenAsync(result.Data);
+            if (!tokenResponse.Success)
             {
-                _logger.LogError(ex, "Error generando tokens tras MFA");
+                _logger.LogError("Error al generar el token" + tokenResponse.Message);
                 return RedirectToAction("Error", "Home");
             }
+
+            var token = tokenResponse.Unwrap();
+
+            AuthCookieWriter.Borrar(Response);
+            AuthCookieWriter.Escribir(Response, token.Token, token.RefreshToken,
+                _jwtTokenSettings.ObtenerDuracionAccessTokenMinutos(),
+                _jwtTokenSettings.ObtenerDuracionRefreshTokenHoras());
+            AuthCookieWriter.BorrarMfa(Response);
+
+            var carrito = await _carritoService.ObtenerOCrearCarritoUsuarioAsync(result.Data);
+            if (!carrito.Success)
+            {
+                return RedirectToAction(nameof(Login));
+            }
+
+            return RedirectToAction("Index", "Home");
         }
+
         [AllowAnonymous]
         [HttpGet]
-        public async Task<IActionResult> Logout()
+        public IActionResult Logout() => View();
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> LogoutConfirm()
         {
             try
             {
-                // Obtiene las cookies del navegador.
-                var cookieCollection = Request.Cookies;
+         
+                if (_current.IsAuthenticated())
+                    await _refreshTokenStore.RevokeAllAsync(_current.GetCurrentUserId());
 
-                // Recorre todas las cookies y las elimina.
-                foreach (var cookie in cookieCollection)
-                {
-                    Response.Cookies.Delete(cookie.Key);
-                }
-               await _carritoService.EliminarCarritoActivoAsync();
-                
-                await HttpContext.SignOutAsync();
+                AuthCookieWriter.Borrar(Response);
+                AuthCookieWriter.BorrarMfa(Response);
+
+                await _carritoService.EliminarCarritoActivoAsync();
 
                 return RedirectToAction("Index", "Home");
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
                 _logger.LogError(ex, "Error al cerrar sesion");
                 return RedirectToAction("Error", "Home");
             }
         }
 
 
-        [Authorize(Roles ="Administrador")]
-        [HttpGet("reset-password/{email}")]
+      
+     
+       
         public async Task<IActionResult> ResetPassword(string email)
         {
             try
@@ -263,62 +223,45 @@ namespace GestorInventario.Controllers.AuthenticationController
 
                 if (!userEmail.Success)
                 {
-                    _logger.LogError("Ocurrio un error al eviar el correo electronico", userEmail);
-                    return RedirectToAction("Index", "Admin");
+                    _logger.LogWarning("No se pudo enviar el correo de restablecimiento: {Reason}", userEmail.Message);
+                    return RedirectToAction("Index", "User");
                 }
 
-                return View("ResetPassword", userEmail.Data);
+                return View(userEmail.Data);
             }
             catch (Exception ex)
             {
-                TempData["ConnectionError"] = "El servidor tardó mucho en responder, inténtelo de nuevo más tarde.";
                 _logger.LogError(ex, "Error al enviar el email de restablecimiento");
                 return RedirectToAction("Error", "Home");
             }
         }
 
-       
         [HttpGet("auth/restore-password/{UserId}/{Token}")]
         public async Task<IActionResult> RestorePassword(int UserId, string Token)
         {
-            var  modelo = await _authService.PrepareRestorePassModel(UserId, Token);
-            if (!modelo.Success || modelo.Data is null)
-            {
-                _logger.LogCritical("La URL a intentado ser manipulada por el usuario ", UserId);
-                return RedirectToAction("ResetPasswordOlvidada");
-            }
+            var modelo = await _authService.PrepareRestorePassModelAsync(UserId, Token);
+            if (!modelo.Success || modelo.Data == null)
+                return RedirectToAction("Error", "Home");
+
             // Convertimos el DTO a ViewModel
             var viewModel = new RestorePasswordViewModel
             {
                 UserId = modelo.Data.UserId,
                 Token = modelo.Data.Token,
-                TemporaryPassword = string.Empty,  
                 Password = string.Empty,
-                
+                TemporaryPassword = string.Empty,
             };
             return View(viewModel);
         }
 
-    
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RestorePasswordUser(RestorePasswordViewModel model)
         {
             if (!ModelState.IsValid)
-            {
-                return View("RestorePassword", model); 
-            }
+                return View("RestorePassword", model);
 
-            var result = await _authService.PrepareRestorePassModel(model.UserId, model.Token);
-
-            if (!result.Success)
-            {
-                _logger.LogCritical("La URL fue manipulada por el usuario: ", model.UserId);
-                return RedirectToAction(nameof(Login));
-            }
-
-            // Preparar DTO para el cambio (con la nueva contraseña)
-            var cambio = new RestoresPasswordDto
+            var cambio = new SetNewPasswordDto
             {
                 UserId = model.UserId,
                 Token = model.Token,
@@ -326,45 +269,27 @@ namespace GestorInventario.Controllers.AuthenticationController
                 Password = model.Password
             };
 
-            try
-            {
-                var setResult = await _authService.SetNewPasswordAsync(cambio);
+            var setResult = await _authService.SetNewPasswordAsync(cambio);
+            if (setResult.Success)
+                return RedirectToAction(nameof(Login));
 
-                if (setResult.Success)
-                {
-                    _logger.LogInformation("Contraseña restablecida con exito para el usuario: ", cambio.UserId);
-                    return RedirectToAction("Login", "Auth");
-                }
-                else
-                {
-                   _logger.LogCritical(setResult.Message);
-                    return RedirectToAction(nameof(Logout));
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error al recuperar la contraseña");
-                TempData["ConnectionError"] = "El servidor tardó mucho en responder, inténtelo de nuevo más tarde";
-                return RedirectToAction("Error", "Home");
-            }
+            TempData["ErrorMessage"] = setResult.Message;
+            return View("RestorePassword", model);
         }
 
-
         [HttpGet]
-    
-        public  IActionResult ResetPasswordOlvidada()
+        public IActionResult ResetPasswordOlvidada()
         {
             return View();
         }
-    
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPasswordOlvidada(string email)
         {
             try
             {
-                var  userEmail = await _authService.EnviarCorreoResetAsync(email);
-
+                var userEmail = await _authService.EnviarCorreoResetAsync(email);
                 if (!userEmail.Success)
                 {
                     TempData["ErrorMessage"] = userEmail.Message;
@@ -375,28 +300,30 @@ namespace GestorInventario.Controllers.AuthenticationController
             }
             catch (Exception ex)
             {
-                TempData["ConnectionError"] = "El servidor tardó mucho en responder, inténtelo de nuevo más tarde.";
                 _logger.LogError(ex, "Error al enviar el email de restablecimiento");
                 return RedirectToAction("Error", "Home");
             }
         }
+
         [Authorize]
         public IActionResult ChangePassword()
         {
             return View();
         }
+
         [HttpPost]
         [Authorize]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChangePassword(string passwordAnterior, string passwordActual)
         {
-
-            var resultado = await _policyExecutor.ExecutePolicyAsync(() => _authService.ChangePassword(passwordAnterior, passwordActual));
+            var resultado =
+                await _policyExecutor.ExecutePolicyAsync(() =>
+                    _authService.ChangePasswordAsync(passwordAnterior, passwordActual));
             if (resultado.Success)
             {
-                if ( User.IsAdministrador())
+                if (User.IsAdministrador())
                 {
-                    return RedirectToAction("Index", "Admin");
+                    return RedirectToAction("Index", "User");
                 }
                 else
                 {
@@ -408,7 +335,6 @@ namespace GestorInventario.Controllers.AuthenticationController
                 TempData["ErrorMessage"] = resultado.Message;
                 return View(nameof(ChangePassword));
             }
-
         }
     }
 }

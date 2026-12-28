@@ -1,11 +1,13 @@
-﻿using GestorInventario.Interfaces.Application.MetodosPaginacion;
-using GestorInventario.Interfaces.Application.RetryPolicy;
-using GestorInventario.Interfaces.Application.Services.Payment;
-using GestorInventario.Interfaces.Application.Services.ShopCart;
-using GestorInventario.Interfaces.Infraestructure.Repositories;
-using GestorInventario.Interfaces.Web;
+﻿using GestorInventario.Application.DTOS.Carrito;
+using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Interfaces.Resilience;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Application.Services.Common;
+using GestorInventario.Domain.Common;
 using GestorInventario.Shared.Utilities;
-using GestorInventario.ViewModels.ShoppingCart;
+using GestorInventario.Shared.Utilities.Pagination;
+using GestorInventario.ViewModels.Carrito;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -18,22 +20,20 @@ namespace GestorInventario.Controllers.CarritoController
         private readonly ILogger<CarritoController> _logger;        
         private readonly IPolicyExecutor _policyExecutor;       
         private readonly ICurrentUserAccessor _currentUserAccessor;
-        private readonly IPaginationHelper _paginationHelper;
         private readonly IPaymentService _paymentService;
-        private readonly IShopCartService _carritoService;
+        private readonly ICarritoService _carritoService;
         public CarritoController(
          ICarritoRepository carritorepository,  
          ICurrentUserAccessor currentUser, 
-         IShopCartService carritoService,
+         ICarritoService carritoService,
          ILogger<CarritoController> logger,  
          IPolicyExecutor policyExecutor,  
-         IPaginationHelper pagination, 
+        
          IPaymentService paymentService)
         {          
             _carritoRepository = carritorepository;       
             _logger = logger;              
             _policyExecutor= policyExecutor;           
-            _paginationHelper = pagination;
             _currentUserAccessor = currentUser;
             _paymentService = paymentService;
             _carritoService=carritoService;
@@ -46,51 +46,67 @@ namespace GestorInventario.Controllers.CarritoController
             try
             {
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
-
+                int carritoId;
                 var carrito = await _policyExecutor.ExecutePolicyAsync(
-                    () => _carritoRepository.ObtenerCarritoUsuario(usuarioId)
+                    () => _carritoRepository.ObtenerCarritoUsuarioAsync(usuarioId)
                 );
 
-              
 
-                // Crear carrito automáticamente si no existe
                 if (carrito == null)
                 {
                     var carritoUsuario = await _policyExecutor.ExecutePolicyAsync(
-                        () => _carritoService.CrearCarritoUsuario(usuarioId)
+                        () => _carritoService.ObtenerOCrearCarritoUsuarioAsync(usuarioId)
                     );
-                    carrito = carritoUsuario.Data;
+
+                    if (!carritoUsuario.Success)
+                    {
+                        TempData["ErrorMessage"] = carritoUsuario.Message ?? "No se pudo crear el carrito.";
+                        return RedirectToAction("Error", "Home");
+                    }
+
+                    carritoId = carritoUsuario.Data;
+                }
+                else
+                {
+                    carritoId = carrito.Id;
                 }
 
-                var itemsDelCarrito = _policyExecutor.ExecutePolicy(
-                    () => _carritoRepository.ObtenerItemsConDetalles(carrito.Id)
+                // El carrito no se pagina: se cargan todas las líneas y se mapean.
+                var itemsDelCarrito = await _policyExecutor.ExecutePolicyAsync(
+                    () => _carritoRepository.ObtenerItemsConProductoYProveedorAsync(carritoId)
                 );
-
-                var paginationResult = await _policyExecutor.ExecutePolicyAsync(() =>
-                    _paginationHelper.PaginarAsync(itemsDelCarrito, paginacion)
-                );
-
-               
-                var subtotal = paginationResult.Items.Sum(item => item.Producto.Precio * (item.Cantidad));
-                var impuestos = subtotal * 0.21m;        
-                var total = subtotal + impuestos;        
-
                 var resultadoMonedas = await _policyExecutor.ExecutePolicyAsync(
-                    () => _carritoRepository.ObtenerMoneda()
+                    () => _carritoRepository.ObtenerMonedasAsync()
                 );
 
-                var viewModel = new CarritoViewModel
-                {
-                    Productos = paginationResult.Items.ToList(),
-                    Subtotal = subtotal,
-                    Impuestos = impuestos,          // ← IVA 
-                    Shipping = 0m,
-                    Total = total,                  // ← Total con IVA
-                    Monedas = new SelectList(resultadoMonedas, "Codigo", "Codigo"),
-                    Paginas = paginationResult.Paginas.ToList(),
-                    TotalPaginas = paginationResult.TotalPaginas,
-                    PaginaActual = paginationResult.PaginaActual
-                };
+             
+                var viewModel = itemsDelCarrito.Mapear(
+                    d => new CarritoViewmodel
+                    {
+                        IdDetallePedido = d.Id,
+                        Cantidad = d.Cantidad,
+                        Descripcion = d.Producto.Descripcion,
+                        Imagen = d.Producto.Imagen,
+                        NombreProducto = d.Producto.NombreProducto,
+                        NombreProveedor = d.Producto.IdProveedorNavigation.NombreProveedor,
+                        Precio = d.Producto.Precio,
+                        Total = d.Cantidad * d.Producto.Precio
+                    },
+                    items =>
+                    {
+                        var (subtotal, impuestos, total) = CalculadoraFiscal.CalcularTotales(
+                            items.Select(i => (i.Precio, i.Cantidad)));
+
+                        return new CarritoIndexViewModel
+                        {
+                            Items = items,
+                            Subtotal = subtotal,
+                            Impuestos = impuestos,
+                            Total = total,
+                            Monedas = new SelectList(resultadoMonedas, "Codigo", "Codigo")
+                        };
+                    });
+
 
                 return View(viewModel);
             }
@@ -100,7 +116,6 @@ namespace GestorInventario.Controllers.CarritoController
                 return RedirectToAction("Error", "Home");
             }
         }
-
         //Metodo que realiza el pago
         [HttpPost]
         [Authorize]
@@ -112,10 +127,10 @@ namespace GestorInventario.Controllers.CarritoController
             {
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
 
-                var resultado = await _policyExecutor.ExecutePolicyAsync(() => _paymentService.Pagar(monedaSeleccionada, usuarioId));
+                var resultado = await _policyExecutor.ExecutePolicyAsync(() => _paymentService.PagarAsync(monedaSeleccionada, usuarioId));
                 if (resultado.Success)
                 {
-                    return Redirect(resultado.Data);
+                    return Redirect(resultado.Data!);
                 }
                 else
                 {
@@ -126,7 +141,7 @@ namespace GestorInventario.Controllers.CarritoController
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+               
                 _logger.LogError(ex, "Error al realizar el checkout");
                 return RedirectToAction("Error", "Home");
             }
@@ -135,10 +150,11 @@ namespace GestorInventario.Controllers.CarritoController
         //Metodo para incrementar  productos
         [HttpPost]
         [Authorize]
+        [ValidateAntiForgeryToken]
        
         public async Task<ActionResult> Incrementar(int id)
         {
-            var resultado= await _carritoService.Incremento(id);
+            var resultado= await _carritoService.IncrementarCantidadAsync(id);
             if (resultado.Success)
             {
                 return RedirectToAction(nameof(Index));
@@ -149,7 +165,7 @@ namespace GestorInventario.Controllers.CarritoController
                 return RedirectToAction(nameof(Index));
             }                
         }
-        //Metodo para decrementar producto
+        //Metodo para decrementar product
         [HttpPost]
         [Authorize]
         [ValidateAntiForgeryToken]
@@ -157,7 +173,7 @@ namespace GestorInventario.Controllers.CarritoController
         {
            
 
-            var resultado= await _carritoService.Decremento(id);
+            var resultado= await _carritoService.DecrementarCantidadAsync(id);
             if (resultado.Success)
             {
                 return RedirectToAction("Index");
@@ -169,16 +185,17 @@ namespace GestorInventario.Controllers.CarritoController
                 return RedirectToAction("Index");
             }                     
         }
-       //Metodo para eliminar un producto
+       //Metodo para eliminar un product
         [HttpPost]
         [Authorize]
-        
-        public async Task<IActionResult> EliminarProductoCarrito(int id)
+        [ValidateAntiForgeryToken]
+         
+        public async Task<IActionResult> EliminarProductoCarritoAsync(int id)
         {
             try
             {
                
-                var resultado = await _carritoService.EliminarProductoCarrito(id);
+                var resultado = await _carritoService.EliminarProductoCarritoAsync(id);
                 if (resultado.Success)
                 {
                     return RedirectToAction("Index");
@@ -192,7 +209,7 @@ namespace GestorInventario.Controllers.CarritoController
             catch (Exception ex)
             {
 
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
+               
                 _logger.LogError(ex, "Error al realizar el checkout");
                 return RedirectToAction("Error", "Home");
             }
@@ -205,27 +222,26 @@ namespace GestorInventario.Controllers.CarritoController
         {
             try
             {
-
-
                 int usuarioId = _currentUserAccessor.GetCurrentUserId();
-
-                var success = await _policyExecutor.ExecutePolicyAsync(() => _carritoService.AgregarProductoAlCarrito(idProducto, cantidad, usuarioId));
-                if (success.Success)
+                var dto = new AddProductShopCartDto
                 {
-                    return RedirectToAction("Index", "Productos");
+                    Cantidad = cantidad,
+                    IdProducto =  idProducto,
+                    UsuarioId =  usuarioId,
 
-                }
-                else
+                };
+                var success = await _policyExecutor.ExecutePolicyAsync(() => _carritoService.AgregarProductoAlCarritoAsync(dto));
+                if (!success.Success)
                 {
                     TempData["ErrorMessage"] = success.Message;
-                }
 
+                }
                 return RedirectToAction("Index","Productos");
             }
             catch (Exception ex)
             {
-                TempData["ConectionError"] = "El servidor a tardado mucho en responder intentelo de nuevo mas tarde";
-                _logger.LogError(ex, "Error al agregar el producto al carrito");
+             
+                _logger.LogError(ex, "Error al agregar el product al carrito");
                 return RedirectToAction("Error", "Home");
             }
         }

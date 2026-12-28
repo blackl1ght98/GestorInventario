@@ -1,4 +1,5 @@
-﻿using GestorInventario.Shared.DTOS.Paypal.BD;
+﻿
+using GestorInventario.Application.DTOS.Paypal.Orders;
 
 namespace GestorInventario.ViewModels.Paypal
 {
@@ -13,11 +14,17 @@ namespace GestorInventario.ViewModels.Paypal
         public ShippingInfo Shipping { get; init; } = new();
         public AmountInfo Amount { get; init; } = new();
         public PayeeInfo Payee { get; init; } = new();
-        public CaptureInfo Capture { get; init; } = new();
+        public CaptureInfo? Capture { get; init; }
         public RefundInfo? Refund { get; init; }
+        public decimal TotalReembolsado { get; set; }
         public List<PayPalPaymentItemDto> Items { get; init; } = new();
-    }
+      
+        public bool isRefunded => Refund != null;
 
+        public bool isPartialRefund => isRefunded && TotalReembolsado < (Capture?.Amount ?? Amount.Total);
+        public decimal SaldoPendiente => isRefunded ? Amount.Total - TotalReembolsado : 0;
+    }
+  
     public class PayerInfo
     {
         public string Email { get; init; } = string.Empty;

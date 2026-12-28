@@ -1,21 +1,22 @@
-﻿
-using GestorInventario.Domain.Models;
-using GestorInventario.Shared.DTOS.Paypal.Responses.GET.Subscription;
+﻿using GestorInventario.Domain.Models;
 using System.Globalization;
+using GestorInventario.Application.DTOS.Paypal.Subscriptions;
+using GestorInventario.Domain.enums.Paypal;
 
 namespace GestorInventario.Application.Mappers
 {
     public static class SubscriptionMappers
     {
         private static readonly DateTime MinSqlDate = new DateTime(1753, 1, 1);
+
         /// <summary>
         /// Compara una suscripción existente con datos nuevos de PayPal.
         /// Si hay cambios, actualiza la entidad existente y devuelve true.
         /// Si son idénticos, devuelve false sin tocar nada.
         /// </summary>
         public static bool TryUpdateFromPayPal(
-            SubscriptionDetail existing,
-            SubscriptionDetail incoming)
+            SubscriptionDetails existing,
+            SubscriptionDetails incoming)
         {
             bool hasChanges = !AreEqual(existing, incoming);
 
@@ -48,44 +49,45 @@ namespace GestorInventario.Application.Mappers
             return true;
         }
 
-        private static bool AreEqual(SubscriptionDetail a, SubscriptionDetail b)
+        private static bool AreEqual(SubscriptionDetails a, SubscriptionDetails b)
         {
             return a.PlanId == b.PlanId
-                && a.Status == b.Status
-                && a.StartTime == b.StartTime
-                && a.StatusUpdateTime == b.StatusUpdateTime
-                && a.SubscriberName == b.SubscriberName
-                && a.SubscriberEmail == b.SubscriberEmail
-                && a.PayerId == b.PayerId
-                && a.OutstandingBalance == b.OutstandingBalance
-                && a.OutstandingCurrency == b.OutstandingCurrency
-                && a.NextBillingTime == b.NextBillingTime
-                && a.LastPaymentTime == b.LastPaymentTime
-                && a.LastPaymentAmount == b.LastPaymentAmount
-                && a.LastPaymentCurrency == b.LastPaymentCurrency
-                && a.FinalPaymentTime == b.FinalPaymentTime
-                && a.CyclesCompleted == b.CyclesCompleted
-                && a.CyclesRemaining == b.CyclesRemaining
-                && a.TotalCycles == b.TotalCycles
-                && a.TrialIntervalUnit == b.TrialIntervalUnit
-                && a.TrialIntervalCount == b.TrialIntervalCount
-                && a.TrialTotalCycles == b.TrialTotalCycles
-                && a.TrialFixedPrice == b.TrialFixedPrice;
+                   && a.Status == b.Status
+                   && a.StartTime == b.StartTime
+                   && a.StatusUpdateTime == b.StatusUpdateTime
+                   && a.SubscriberName == b.SubscriberName
+                   && a.SubscriberEmail == b.SubscriberEmail
+                   && a.PayerId == b.PayerId
+                   && a.OutstandingBalance == b.OutstandingBalance
+                   && a.OutstandingCurrency == b.OutstandingCurrency
+                   && a.NextBillingTime == b.NextBillingTime
+                   && a.LastPaymentTime == b.LastPaymentTime
+                   && a.LastPaymentAmount == b.LastPaymentAmount
+                   && a.LastPaymentCurrency == b.LastPaymentCurrency
+                   && a.FinalPaymentTime == b.FinalPaymentTime
+                   && a.CyclesCompleted == b.CyclesCompleted
+                   && a.CyclesRemaining == b.CyclesRemaining
+                   && a.TotalCycles == b.TotalCycles
+                   && a.TrialIntervalUnit == b.TrialIntervalUnit
+                   && a.TrialIntervalCount == b.TrialIntervalCount
+                   && a.TrialTotalCycles == b.TrialTotalCycles
+                   && a.TrialFixedPrice == b.TrialFixedPrice;
         }
-        public static SubscriptionDetail MapPayPalSubscriptionToEntity(
-        PaypalSubscriptionResponse paypalResponse,
-        PlanDetail? plan)
+
+        public static SubscriptionDetails MapPayPalSubscriptionToEntity(
+            PaypalSubscriptionDto paypalResponse,
+            PlanDetails? plan)
         {
             var billingInfo = paypalResponse.BillingInfo;
 
-            var entity = new SubscriptionDetail
+            var entity = new SubscriptionDetails
             {
                 // ── Identificación ──
                 SubscriptionId = paypalResponse.Id ?? string.Empty,
                 PlanId = paypalResponse.PlanId,
 
                 // ── Estado y fechas ──
-                Status = paypalResponse.Status,
+                Status = paypalResponse.Status.ToString(),
                 StartTime = paypalResponse.StartTime ?? MinSqlDate,
                 StatusUpdateTime = paypalResponse.StatusUpdateTime ?? MinSqlDate,
 
@@ -102,7 +104,7 @@ namespace GestorInventario.Application.Mappers
                 NextBillingTime = billingInfo?.NextBillingTime ?? MinSqlDate,
 
                 // ── Último pago ──
-                LastPaymentTime = billingInfo?.LastPayment?.Time ?? MinSqlDate,
+                LastPaymentTime = billingInfo?.LastPayment?.Time,
                 LastPaymentAmount = ParseDecimal(billingInfo?.LastPayment?.Amount?.Value),
                 LastPaymentCurrency = billingInfo?.LastPayment?.Amount?.CurrencyCode ?? string.Empty,
 
@@ -128,7 +130,7 @@ namespace GestorInventario.Application.Mappers
 
         // ── Helpers privados ──
 
-        private static string BuildSubscriberName(Subscriber? subscriber)
+        private static string BuildSubscriberName(SubscriberDto? subscriber)
         {
             if (subscriber?.Name == null)
                 return string.Empty;
@@ -138,22 +140,23 @@ namespace GestorInventario.Application.Mappers
 
         private static decimal ParseDecimal(string? value)
         {
-            return value != null && decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var result)
+            return value != null &&
+                   decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var result)
                 ? result
                 : 0;
         }
 
-        private static int GetLastCycleValue(List<CycleExecution>? cycles, Func<CycleExecution, int> selector)
+        private static int GetLastCycleValue(List<CycleExecutionDto>? cycles, Func<CycleExecutionDto, int> selector)
         {
             return cycles?.LastOrDefault() != null ? selector(cycles.Last()) : 0;
         }
 
-        private static int GetFirstCycleValue(List<CycleExecution>? cycles, Func<CycleExecution, int> selector)
+        private static int GetFirstCycleValue(List<CycleExecutionDto>? cycles, Func<CycleExecutionDto, int> selector)
         {
             return cycles?.FirstOrDefault() != null ? selector(cycles.First()) : 0;
         }
 
-        private static DateTime CalculateFinalPaymentTime(BillingInfo? billingInfo, PlanDetail? plan)
+        private static DateTime CalculateFinalPaymentTime(BillingInfoDto? billingInfo, PlanDetails? plan)
         {
             // Si PayPal envía fecha final explícita, usarla
             if (billingInfo?.FinalPaymentTime != null)
@@ -161,8 +164,8 @@ namespace GestorInventario.Application.Mappers
 
             // Calcular desde ciclos totales
             var totalCycles = billingInfo?.CycleExecutions?.LastOrDefault()?.TotalCycles
-                            ?? plan?.TrialTotalCycles
-                            ?? 0;
+                              ?? plan?.TrialTotalCycles
+                              ?? 0;
 
             // Plan indefinido (0 ciclos = infinito)
             if (totalCycles == 0)
@@ -172,6 +175,56 @@ namespace GestorInventario.Application.Mappers
             var startTime = billingInfo?.NextBillingTime ?? DateTime.UtcNow;
             return startTime.AddMonths(totalCycles);
         }
+
+        public static UserSubscription MapToEntity(SaveSubscriptionDto saveSubscriptionDto)
+        {
+            return new UserSubscription
+            {
+                UserId = saveSubscriptionDto.UserId,
+                SubscriptionId = saveSubscriptionDto.SubscriptionId,
+                NombreSusbcriptor = saveSubscriptionDto.SubscriberName,
+                PaypalPlanId = saveSubscriptionDto.PlanId
+            };
+        }
+
+        public static SubscriptionDto MapToDto(SubscriptionDetails detallesSuscripcion,
+            PaypalSubscriptionDto subscription, string planId)
+        {
+            bool enPeriodoPruebaActivo =
+                detallesSuscripcion.Status.ToEstadoSuscripcion() == EstadoSuscripcion.ACTIVE &&
+                detallesSuscripcion.NextBillingTime.HasValue &&
+                DateTime.UtcNow < detallesSuscripcion.NextBillingTime.Value &&
+                detallesSuscripcion.LastPaymentTime <= new DateTime(1900, 1, 1);
+            int trialIntervalCount = detallesSuscripcion.TrialIntervalCount ?? 0;
+            int trialTotalCycles = detallesSuscripcion.TrialTotalCycles ?? 0;
+            int trialDays = trialIntervalCount > 0 ? trialIntervalCount * trialTotalCycles : 0;
+            return new SubscriptionDto
+            {
+                SubscriberName = detallesSuscripcion.SubscriberName,
+                SubscriptionId = detallesSuscripcion.SubscriptionId,
+                PlanId = planId,
+                CyclesCompleted = detallesSuscripcion.CyclesCompleted,
+                CyclesRemaining = detallesSuscripcion.CyclesRemaining,
+                Status = subscription.Status,
+                SubscriberEmail = detallesSuscripcion.SubscriberEmail,
+                PayerId = detallesSuscripcion.PayerId,
+                StartDate = detallesSuscripcion.StartTime,
+                EnPeriodoPrueba = enPeriodoPruebaActivo,
+                FinalPaymentTime = detallesSuscripcion.FinalPaymentTime,
+                LastPaymentAmount = detallesSuscripcion.LastPaymentAmount,
+                LastPaymentCurrency = detallesSuscripcion.LastPaymentCurrency,
+                LastPaymentTime = detallesSuscripcion.LastPaymentTime,
+                MostrarCiclos = detallesSuscripcion.CyclesCompleted > 0 ||
+                                detallesSuscripcion.CyclesRemaining > 0 ||
+                                detallesSuscripcion.TotalCycles > 0 ||
+                                trialDays > 0,
+                NextBillingTime = detallesSuscripcion.NextBillingTime,
+                OutstandingBalance = detallesSuscripcion.OutstandingBalance,
+                OutstandingCurrency = detallesSuscripcion.OutstandingCurrency,
+                StatusUpdateDate = detallesSuscripcion.StatusUpdateTime,
+                TotalCycles = detallesSuscripcion.TotalCycles,
+                TrialDays = trialDays
+            };
+        }
     }
 }
-

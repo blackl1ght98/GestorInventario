@@ -5,18 +5,21 @@ namespace GestorInventario.Extensions
 {
     public static class SelectListExtensions
     {
-        public static IEnumerable<SelectListItem> ToSelectList<T>(this IEnumerable<T> items, Expression<Func<T, object>> valueSelector,
-            Expression<Func<T, object>> textSelector, object? selectedValue = null, string? placeholder = "Seleccione una opción...")
-        { 
-        var compiledValue = valueSelector.Compile();
-        var compiledText = textSelector.Compile();
+        public static IEnumerable<SelectListItem> ToSelectList<T, TValue>(this IEnumerable<T> items,
+            Expression<Func<T, TValue>> valueSelector,
+            Expression<Func<T, string>> textSelector,  
+            TValue? selectedValue = default,
+            string? placeholder = "Seleccione una opción...")
+        {
+            var compiledValue = valueSelector.Compile();
+            var compiledText = textSelector.Compile();
             var selectList = items.Select(item => new SelectListItem
             {
-                Value = compiledValue(item)?.ToString(),
-                Text = compiledText(item)?.ToString(),
-                Selected = selectedValue != null && compiledValue(item)?.ToString() == selectedValue,
+                Value = compiledValue(item)?.ToString() ?? string.Empty,
+                Text = compiledText(item) ?? string.Empty,
+                Selected = EqualityComparer<TValue>.Default.Equals(compiledValue(item), selectedValue),
             }).ToList();
-        if(!string.IsNullOrEmpty(placeholder))
+            if (!string.IsNullOrEmpty(placeholder))
             {
                 selectList.Insert(0, new SelectListItem
                 {
@@ -26,9 +29,8 @@ namespace GestorInventario.Extensions
                     Selected = selectedValue == null,
                 });
             }
-        return selectList;
-        
-        }
 
+            return selectList;
+        }
     }
 }

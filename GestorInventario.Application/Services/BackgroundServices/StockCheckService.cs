@@ -1,45 +1,44 @@
-﻿using GestorInventario.Interfaces.Application.Services.BackgroundServices;
-using GestorInventario.Interfaces.Infraestructure.Repositories;
-using GestorInventario.Interfaces.Notifications.EmailServices;
-using GestorInventario.Interfaces.Notifications.SendNotification.Telegram;
-using GestorInventario.Shared.DTOS.Email;
-using GestorInventario.Shared.DTOS.Products;
+﻿using GestorInventario.Application.DTOS.Email;
+using GestorInventario.Application.DTOS.Producto;
+using GestorInventario.Application.Interfaces.BackgroundServices;
+using GestorInventario.Application.Interfaces.EmailServices;
+using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Interfaces.Services;
 using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Application.Services.BackgroundServices
 {
     public class StockCheckService : IStockCheckService
     {
-        private readonly IProductoRepository _productoRepository;
+        private readonly IProductRepository _productRepository;
         private readonly IEmailService _emailService;
-        private readonly IAdminRepository _adminNotifierRepository;
+        private readonly IUserRepository _userRepository;
         private readonly ILogger<StockCheckService> _logger;
         private readonly ICallMeBotService _notificationService;
 
+        /// <summary>Cantidad a partir de la cual un producto se considera con stock bajo.</summary>
+        private const int UmbralStockBajo = 10;
 
         public StockCheckService(
-            IProductoRepository productoRepository,
+            IProductRepository productRepository,
             IEmailService emailService,
-            IAdminRepository adminNotifierRepository,
+            IUserRepository userRepository,
             ILogger<StockCheckService> logger,
-            ICallMeBotService no
-            
-          )
+            ICallMeBotService notificationService
+        )
         {
-            _productoRepository = productoRepository;
+            _productRepository = productRepository;
             _emailService = emailService;
-            _adminNotifierRepository = adminNotifierRepository;
+            _userRepository = userRepository;
             _logger = logger;
-           _notificationService = no;
-           
+            _notificationService = notificationService;
         }
 
         public async Task VerificarYNotificarStockBajoAsync(CancellationToken stoppingToken = default)
         {
             try
             {
-            
-                var adminEmails = await _adminNotifierRepository
+                var adminEmails = await _userRepository
                     .ObtenerEmailsAdministradoresAsync(stoppingToken);
 
                 if (!adminEmails.Any())
@@ -53,9 +52,9 @@ namespace GestorInventario.Application.Services.BackgroundServices
                     "Notificaciones de stock dirigidas a {Count} administrador(es).",
                     adminEmails.Count);
 
-               
-                var productos =  _productoRepository.ObtenerTodosLosProductos();
-                var productosBajoStock = productos.Where(p => p.Cantidad < 10).ToList();
+
+                var productos = _productRepository.ObtenerTodosLosProductos();
+                var productosBajoStock = productos.Where(p => p.Cantidad < UmbralStockBajo).ToList();
 
                 if (!productosBajoStock.Any())
                 {
@@ -67,7 +66,7 @@ namespace GestorInventario.Application.Services.BackgroundServices
                 _logger.LogInformation(
                     "Detectados {Count} productos con stock bajo.",
                     productosBajoStock.Count);
-               
+
                 foreach (var producto in productosBajoStock)
                 {
                     stoppingToken.ThrowIfCancellationRequested();
@@ -82,16 +81,19 @@ namespace GestorInventario.Application.Services.BackgroundServices
                     {
                         try
                         {
-                            await _emailService.SendEmailAsyncLowStock(
+                            var enviado = await _emailService.SendLowStockEmailAsync(
                                 new EmailDto { ToEmail = email },
                                 lowStockData);
 
-                         
+                            if (!enviado.Success)
+                                _logger.LogWarning(
+                                    "No se pudo notificar stock bajo de {Producto} a {Email}: {Error}",
+                                    producto.NombreProducto, email, enviado.Message);
                         }
                         catch (Exception ex)
                         {
                             _logger.LogError(ex,
-                                "Fallo al notificar {Producto} a {Email}",
+                                "Fallo al notificar stock bajo de {Producto} a {Email}",
                                 producto.NombreProducto, email);
                         }
                     }

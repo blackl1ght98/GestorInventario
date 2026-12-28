@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace GestorInventario.Domain.Models;
@@ -13,9 +13,9 @@ public partial class DetallePedido
 
     public int Cantidad { get; set; }
 
-    public bool? Rembolsado { get; set; }
+    public bool Rembolsado { get; set; }
 
-    public virtual Pedido Pedido { get; set; } = null!;
+    public virtual Pedidos Pedido { get; set; } = null!;
 
-    public virtual Producto Producto { get; set; } = null!;
+    public virtual Productos Producto { get; set; } = null!;
 }

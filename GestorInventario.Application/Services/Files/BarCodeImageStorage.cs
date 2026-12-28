@@ -1,5 +1,5 @@
-﻿using GestorInventario.Interfaces.Application.Services.Files;
-using GestorInventario.Interfaces.Web;
+﻿using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
 
 namespace GestorInventario.Application.Services.Files
 {
@@ -12,6 +12,6 @@ namespace GestorInventario.Application.Services.Files
             _gestor = gestor;
         }
         public async Task<string> SaveAsync(byte[] bytes, string extension, string folder)
-       => await _gestor.GuardarArchivo(bytes, extension, folder);
+       => await _gestor.GuardarArchivoAsync(bytes, extension, folder);
     }
 }

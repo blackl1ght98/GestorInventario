@@ -1,0 +1,91 @@
+using GestorInventario.Infrastructure.Caching;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Moq;
+using StackExchange.Redis;
+using Xunit;
+
+namespace GestorInventario.PruebasUnitarias.Application.Services.Common;
+
+public class HybridCacheServiceTest
+{
+    private readonly Mock<IDistributedCache> _distributedCacheMock = new();
+    private readonly IMemoryCache _memoryCache = new MemoryCache(new MemoryCacheOptions());
+    private readonly Mock<IConnectionMultiplexer> _redisMock = new();
+    private readonly HybridCacheService _sut;
+
+    public HybridCacheServiceTest()
+    {
+        _sut = new HybridCacheService(_distributedCacheMock.Object, _memoryCache, _redisMock.Object);
+    }
+
+    [Fact]
+    public async Task SetStringAsync_RedisConectado_UsaDistributedCache()
+    {
+        _redisMock.Setup(r => r.IsConnected).Returns(true);
+
+        await _sut.SetStringAsync("clave", "valor", TimeSpan.FromMinutes(5));
+
+        _distributedCacheMock.Verify(d => d.SetAsync(
+                "clave",
+                It.IsAny<byte[]>(),
+                It.IsAny<DistributedCacheEntryOptions>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task SetStringAsync_RedisConfiguradoPeroDesconectado_FallaCerrado()
+    {
+        _redisMock.Setup(r => r.IsConnected).Returns(false);
+
+        await Assert.ThrowsAsync<RedisRequeridoException>(
+            () => _sut.SetStringAsync("clave", "valor"));
+    }
+
+    [Fact]
+    public async Task SetStringAsync_RedisEsNull_UsaMemoryCache()
+    {
+        var sutSinRedis = new HybridCacheService(_distributedCacheMock.Object, _memoryCache, redis: null);
+
+        await sutSinRedis.SetStringAsync("clave2", "valor2");
+
+        _distributedCacheMock.Verify(d => d.SetAsync(
+            It.IsAny<string>(), It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal("valor2", await sutSinRedis.GetStringAsync("clave2"));
+    }
+
+    [Fact]
+    public async Task GetStringAsync_RedisConectado_LeeDeDistributedCache()
+    {
+        _redisMock.Setup(r => r.IsConnected).Returns(true);
+        _distributedCacheMock.Setup(d => d.GetAsync("clave", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(System.Text.Encoding.UTF8.GetBytes("valor-redis"));
+
+        Assert.Equal("valor-redis", await _sut.GetStringAsync("clave"));
+    }
+
+    [Fact]
+    public async Task RemoveAsync_RedisConectado_EliminaDeDistributedCache()
+    {
+        _redisMock.Setup(r => r.IsConnected).Returns(true);
+
+        await _sut.RemoveAsync("clave");
+
+        _distributedCacheMock.Verify(
+            d => d.RemoveAsync("clave", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RemoveAsync_RedisConfiguradoPeroDesconectado_FallaCerrado()
+    {
+        _redisMock.Setup(r => r.IsConnected).Returns(false);
+        _memoryCache.Set("clave3", "valor3");
+
+        await Assert.ThrowsAsync<RedisRequeridoException>(() => _sut.RemoveAsync("clave3"));
+        await Assert.ThrowsAsync<RedisRequeridoException>(() => _sut.GetStringAsync("clave3"));
+    }
+
+   
+}

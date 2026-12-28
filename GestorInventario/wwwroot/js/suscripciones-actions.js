@@ -43,9 +43,10 @@ document.addEventListener('DOMContentLoaded', function () {
         reasonInput.value = '';
         reasonInput.classList.remove('is-invalid');
 
-        // Abrir modal
-        const modal = new bootstrap.Modal(document.getElementById(config.modalId));
-        modal.show();
+        // Abrir modal (reutiliza la instancia si ya existe)
+        const modalEl = document.getElementById(config.modalId);
+        if (!modalEl) return;
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 
     // Asignar evento a todos los botones de acción

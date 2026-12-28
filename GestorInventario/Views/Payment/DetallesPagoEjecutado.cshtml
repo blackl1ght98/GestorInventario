@@ -4,15 +4,7 @@
 @model PayPalPaymentDetailViewModel
 @{
     ViewData["Title"] = "Factura de Pago - GestorInventario";
-
-    var isRefunded = Model.Refund != null;
-    var isPartialRefund = Model.Capture?.Status == "PARTIALLY_REFUNDED";
-    var refundDate = Model.Refund?.CreateTime.ToString("dd/MM/yyyy HH:mm");
-    var saldoPendiente = isRefunded
-        ? Model.Amount.Total - Model.Refund!.Amount
-        : (decimal?)null;
 }
-
 <div class="container my-5">
     <div class="card shadow border-0 overflow-hidden" style="border-radius: 1rem;">
         <div class="card-body p-5">
@@ -20,8 +12,11 @@
             <!-- Encabezado de Factura -->
             <div class="row mb-5 align-items-center">
                 <div class="col-md-6">
-                    <img src="~/images/logo.png" alt="GestorInventario" style="max-width: 180px;" class="mb-3" />
-                    <h2 class="fw-bold text-primary">Factura</h2>
+                    <div class="d-flex align-items-center gap-2 mb-3 text-primary">
+                        <i class="bi bi-box-seam fs-2"></i>
+                        <span class="fs-4 fw-semibold">GestorInventario</span>
+                    </div>
+                    <h1 class="h3 fw-bold text-primary">Factura</h1>
                 </div>
                 <div class="col-md-6 text-md-end">
                     <p class="mb-1"><strong>Fecha:</strong> @Model.CreateTime?.ToString("dd/MM/yyyy HH:mm")</p>
@@ -34,12 +29,12 @@
                         </span>
                     </p>
 
-                    @if (isRefunded)
+                    @if (Model.isRefunded)
                     {
                         <p class="mb-0">
                             <strong>Reembolso:</strong>
                             <span class="badge bg-warning text-dark fs-6">
-                                @(isPartialRefund ? "Parcial" : "Total")
+                                @(Model.isPartialRefund ? "Parcial" : "Total")
                             </span>
                         </p>
                     }
@@ -129,23 +124,26 @@
                                 <span>@Model.Amount.Tax.ToString("0.00") @Model.Amount.Currency</span>
                             </div>
                           
-                            @if (isRefunded)
+                            @if (Model.isRefunded)
                             {
-                                <div class="d-flex justify-content-between mb-2 text-warning">
-                                    <span>Reembolso del @refundDate</span>
-                                    <span>-@Model.Refund!.Amount.ToString("0.00") @Model.Refund.Currency</span>
-                                </div>
+                                @if (Model.TotalReembolsado > 0)
+                                {
+                                    <div class="d-flex justify-content-between mb-2 text-warning">
+                                        <span>Total Reembolsado</span>
+                                        <span>-@Model.TotalReembolsado.ToString("0.00") @Model.Amount.Currency</span>
+                                    </div>
+                                }
                             }
 
                             <hr>
 
-                            @if (isRefunded)
+                            @if (Model.isRefunded)
                             {
-                                @if (isPartialRefund)
+                                @if (Model.isPartialRefund)
                                 {
                                     <div class="d-flex justify-content-between fs-5 fw-bold">
                                         <span>Total neto</span>
-                                        <span>@saldoPendiente?.ToString("0.00") @Model.Amount.Currency</span>
+                                        <span>@Model.SaldoPendiente @Model.Amount.Currency</span>
                                     </div>
                                 }
                                 else

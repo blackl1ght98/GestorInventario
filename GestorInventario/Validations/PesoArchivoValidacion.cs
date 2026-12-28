@@ -15,14 +15,14 @@ namespace GestorInventario.Validations
     protected override ValidationResult IsValid(object? value, ValidationContext validationContext)
     {
         if (value is not IFormFile file)
-            return ValidationResult.Success; // null o no es archivo → OK
+            return ValidationResult.Success!; // null o no es archivo → OK
 
         if (file.Length > _pesoMaximoEnMb * 1024 * 1024)
         {
             return new ValidationResult(ErrorMessage);
         }
 
-        return ValidationResult.Success;
+        return ValidationResult.Success!;
     }
 }
 }
