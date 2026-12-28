@@ -15,15 +15,18 @@ namespace GestorInventario.Infrastructure.Paypal
         private readonly HttpClient _httpClient;
         private readonly EnvironmentConfig _environmentConfig;
         private readonly ILogger<PayPalHttpClient> _logger;
+        private readonly PayPalTokenCache _tokenCache;
 
         public PayPalHttpClient(
             HttpClient httpClientFactory,
             IConfiguration configuration,
-            ILogger<PayPalHttpClient> logger)
+            ILogger<PayPalHttpClient> logger,
+            PayPalTokenCache tokenCache)
         {
             _httpClient = httpClientFactory;
             _environmentConfig = new EnvironmentConfig(configuration);
             _logger = logger;
+            _tokenCache = tokenCache;
         }
 
         public async Task<OperationResult<string>> GetAccessTokenAsync(string clientId, string clientSecret)
@@ -49,9 +52,15 @@ namespace GestorInventario.Infrastructure.Paypal
 
                 var responseJson = JsonConvert.DeserializeObject<TokenResponsePayPal>(responseString);
 
-                return responseJson?.AccessToken is null
-                    ? OperationResult<string>.Fail("No se pudo obtener el token de acceso.")
-                    : OperationResult<string>.Ok(responseJson.AccessToken, "Token de PayPal obtenido");
+                if (responseJson?.AccessToken is null)
+                    return OperationResult<string>.Fail("No se pudo obtener el token de acceso.");
+
+                // PayPal indica la validez del token (expires_in): se cachea para no
+                // repetir el round-trip de autenticación en cada petición.
+                if (responseJson.ExpiresIn is > 0)
+                    _tokenCache.Set(clientId, responseJson.AccessToken, responseJson.ExpiresIn.Value);
+
+                return OperationResult<string>.Ok(responseJson.AccessToken, "Token de PayPal obtenido");
             }
             catch (Exception ex)
             {
@@ -84,13 +93,19 @@ namespace GestorInventario.Infrastructure.Paypal
                 if (!credenciales.Success)
                     return OperationResult<T>.Fail(credenciales.Message);
 
-                var token = await GetAccessTokenAsync(credenciales.Data!.ClientId, credenciales.Data.ClientSecret);
-                if (!token.Success)
-                    return OperationResult<T>.Fail(token.Message);
+                // Token en caché si sigue vigente; si no, se pide uno nuevo (y se cachea).
+                string? bearerToken = _tokenCache.TryGet(credenciales.Data!.ClientId);
+                if (bearerToken is null)
+                {
+                    var token = await GetAccessTokenAsync(credenciales.Data!.ClientId, credenciales.Data.ClientSecret);
+                    if (!token.Success)
+                        return OperationResult<T>.Fail(token.Message);
+                    bearerToken = token.Data;
+                }
 
                 var request = new HttpRequestMessage(method, endpoint)
                 {
-                    Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token.Data) }
+                    Headers = { Authorization = new AuthenticationHeaderValue("Bearer", bearerToken) }
                 };
 
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));

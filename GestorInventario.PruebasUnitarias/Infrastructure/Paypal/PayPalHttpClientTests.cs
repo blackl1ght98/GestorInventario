@@ -10,6 +10,7 @@ namespace GestorInventario.PruebasUnitarias.Infrastructure.Paypal;
 public class PayPalHttpClientTests
 {
     private const string TokenOk = "{\"access_token\":\"token-test\"}";
+    private const string TokenOkConExpiry = "{\"access_token\":\"token-test\",\"expires_in\":32400}";
 
     private sealed class StubHandler : HttpMessageHandler
     {
@@ -47,7 +48,8 @@ public class PayPalHttpClientTests
         return new PayPalHttpClient(
             new HttpClient(handler) { BaseAddress = new Uri("https://api.paypal.test/") },
             configuracion,
-            new Mock<ILogger<PayPalHttpClient>>().Object);
+            new Mock<ILogger<PayPalHttpClient>>().Object,
+            new PayPalTokenCache());
     }
 
     [Fact]
@@ -151,5 +153,42 @@ public class PayPalHttpClientTests
 
         Assert.True(resultado.Success);
         Assert.Equal("token-test", resultado.Unwrap());
+    }
+
+    [Fact]
+    public async Task ExecutePayPalRequestAsync_TokenVigenteEnCache_NoRepitePeticiónDeToken()
+    {
+        var handler = new StubHandler(
+            _ => Respuesta(HttpStatusCode.OK, TokenOkConExpiry),
+            _ => Respuesta(HttpStatusCode.OK, "{\"id\":\"ORD-1\"}"),
+            _ => Respuesta(HttpStatusCode.OK, "{\"id\":\"ORD-2\"}"));
+        var sut = CrearSut(handler);
+
+        var primera = await sut.ExecutePayPalRequestAsync<string>(HttpMethod.Get, "v2/checkout/orders/ORD-1");
+        var segunda = await sut.ExecutePayPalRequestAsync<string>(HttpMethod.Get, "v2/checkout/orders/ORD-2");
+
+        Assert.True(primera.Success);
+        Assert.True(segunda.Success);
+        // 1 token + 2 endpoints: la segunda petición reutilizó el token cacheado.
+        Assert.Equal(3, handler.Llamadas);
+    }
+
+    [Fact]
+    public async Task ExecutePayPalRequestAsync_SinExpiresIn_NoCacheaElToken()
+    {
+        var handler = new StubHandler(
+            _ => Respuesta(HttpStatusCode.OK, TokenOk),
+            _ => Respuesta(HttpStatusCode.OK, "{\"id\":\"ORD-1\"}"),
+            _ => Respuesta(HttpStatusCode.OK, TokenOk),
+            _ => Respuesta(HttpStatusCode.OK, "{\"id\":\"ORD-2\"}"));
+        var sut = CrearSut(handler);
+
+        var primera = await sut.ExecutePayPalRequestAsync<string>(HttpMethod.Get, "v2/checkout/orders/ORD-1");
+        var segunda = await sut.ExecutePayPalRequestAsync<string>(HttpMethod.Get, "v2/checkout/orders/ORD-2");
+
+        Assert.True(primera.Success);
+        Assert.True(segunda.Success);
+        // Sin expires_in no hay datos de validez: token nuevo en cada petición (4 llamadas).
+        Assert.Equal(4, handler.Llamadas);
     }
 }

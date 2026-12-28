@@ -22,6 +22,10 @@ namespace GestorInventario.Infrastructure.Configuration
                     new MediaTypeWithQualityHeaderValue("application/json"));
             });
 
+            // Singleton: el typed client es transient y el token de PayPal dura horas;
+            // la caché debe sobrevivir entre resoluciones.
+            services.AddSingleton<PayPalTokenCache>();
+
             return services;
         }
     }

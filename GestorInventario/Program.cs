@@ -75,9 +75,6 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("EsAdministrador", policy =>
         policy.RequireAssertion(ctx => ctx.User.IsInRole(Rol.Administrador.ToString())));
-
-    options.AddPolicy("EsUsuario", policy =>
-        policy.RequireAssertion(ctx => ctx.User.IsInRole(Rol.Usuario.ToString())));
 });
 builder.Services.AddSession(options =>
 {

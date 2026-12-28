@@ -7,6 +7,19 @@ public static class SubscriptionDetailsMapper
 {
     public static PaypalSubscriptionDto ToDto(PaypalSubscriptionResponse response)
     {
+        // Json.NET no exige los miembros 'required' al deserializar: si PayPal devuelve
+        // una respuesta incompleta, estos objetos llegan null en runtime pese al tipo.
+        // Se validan aquí para fallar con un mensaje claro en vez de un NRE genérico.
+        if (response.Subscriber is null || response.BillingInfo is null)
+            throw new InvalidOperationException(
+                "La respuesta de PayPal no contiene los datos del suscrito ni de facturación.");
+
+        if (response.BillingInfo.OutstandingBalance is null
+            || response.BillingInfo.LastPayment is null
+            || response.BillingInfo.LastPayment.Amount is null)
+            throw new InvalidOperationException(
+                "La información de facturación de PayPal está incompleta.");
+
         return new PaypalSubscriptionDto
         {
             Id = response.Id,
