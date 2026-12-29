@@ -102,6 +102,12 @@ namespace GestorInventario.Infrastructure.Services
 
             return ip.ToString();
         }
+
+        public string? GetClientUserAgent()
+        {
+            var userAgent = _contextAccessor.HttpContext?.Request?.Headers["User-Agent"].FirstOrDefault();
+            return string.IsNullOrEmpty(userAgent) ? null : userAgent;
+        }
         public string GetRequestMethod()
         {
             return _contextAccessor.HttpContext?.Request?.Method ?? "Unknown";

@@ -40,6 +40,19 @@ public class EnvironmentConfig
     public string PublicKey  => GetOrThrow("PUBLIC_KEY", "JWT:PublicKey");
     public string LoginMode  => GetOrThrow("LOGIN_MODE", "LoginMode");
 
+    // --- Bloqueo por fuerza bruta (tabla RegistroIntentoAcceso) ---
+    // Defaults 5/15/15: cinco fallos en quince minutos bloquean el email
+    // durante quince minutos. Valores opcionales: si no existen en el .env
+    // se aplican los defaults.
+    /// <summary>Fallos de login contados para disparar el bloqueo.</summary>
+    public int LoginMaxFallos => GetInt("LOGIN_MAX_FALLOS", "Login:MaxFallos", defaultValue: 5);
+
+    /// <summary>Ventana (minutos) en la que se acumulan los fallos.</summary>
+    public int LoginVentanaMinutos => GetInt("LOGIN_VENTANA_MINUTOS", "Login:VentanaMinutos", defaultValue: 15);
+
+    /// <summary>Duración (minutos) del bloqueo tras superar el máximo.</summary>
+    public int LoginBloqueoMinutos => GetInt("LOGIN_BLOQUEO_MINUTOS", "Login:BloqueoMinutos", defaultValue: 15);
+
     #endregion
 
     #region Pasarela de Pagos (PayPal)
@@ -122,6 +135,23 @@ public class EnvironmentConfig
             return defaultValue;
         }
         return bool.TryParse(value, out var result) && result;
+    }
+
+    private int GetInt(string envKey, string configKey, int defaultValue)
+    {
+        var value = (Environment.GetEnvironmentVariable(envKey) ?? _configuration[configKey])?.Trim();
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return defaultValue;
+        }
+
+        if (!int.TryParse(value, out var parsed) || parsed <= 0)
+        {
+            throw new InvalidOperationException(
+                $"El valor de {envKey} debe ser un entero positivo. Recibido: '{value}'.");
+        }
+
+        return parsed;
     }
 
     #endregion

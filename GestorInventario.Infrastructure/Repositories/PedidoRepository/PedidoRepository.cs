@@ -89,20 +89,55 @@ namespace GestorInventario.Infrastructure.Repositories.PedidoRepository
             return detalle;
         }
 
-        public async Task<OperationResult<Pedidos>> AgregarPedidoAsync(Pedidos pedido) =>
-            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(pedido), pedido);
+        public async Task<OperationResult<Pedidos>> AgregarPedidoAsync(Pedidos pedido)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.AddEntityAsync(pedido);
+                return OperationResult<Pedidos>.Ok();
+            });
+        }
 
-        public async Task<OperationResult<Pedidos>> ActualizarPedidoAsync(Pedidos pedido) =>
-            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(pedido), pedido);
 
-        public async Task<OperationResult<DetallePedido>> ActualizarDetallePedidoAsync(DetallePedido pedido) =>
-            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(pedido), pedido);
+        public async Task<OperationResult<Pedidos>> ActualizarPedidoAsync(Pedidos pedido)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.UpdateEntityAsync(pedido);
+                return OperationResult<Pedidos>.Ok();
+            });
+        }
 
-        public async Task<OperationResult<DetallePedido>> AgregarDetallePedidoAsync(DetallePedido pedido) =>
-            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(pedido), pedido);
 
-        public async Task<OperationResult<DetallePedido>> EliminarDetallePedidoAsync(DetallePedido pedido) =>
-            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(pedido), pedido);
+        public async Task<OperationResult<DetallePedido>> ActualizarDetallePedidoAsync(DetallePedido pedido)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.UpdateEntityAsync(pedido);
+                return OperationResult<DetallePedido>.Ok();
+            });
+        }
+
+
+        public async Task<OperationResult<DetallePedido>> AgregarDetallePedidoAsync(DetallePedido pedido)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.AddEntityAsync(pedido);
+                return OperationResult<DetallePedido>.Ok();
+            });
+        }
+
+
+        public async Task<OperationResult<DetallePedido>> EliminarDetallePedidoAsync(DetallePedido pedido)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.DeleteEntityAsync(pedido);
+                return OperationResult<DetallePedido>.Ok();
+            });
+        }
+     
 
         public async Task<OperationResult<string>> EliminarCarritoAsync(Pedidos pedido)
         {

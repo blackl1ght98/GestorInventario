@@ -380,6 +380,9 @@ ORDER=(
     'CertificatePassword'
     'LOGIN_MODE'
     'AUTH_MODE'
+    'LOGIN_MAX_FALLOS'
+    'LOGIN_VENTANA_MINUTOS'
+    'LOGIN_BLOQUEO_MINUTOS'
     'TELEGRAM_USER'
     'APP_DOCKER_URL'
 )
@@ -413,6 +416,9 @@ declare -A DEFAULTS=(
     [CertificatePassword]='0000'
     [LOGIN_MODE]='RoleBasedMfa'
     [AUTH_MODE]='AsymmetricDynamic'
+    [LOGIN_MAX_FALLOS]='5'
+    [LOGIN_VENTANA_MINUTOS]='15'
+    [LOGIN_BLOQUEO_MINUTOS]='15'
     [TELEGRAM_USER]=''
     [APP_DOCKER_URL]='https://localhost:8081'
 )

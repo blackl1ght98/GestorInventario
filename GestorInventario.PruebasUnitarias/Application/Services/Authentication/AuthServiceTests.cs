@@ -20,13 +20,15 @@ public class AuthServiceTests
     private readonly Mock<IEmailService> _email = new();
     private readonly Mock<IHybridCacheService> _cache = new();
     private readonly Mock<IRefreshTokenStore> _refreshStore = new();
+    private readonly Mock<IIntentoAccesoService> _intentoAcceso = new();
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
         _sut = new AuthService(
             _hash.Object, _users.Object, _currentUser.Object,
-            _logger.Object, _email.Object, _cache.Object, _refreshStore.Object);
+            _logger.Object, _email.Object, _cache.Object, _refreshStore.Object,
+            _intentoAcceso.Object);
     }
 
     [Fact]

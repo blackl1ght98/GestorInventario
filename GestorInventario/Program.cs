@@ -4,7 +4,10 @@ using GestorInventario.Middlewares;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption;
 using Microsoft.AspNetCore.DataProtection.AuthenticatedEncryption.ConfigurationModel;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Net.Http.Headers;
+
+using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using GestorInventario.Domain.enums.Usuario;
 using GestorInventario.Infrastructure.Configuration;
@@ -76,6 +79,25 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("EsAdministrador", policy =>
         policy.RequireAssertion(ctx => ctx.User.IsInRole(Rol.Administrador.ToString())));
 });
+
+// Rate limiting por IP en los endpoints de /Auth: frenazo DoS/escaneo, no
+// la defensa fina contra fuerza bruta (esa es el bloqueo por cuenta con
+// IIntentoAccesoService). Umbral amplio a propósito: bajo Docker Desktop
+// todas las peticiones llegan con la IP de la gateway.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("AuthLimit", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "ip-desconocida",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+
 builder.Services.AddSession(options =>
 {
     //Si el usuario esta inactivo 20 minutos la sesion se cierra automaticamente
@@ -163,6 +185,7 @@ app.UseImageProcessing();
 app.UseCors();
 
 app.UseRouting();
+app.UseRateLimiter(); // Frenazo por IP en /Auth (ver AddRateLimiter arriba)
 app.UseAuthentication(); // Identifica al usuario
 app.UseSession();
 app.UseJwtAuthentication(); // pone en uso el middleware de autenticacion

@@ -41,4 +41,34 @@ public class EnvironmentConfigTests
         var ex = Assert.Throws<InvalidOperationException>(() => sut.EmailHost);
         Assert.Contains("Falta la variable obligatoria", ex.Message);
     }
+
+    [Fact]
+    public void GetInt_SinValor_DevuelveDefaultsDeBloqueo()
+    {
+        var config = new ConfigurationBuilder().Build();
+        var sut = new EnvironmentConfig(config);
+
+        Assert.Equal(5, sut.LoginMaxFallos);
+        Assert.Equal(15, sut.LoginVentanaMinutos);
+        Assert.Equal(15, sut.LoginBloqueoMinutos);
+    }
+
+    [Fact]
+    public void GetInt_ConValor_Positivo_LoDevuelve()
+    {
+        var config = CrearConfig("Login:MaxFallos", "8");
+        var sut = new EnvironmentConfig(config);
+
+        Assert.Equal(8, sut.LoginMaxFallos);
+    }
+
+    [Fact]
+    public void GetInt_ConValorNoPositivo_LanzaInvalidOperationException()
+    {
+        var config = CrearConfig("Login:MaxFallos", "0");
+        var sut = new EnvironmentConfig(config);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => sut.LoginMaxFallos);
+        Assert.Contains("entero positivo", ex.Message);
+    }
 }

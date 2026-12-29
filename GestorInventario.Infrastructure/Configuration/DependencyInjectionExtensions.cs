@@ -30,6 +30,7 @@ using GestorInventario.Application.Services.Syncs;
 using GestorInventario.Application.Services.User;
 using GestorInventario.Infrastructure.Authentication.Hash;
 using GestorInventario.Infrastructure.Authentication.Jwt;
+using GestorInventario.Infrastructure.Authentication.Lockout;
 using GestorInventario.Infrastructure.Authentication.Middleware;
 using GestorInventario.Infrastructure.Authentication.Resolvers;
 using GestorInventario.Infrastructure.BackgroundServices;
@@ -53,6 +54,7 @@ using GestorInventario.Infrastructure.Repositories.PaypalRepository;
 using GestorInventario.Infrastructure.Repositories.PedidoRepository;
 using GestorInventario.Infrastructure.Repositories.ProductRepository;
 using GestorInventario.Infrastructure.Repositories.ProviderRepository;
+using GestorInventario.Infrastructure.Repositories.RegistroIntentosAccesoRepository;
 using GestorInventario.Infrastructure.Repositories.RoleRepository;
 using GestorInventario.Infrastructure.Repositories.UserRepository;
 using GestorInventario.Infrastructure.Resilience;
@@ -79,6 +81,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IPaypalRepository, PaypalRepository>();
             services.AddScoped<IPaymentRepository, PaymentRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
+            services.AddScoped<IRegistroIntentosAccesoRepository, RegistroIntentosAccesoRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             return services;
@@ -94,6 +97,10 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IAuthService, AuthService>();
 
             services.AddScoped<ILoginService, LoginService>();
+
+            // Auditoría de intentos de acceso + bloqueo por fuerza bruta
+            // (tabla RegistroIntentoAcceso, DB-first).
+            services.AddScoped<IIntentoAccesoService, IntentoAccesoService>();
 
             services.AddScoped<ILoginStrategyResolver, LoginStrategyResolver>();
             services.AddScoped<IAuthenticationProcessor, AuthenticationProcessor>();

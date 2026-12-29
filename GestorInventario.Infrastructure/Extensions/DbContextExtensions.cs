@@ -20,23 +20,8 @@ namespace GestorInventario.Infrastructure.Extensions
                 : query;
         }
 
-        /// <summary>Escribe dentro de la transacción y devuelve la entidad como OperationResult.</summary>
-        public static Task<OperationResult<T>> ExecuteWriteAsync<T>(
-            this DbContext context, Func<Task> write, T result) =>
-            context.ExecuteInTransactionAsync(async () =>
-            {
-                await write();
-                return OperationResult<T>.Ok(result);
-            });
 
-        /// <summary>Igual que ExecuteWriteAsync pero con mensaje personalizado.</summary>
-        public static Task<OperationResult<T>> ExecuteWriteAsync<T>(
-            this DbContext context, Func<Task> write, T result, string message) =>
-            context.ExecuteInTransactionAsync(async () =>
-            {
-                await write();
-                return OperationResult<T>.Ok(result, message);
-            });
+      
 
     
 
@@ -114,8 +99,14 @@ namespace GestorInventario.Infrastructure.Extensions
         }
         public static async Task<TResult> ExecuteInTransactionAsync<TResult>(this DbContext context, Func<Task<TResult>> operation)
         {
-           
-            if (context.Database.IsRelational() && context.Database.CurrentTransaction != null)
+            // Los proveedores no relacionales (p.ej. InMemory en tests) no
+            // tienen transacciones reales: BeginTransactionAsync lanzaría.
+            // La operación se ejecuta directamente; en producción (SQL Server,
+            // relacional) el comportamiento es idéntico al anterior.
+            if (!context.Database.IsRelational())
+                return await operation();
+
+            if (context.Database.CurrentTransaction != null)
                 return await operation();
 
             await using var transaction = await context.Database.BeginTransactionAsync();

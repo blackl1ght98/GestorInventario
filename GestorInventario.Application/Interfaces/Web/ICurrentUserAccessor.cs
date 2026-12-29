@@ -9,6 +9,7 @@ namespace GestorInventario.Application.Interfaces.Web
     
         ClaimsPrincipal? GetPrincipal();
         string GetClientIpAddress();
+        string? GetClientUserAgent();
         string GetRequestMethod();
         bool IsAuthenticated();
         bool IsAdmin();

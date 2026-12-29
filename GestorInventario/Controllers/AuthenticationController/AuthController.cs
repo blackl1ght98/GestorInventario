@@ -8,10 +8,12 @@ using GestorInventario.Infrastructure.Authentication.Cookies;
 using GestorInventario.ViewModels.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 
 namespace GestorInventario.Controllers.AuthenticationController
 {
+    [EnableRateLimiting("AuthLimit")]
     public class AuthController : Controller
     {
         private readonly ITokenService _tokenService;

@@ -38,6 +38,8 @@ public partial class GestorInventarioContext : DbContext
 
     public virtual DbSet<Proveedores> Proveedores { get; set; }
 
+    public virtual DbSet<RegistroIntentoAcceso> RegistroIntentoAcceso { get; set; }
+
     public virtual DbSet<Roles> Roles { get; set; }
 
     public virtual DbSet<SubscriptionDetails> SubscriptionDetails { get; set; }
@@ -515,6 +517,43 @@ public partial class GestorInventarioContext : DbContext
                 .HasForeignKey(d => d.IdUsuario)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_IdUsuario_Provedor");
+        });
+
+        modelBuilder.Entity<RegistroIntentoAcceso>(entity =>
+        {
+            entity.HasIndex(e => new { e.EmailIntentado, e.IntentoUtc }, "IX_RegistroIntentoAcceso_Email_IntentoUtc");
+
+            entity.Property(e => e.EmailIntentado).HasMaxLength(500);
+            entity.Property(e => e.Fase).HasMaxLength(20);
+            entity.Property(e => e.IntentoUtc)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysutcdatetime())", "DF_RegistroIntentoAcceso_IntentoUtc");
+            entity.Property(e => e.IpOrigen).HasMaxLength(45);
+            entity.Property(e => e.MotivoFallo).HasMaxLength(50);
+            entity.Property(e => e.UserAgent).HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<RegistroIntentoAcceso>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_RegistroIntentoAcceso");
+
+            // Índice para la consulta de bloqueo: fallos no exitosos por
+            // email dentro de la ventana de tiempo.
+            entity.HasIndex(e => new { e.EmailIntentado, e.IntentoUtc },
+                "IX_RegistroIntentoAcceso_Email_IntentoUtc");
+
+            entity.Property(e => e.EmailIntentado).HasMaxLength(500);
+            entity.Property(e => e.Fase).HasMaxLength(20);
+            entity.Property(e => e.MotivoFallo).HasMaxLength(50);
+            entity.Property(e => e.IpOrigen).HasMaxLength(45);
+            entity.Property(e => e.UserAgent).HasMaxLength(256);
+            entity.Property(e => e.IntentoUtc)
+                .HasColumnType("datetime2(3)")
+                .HasDefaultValueSql("(sysutcdatetime())");
+
+            // Sin relación FK con Usuarios a propósito: el registro de
+            // auditoría debe sobrevivir al borrado físico de un usuario
+            // (UsuarioId es informativo).
         });
 
         modelBuilder.Entity<Roles>(entity =>

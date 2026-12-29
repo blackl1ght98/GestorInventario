@@ -22,8 +22,15 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
         public async Task<bool> ObtenerCodigoUPCAsync(string code) =>
             await _context.Productos.AnyAsync(p => p.CodigoBarras == code);
 
-        public async Task<OperationResult<Productos>> AgregarProductoAsync(Productos producto) =>
-            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(producto), producto);
+        public async Task<OperationResult<Productos>> AgregarProductoAsync(Productos producto)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.AddEntityAsync(producto);
+                return OperationResult<Productos>.Ok();
+            });
+        }
+    
 
         public async Task<bool> ExisteNombreProductoAsync(string nombre) =>
             await _context.Productos.AnyAsync(x => x.NombreProducto == nombre);
@@ -51,8 +58,15 @@ namespace GestorInventario.Infrastructure.Repositories.ProductRepository
                 .DelPedido(idCarrito)
                 .FirstOrDefaultAsync(d => d.ProductoId == idProducto))!;
 
-        public async Task<OperationResult<Productos>> EliminarProductoAsync(Productos producto) =>
-            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(producto), producto);
+        public async Task<OperationResult<Productos>> EliminarProductoAsync(Productos producto)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.DeleteEntityAsync(producto);
+                return OperationResult<Productos>.Ok();
+            });
+        }
+    
 
         public async Task<OperationResult<Productos>> ActualizarProductoAsync(Productos producto)
         {

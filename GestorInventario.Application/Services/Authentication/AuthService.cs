@@ -24,10 +24,11 @@ namespace GestorInventario.Application.Services.Authentication
         private readonly IEmailService _emailService;
         private readonly IHybridCacheService _cache;
         private readonly IRefreshTokenStore _refreshTokenStore;
+        private readonly IIntentoAccesoService _intentoAcceso;
 
         public AuthService(IHashService hashService, IUserRepository userRepository, ICurrentUserAccessor currentUser,
             ILogger<AuthService> logger, IEmailService emailService, IHybridCacheService cache,
-            IRefreshTokenStore refreshTokenStore)
+            IRefreshTokenStore refreshTokenStore, IIntentoAccesoService intentoAcceso)
         {
             _hashService = hashService;
             _userRepository = userRepository;
@@ -36,6 +37,7 @@ namespace GestorInventario.Application.Services.Authentication
             _emailService = emailService;
             _cache = cache;
             _refreshTokenStore = refreshTokenStore;
+            _intentoAcceso = intentoAcceso;
         }
 
         public async Task<OperationResult<(int usuarioId, string email)>> LoginAsync(LoginDto model)
@@ -105,6 +107,8 @@ namespace GestorInventario.Application.Services.Authentication
             {
                 await _cache.RemoveAsync(codeKey);
                 await _cache.RemoveAsync(attemptsKey);
+                await _intentoAcceso.RegistrarIntentoAsync(user.Email, user.Id, false,
+                    RegistroIntentosAcceso.FaseMfa, RegistroIntentosAcceso.MotivoIntentosMfaSuperados);
                 return OperationResult<int>.Fail(
                         "Número de intentos superado. Haga login de nuevo.")
                     with
@@ -128,6 +132,8 @@ namespace GestorInventario.Application.Services.Authentication
                 {
                     await _cache.RemoveAsync(codeKey);
                     await _cache.RemoveAsync(attemptsKey);
+                    await _intentoAcceso.RegistrarIntentoAsync(user.Email, user.Id, false,
+                        RegistroIntentosAcceso.FaseMfa, RegistroIntentosAcceso.MotivoIntentosMfaSuperados);
                     return OperationResult<int>.Fail(
                             "Número de intentos superado. Haga login de nuevo.")
                         with
@@ -137,12 +143,17 @@ namespace GestorInventario.Application.Services.Authentication
                 }
 
                 var restantes = MaxAttempts - attempts;
+                await _intentoAcceso.RegistrarIntentoAsync(user.Email, user.Id, false,
+                    RegistroIntentosAcceso.FaseMfa, RegistroIntentosAcceso.MotivoCodigoMfaInvalido);
                 return OperationResult<int>.Fail(
                     $"Código incorrecto. Le quedan {restantes} intento(s).");
             }
 
             await _cache.RemoveAsync(attemptsKey);
             await _cache.RemoveAsync(codeKey);
+
+            await _intentoAcceso.RegistrarIntentoAsync(user.Email, user.Id, true,
+                RegistroIntentosAcceso.FaseMfa);
 
             return OperationResult<int>.Ok(user.Id, "MFA verificado correctamente.");
         }

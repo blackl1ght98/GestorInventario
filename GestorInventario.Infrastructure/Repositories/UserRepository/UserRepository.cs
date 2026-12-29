@@ -93,12 +93,26 @@ namespace GestorInventario.Infrastructure.Repositories.UserRepository
         {
             return await _context.Usuarios.Include(x=>x.IdRolNavigation).FirstOrDefaultAsync(x => x.Email == email);
         }
-        public async Task<OperationResult<Usuarios>> AgregarUsuarioAsync(Usuarios usuario) =>
-            await _context.ExecuteWriteAsync(
-                () => _context.AddEntityAsync(usuario), usuario, "Usuario guardado");
 
-        public async Task<OperationResult<Usuarios>> EliminarUsuarioAsync(Usuarios usuario) =>
-            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(usuario), usuario);
+        public async Task<OperationResult<Usuarios>> AgregarUsuarioAsync(Usuarios usuario)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.AddEntityAsync(usuario);
+                return OperationResult<Usuarios>.Ok();
+            });
+        }
+
+
+        public async Task<OperationResult<Usuarios>> EliminarUsuarioAsync(Usuarios usuario)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.AddEntityAsync(usuario);
+                return OperationResult<Usuarios>.Ok();
+            });
+        }
+       
 
         public async Task<OperationResult<string>> ActualizarUsuarioAsync(Usuarios usuario)
         {

@@ -26,7 +26,14 @@ namespace GestorInventario.Infrastructure.Repositories.RoleRepository
         public async Task<Roles?> GetRolByNameAsync(string nombre)
             => await _context.Roles.FirstOrDefaultAsync(r => r.Nombre == nombre);
 
-        public async Task<OperationResult<Roles>> AddAsync(Roles rol) =>
-            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(rol), rol);
+        public async Task<OperationResult<Roles>> AddAsync(Roles rol)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.AddEntityAsync(rol);
+                return OperationResult<Roles>.Ok();
+            });
+        }
+           
     }
 }

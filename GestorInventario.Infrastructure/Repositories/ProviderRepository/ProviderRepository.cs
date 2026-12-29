@@ -29,14 +29,35 @@ namespace GestorInventario.Infrastructure.Repositories.ProviderRepository
         public async Task<Proveedores> ObtenerProveedoresConProductosAsync(int Id) =>
             (await ProveedoresPorId(Id).Include(p => p.Productos).FirstOrDefaultAsync())!;
 
-        public async Task<OperationResult<Proveedores>> AddAsync(Proveedores proveedore) =>
-            await _context.ExecuteWriteAsync(() => _context.AddEntityAsync(proveedore), proveedore);
-       
-        public async Task<OperationResult<Proveedores>> UpdateAsync(Proveedores proveedore) =>
-            await _context.ExecuteWriteAsync(() => _context.UpdateEntityAsync(proveedore), proveedore);
+        public async Task<OperationResult<Proveedores>> AddAsync(Proveedores proveedore)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.AddEntityAsync(proveedore);
+                return OperationResult<Proveedores>.Ok();
+            });
+        }
 
-        public async Task<OperationResult<Proveedores>> DeleteAsync(Proveedores proveedore) =>
-            await _context.ExecuteWriteAsync(() => _context.DeleteEntityAsync(proveedore), proveedore);
+
+        public async Task<OperationResult<Proveedores>> UpdateAsync(Proveedores proveedore)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.UpdateEntityAsync(proveedore);
+                return OperationResult<Proveedores>.Ok();
+            });
+        }
+
+
+        public async Task<OperationResult<Proveedores>> DeleteAsync(Proveedores proveedore)
+        {
+            return  await _context.ExecuteInTransactionAsync(async () =>
+            {
+                await _context.DeleteEntityAsync(proveedore);
+                return OperationResult<Proveedores>.Ok();
+            });
+        }
+   
       
     
     }
