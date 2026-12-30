@@ -4,18 +4,25 @@ using Microsoft.AspNetCore.Mvc;
 namespace GestorInventario.Middlewares;
 
 /// <summary>
-/// Valida el token antiforgery en TODOS los métodos unsafe (POST/PUT/PATCH/
-/// DELETE) a nivel de middleware: cierra el hueco de los endpoints que no
-/// llevan [ValidateAntiForgeryToken] (22 identificados en la auditoría) y
-/// protege los futuros por defecto.
+/// Valida el token antiforgery a nivel de middleware en los métodos unsafe
+/// (POST/PUT/PATCH/DELETE) que NO están ya protegidos por
+/// [ValidateAntiForgeryToken] (los 22 huecos de la auditoría) y que no llevan
+/// [IgnoreAntiforgeryToken]: cierra el hueco y protege endpoints futuros por
+/// defecto.
+///
+/// Los endpoints CON el atributo conservan su validación original en la fase
+/// de endpoint: el guard NO duplica esa validación. La doble validación
+/// (guard + atributo) sobre el mismo request causó una regresión real con
+/// estados de navegador preexistentes (logout roto con 400 tras el
+/// endurecimiento) sin aportar seguridad adicional: si el atributo existe,
+/// el endpoint ya está cubierto.
 ///
 /// Las vistas ya renderizan el token (@Html.AntiForgeryToken() + form tag
 /// helper) y el JS lo envía en la cabecera RequestVerificationToken
-/// (meta[name=csrf-token] de _Head.cshtml). En fallo responde 400 sin
-/// ejecutar la acción.
+/// (meta[name=csrf-token] de _Head.cshtml). En fallo responde 400 con una
+/// página mínima explicativa (un 400 pelado confunde al usuario).
 ///
-/// Exenciones puntuales: si algún endpoint legítimo no puede llevar token, se
-/// marca con [IgnoreAntiforgeryToken] y este middleware lo honra (metadata
+/// Exenciones puntuales: [IgnoreAntiforgeryToken] también se honra (metadata
 /// del endpoint, disponible tras UseRouting — registrar SIEMPRE después de
 /// app.UseRouting()).
 /// </summary>
@@ -37,10 +44,13 @@ public class AntiforgeryGuardMiddleware
     {
         if (MetodosUnsafe.Contains(context.Request.Method))
         {
-            var ignorado = context.GetEndpoint()?.Metadata
-                .GetMetadata<IgnoreAntiforgeryTokenAttribute>() is not null;
+            var metadata = context.GetEndpoint()?.Metadata;
+            var ignorado = metadata?.GetMetadata<IgnoreAntiforgeryTokenAttribute>() is not null;
+            // Con [ValidateAntiForgeryToken] el endpoint ya se auto-protege en la
+            // fase de endpoint: el guard no duplica esa validación (ver XML-doc).
+            var yaProtegido = metadata?.GetMetadata<ValidateAntiForgeryTokenAttribute>() is not null;
 
-            if (!ignorado)
+            if (!ignorado && !yaProtegido)
             {
                 try
                 {
@@ -49,8 +59,18 @@ public class AntiforgeryGuardMiddleware
                 }
                 catch (AntiforgeryValidationException)
                 {
-                    // Token ausente o inválido: 400 y la acción NO se ejecuta.
+                  
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    await context.Response.WriteAsync(
+                        "<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\" />" +
+                        "<title>Página expirada</title></head>" +
+                        "<body style=\"font-family:system-ui,sans-serif;padding:2rem;max-width:42rem;margin:auto;\">" +
+                        "<h1>Página expirada</h1>" +
+                        "<p>El servidor se reinició o esta página es demasiado antigua: " +
+                        "el token de seguridad ya no es válido y la acción fue rechazada por protección CSRF.</p>" +
+                        "<p>Recarga la página (F5) y vuelve a intentarlo.</p>" +
+                        "</body></html>");
                     return;
                 }
             }

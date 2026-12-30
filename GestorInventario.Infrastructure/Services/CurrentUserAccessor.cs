@@ -48,8 +48,10 @@ namespace GestorInventario.Infrastructure.Services
                 httpContext.Response.Cookies.Delete(cookie.Key);
             }
 
-            // Borrar específicamente la cookie de autenticación
-            httpContext.Response.Cookies.Delete(".AspNetCore.Antiforgery.VVHw_PaTSjY");          
+            // Borrar específicamente las cookies de autenticación.
+            // (Eliminado el borrado de ".AspNetCore.Antiforgery.VVHw_PaTSjY":
+            // sufijo hardcodeado de una instancia antigua que ya no existe; el
+            // bucle de arriba ya borra toda cookie presente en la petición.)
             httpContext.Response.Cookies.Delete("auth");         
             httpContext.Response.Cookies.Delete("refreshToken");
             httpContext.Response.Cookies.Delete(CookieAuthenticationDefaults.CookiePrefix + "Application");
