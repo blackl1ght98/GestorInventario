@@ -63,16 +63,23 @@ services:
         source ~/.bashrc
         # ===================================================================================================================================
 
-        # =========================== RESTAURACION DE LA BD ===================================================================================
+        # =========================== RESTAURACION DE LA BD (SOLO PRIMER ARRANQUE) =================
+        # La BD se restaura desde el .bak UNA SOLA VEZ: cuando no existe en el
+        # volumen (arranque limpio). En reinicios posteriores NO se toca: los
+        # datos de prueba/desarrollo sobreviven. Para refrescar deliberadamente
+        # la BD desde un .bak nuevo existe el script explicito del host:
+        # refrescar-bd.ps1 (destructivo y con confirmacion).
         # Explicacion de los parametros usados:
         # -S localhost        → servidor SQL Server local
         # -U ${DB_SA_USERNAME}   → usuario administrador
         # -P ${DB_SA_PASSWORD}→ contraseña desde variable de entorno
         # -C                  → ignorar validación de certificado SSL
-        # En la ruta /opt/mssql-tools18/bin/sqlcmd se encuentra el ejecutable de sqlcmd, que es la herramienta de línea de comandos para ejecutar consultas SQL, y 
-        # lo usamos para ejecutar el comando RESTORE DATABASE con las opciones necesarias para restaurar desde el .bak montado en el volumen. Si la restauración falla, 
-        # se muestra un mensaje de error en los logs del contenedor.
-        /opt/mssql-tools18/bin/sqlcmd -S localhost -U ${DB_SA_USERNAME} -P ${DB_SA_PASSWORD} -C -Q "
+        # -h -1 -W            → salida limpia (sin cabecera ni relleno) para el sondeo
+        # Nota: $$ es el escape de compose para pasar una $ literal a bash.
+        DB_EXISTE=$(/opt/mssql-tools18/bin/sqlcmd -S localhost -U ${DB_SA_USERNAME} -P ${DB_SA_PASSWORD} -C -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID('GestorInventario') IS NULL THEN 'NO' ELSE 'SI' END;" 2>/dev/null | tr -d '[:space:]')
+        if [ "$$DB_EXISTE" != "SI" ]; then
+            echo "=== PRIMER ARRANQUE (BD inexistente en el volumen): restaurando desde .bak ==="
+            /opt/mssql-tools18/bin/sqlcmd -S localhost -U ${DB_SA_USERNAME} -P ${DB_SA_PASSWORD} -C -Q "
         RESTORE DATABASE GestorInventario 
         -- Ruta donde pusimos el .back (mirar volumes ya que en esa seccion es donde decimos que va a estar ahi)
         FROM DISK = '/var/opt/mssql/data/GestorInventario-2026-12-30.bak'
@@ -80,11 +87,14 @@ services:
         -- Extraemos del .back los archivos .mdf y .ldf y lo dejamos en el directorio /var/opt/mssql/data
         MOVE 'GestorInventario' TO '/var/opt/mssql/data/GestorInventario.mdf',  
         MOVE 'GestorInventario_log' TO '/var/opt/mssql/data/GestorInventario_log.ldf',
-        FILE = 1, REPLACE, RECOVERY;" || echo "RESTORE FALLÓ - revisa logs arriba";
+        FILE = 1, REPLACE, RECOVERY;" || { echo "RESTORE FALLÓ (primer arranque) - el contenedor aborta para que el fallo sea visible"; exit 1; }
+        else
+            echo "=== BD ya existe en el volumen: NO se restaura (los datos sobreviven el reinicio). Refresco explicito: refrescar-bd.ps1 ==="
+        fi
         # ============================= CREACIÓN DE USUARIOS =================================================================
         echo "AQUI EMPIEZA CREACION";
         echo "SQLUSER=${DB_SQLUSER}";
-        echo "SQLUSER_PASSWORD_LENGTH=${DB_SQLUSER_PASSWORD}";
+        # (Eliminado el eco de la contraseña de SQLUSER: se imprimia en los logs del contenedor)
         
         /opt/mssql-tools18/bin/sqlcmd -S localhost -U ${DB_SA_USERNAME} -P "${DB_SA_PASSWORD}" -C -Q "
         PRINT 'DENTRO DEL SQLCMD DE CREACION';
@@ -102,7 +112,7 @@ services:
         ALTER ROLE db_datawriter ADD MEMBER [${DB_SQLUSER}];
         ALTER LOGIN [${DB_SQLUSER}] WITH DEFAULT_DATABASE = [GestorInventario];
         
-        GRANT EXECUTE TO [${DB_SQLUSER}];" || echo "CREACIÓN DE USUARIO FALLÓ";
+        GRANT EXECUTE TO [${DB_SQLUSER}];" || { echo "CREACIÓN DE USUARIO FALLÓ - el contenedor aborta para que el fallo sea visible"; exit 1; }
         
         echo "AQUI TERMINA CREACION, CODIGO=$?";
         
