@@ -37,9 +37,17 @@ builder.Services.AddDatabaseContext(builder.Configuration);
 //CORS
 builder.Services.AddCors(options =>
 {
+    // Orígenes explícitos (antes AllowAnyOrigin, demasiado abierto). Configurable
+    // vía CORS_ALLOWED_ORIGINS (separados por comas); el default son los orígenes
+    // locales de la app. Sin AllowCredentials: las cookies no cruzan de origen,
+    // así que los clientes legítimos same-origin siguen funcionando igual.
+    var origenesPermitidos = (Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS")
+        ?? "https://localhost:8081,https://localhost:8080,http://localhost:8081,http://localhost:8080")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     options.AddDefaultPolicy(builder =>
     {
-        builder.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
+        builder.WithOrigins(origenesPermitidos).AllowAnyMethod().AllowAnyHeader();
     });
 });
 
@@ -123,6 +131,9 @@ builder.Services.AddDataProtection()
 
 var app = builder.Build();
 
+// Headers de seguridad en TODAS las respuestas (estáticos, vistas y errores).
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
 await DatabaseSeeder.SeedInitialRolesAsync(app);
 await DatabaseSeeder.SeedInitialMonedasAsync(app);
 app.UseWebOptimizer();
@@ -186,6 +197,13 @@ app.UseCors();
 
 app.UseRouting();
 app.UseRateLimiter(); // Frenazo por IP en /Auth (ver AddRateLimiter arriba)
+
+// Validación antiforgery global en métodos unsafe (POST/PUT/PATCH/DELETE):
+// cierra los 22 endpoints sin [ValidateAntiForgeryToken] de la auditoría y
+// protege los futuros por defecto. Debe ir tras UseRouting (lee la metadata
+// del endpoint para honrar [IgnoreAntiforgeryToken]).
+app.UseMiddleware<AntiforgeryGuardMiddleware>();
+
 app.UseAuthentication(); // Identifica al usuario
 app.UseSession();
 app.UseJwtAuthentication(); // pone en uso el middleware de autenticacion

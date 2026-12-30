@@ -96,9 +96,19 @@
         limpiarFeedback();
 
         try {
+            // Token antiforgery (mismo patrón que planes.js/alta-baja-usuario.js):
+            // el guard global de AntiforgeryGuardMiddleware lo exige en todo POST.
+            const tokenElement = document.querySelector('meta[name="csrf-token"]');
+            if (!tokenElement) {
+                throw new Error("No se encontró el token de seguridad.");
+            }
+
             const response = await fetch("/Proveedor/ReasignarProveedores", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "RequestVerificationToken": tokenElement.getAttribute("content")
+                },
                 body: JSON.stringify({
                     usuarioOrigenId: parseInt(userId, 10),
                     usuarioDestinoId: parseInt(usuarioDestino, 10)

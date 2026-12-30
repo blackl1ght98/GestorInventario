@@ -18,7 +18,7 @@ namespace GestorInventario.Infrastructure.Authentication.Lockout;
 ///
 /// Fail-open en lectura y escritura: un fallo de BD se loguea y el login
 /// continúa sin bloqueo, para que un problema de esquema o de BD no tumbe
-/// la autenticación entera. ExecuteWriteAsync propaga la excepción
+/// la autenticación entera. ExecuteInTransactionAsync propaga la excepción
 /// (rollback + throw), de modo que el fail-open vive aquí, no en el
 /// repositorio.
 /// </summary>
