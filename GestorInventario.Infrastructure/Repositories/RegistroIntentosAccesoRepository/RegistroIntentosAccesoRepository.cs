@@ -25,12 +25,7 @@ namespace GestorInventario.Infrastructure.Repositories.RegistroIntentosAccesoRep
                 .Select(r => r.IntentoUtc)
                 .ToListAsync();
 
-        // Operaciones
-        // AddEntityAsync a secas y no ExecuteWriteAsync: un INSERT de
-        // auditoría de una fila no necesita transacción explícita (la
-        // atomicidad la da el propio statement) y el proveedor InMemory de
-        // los tests no soporta BeginTransactionAsync. La excepción de BD
-        // propaga y el fail-open sigue viviendo en el servicio.
+       
         public async Task<OperationResult<RegistroIntentoAcceso>> AgregarIntentoAsync(RegistroIntentoAcceso registro)
         {
             return  await _context.ExecuteInTransactionAsync(async () =>

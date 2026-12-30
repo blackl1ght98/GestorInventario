@@ -1,4 +1,4 @@
-namespace GestorInventario.Application.Interfaces.Authentication;
+namespace GestorInventario.Application.DTOS.Auth;
 
 /// <summary>
 /// Resultado de evaluar el bloqueo por fuerza bruta sobre un email.

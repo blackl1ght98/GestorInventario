@@ -1,15 +1,8 @@
+using GestorInventario.Application.DTOS.Auth;
+
 namespace GestorInventario.Application.Interfaces.Authentication;
 
-/// <summary>
-/// Registra los intentos de acceso (fase password y MFA, exitosos y
-/// fallidos) en la tabla RegistroIntentoAcceso y evalúa el bloqueo por
-/// fuerza bruta: LOGIN_MAX_FALLOS fallos en LOGIN_VENTANA_MINUTOS bloquean
-/// el email durante LOGIN_BLOQUEO_MINUTOS (defaults 5/15/15).
-///
-/// La implementación es fail-open: si la BD falla, se loguea el error y el
-/// flujo de login continúa (la disponibilidad del login manda sobre el
-/// bloqueo; el fallo queda visible en los logs).
-/// </summary>
+
 public interface IIntentoAccesoService
 {
     /// <summary>

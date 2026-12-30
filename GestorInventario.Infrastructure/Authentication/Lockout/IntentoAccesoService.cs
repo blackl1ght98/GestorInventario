@@ -1,3 +1,4 @@
+using GestorInventario.Application.DTOS.Auth;
 using GestorInventario.Application.Interfaces.Authentication;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Web;
@@ -23,7 +24,7 @@ namespace GestorInventario.Infrastructure.Authentication.Lockout;
 /// </summary>
 public sealed class IntentoAccesoService : IIntentoAccesoService
 {
-    private const int MaxIpLength = 45;    // IPv6 máximo
+    private const int MaxIpLength = 45;    
     private const int MaxUserAgentLength = 256;
 
     private readonly IRegistroIntentosAccesoRepository _repository;
@@ -78,8 +79,7 @@ public sealed class IntentoAccesoService : IIntentoAccesoService
         }
         catch (Exception ex)
         {
-            // Fail-open: tabla inexistente, BD caída, etc. → no bloquear,
-            // pero dejar el error visible en los logs.
+            
             _logger.LogError(ex,
                 "No se pudo evaluar el bloqueo para {Email}: el login continúa sin bloqueo por fuerza bruta.",
                 emailNormalizado);
