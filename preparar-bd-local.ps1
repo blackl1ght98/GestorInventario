@@ -1,5 +1,8 @@
 # =================================================================
-#  install-local.ps1 — Detector + Restaurador de BD
+#  preparar-bd-local.ps1 — Detector + Restaurador de BD local
+#  (garantiza que la BD 'GestorInventario' exista en el SQL Server local:
+#   la restaura del .bak mas reciente si falta. NO instala la app, no
+#   toca Docker ni el .env - para eso estan install.ps1/install-linux.sh)
 #
 #  PASOS:
 #    1. Autodetectar la instancia de SQL Server instalada.
