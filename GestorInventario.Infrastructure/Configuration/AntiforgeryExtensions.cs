@@ -17,6 +17,11 @@ namespace GestorInventario.Infrastructure.Configuration
                 options.Cookie.Name = ".AspNetCore.Antiforgery.GestorInventario";
                 options.Cookie.SameSite = SameSiteMode.None;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                // Explícito por intención (ya era el default del framework,
+                // verificado en el Set-Cookie real): el JS de la app lee el
+                // token del <meta name="csrf-token"> de _Head.cshtml, nunca
+                // de la cookie — HttpOnly no rompe ningún flujo.
+                options.Cookie.HttpOnly = true;
             });
             return services;
         }

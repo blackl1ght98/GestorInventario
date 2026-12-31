@@ -118,7 +118,7 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
     //Cuando el usuario rechaza las cookies esto no se vera afectado
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always; 
-    options.Cookie.SameSite = SameSiteMode.None; // permite envío cross-site
+    options.Cookie.SameSite = SameSiteMode.Lax; // Lax: same-site + navegaciones GET de primer nivel (retornos de PayPal siguen llegando con la cookie). POST cross-site no la envía; no existe ningún flujo legítimo cross-site en la app.
 });
 builder.Services.AddDataProtection()
     .UseCryptographicAlgorithms(new AuthenticatedEncryptorConfiguration
