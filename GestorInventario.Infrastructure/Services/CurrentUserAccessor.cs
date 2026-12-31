@@ -42,9 +42,14 @@ namespace GestorInventario.Infrastructure.Services
             var httpContext = _contextAccessor.HttpContext;
             if (httpContext == null) return;
 
-            // Borrar todas las cookies
+            // Borrar las cookies de la peticion, EXCEPTO las antiforgery:
+            // romper a mitad de peticion el par cookie+token invalidaba cualquier
+            // token ya renderizado en la pagina (login 400 en paginas anonimas
+            // que leian la identidad). La limpieza es solo de cookies de auth.
             foreach (var cookie in httpContext.Request.Cookies)
             {
+                if (cookie.Key.StartsWith(".AspNetCore.Antiforgery.", StringComparison.OrdinalIgnoreCase))
+                    continue;
                 httpContext.Response.Cookies.Delete(cookie.Key);
             }
 

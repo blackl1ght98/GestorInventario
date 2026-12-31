@@ -14,10 +14,12 @@ namespace GestorInventario.Infrastructure.Data
         public IPedidoRepository PedidoRepository { get; private set; }
         public IProductRepository ProductRepository { get; private set; }
         public IProviderRepository ProviderRepository { get; private set; }
+        public IOrdenCompraRepository OrdenCompraRepository { get; private set; }
         private bool _disposed = false;
 
         public UnitOfWork(GestorInventarioContext context, IUserRepository user, IRoleRepository role, IPaypalRepository paypal,
-        ICarritoRepository carrito, IPedidoRepository pedidoRepository, IProductRepository productRepository, IProviderRepository providerRepository)
+        ICarritoRepository carrito, IPedidoRepository pedidoRepository, IProductRepository productRepository, IProviderRepository providerRepository,
+        IOrdenCompraRepository ordenCompraRepository)
         {
             _context = context;
             UserRepository = user;
@@ -27,6 +29,7 @@ namespace GestorInventario.Infrastructure.Data
             PedidoRepository = pedidoRepository;
             ProductRepository = productRepository;
             ProviderRepository = providerRepository;
+            OrdenCompraRepository = ordenCompraRepository;
         }
 
     

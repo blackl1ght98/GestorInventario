@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace GestorInventario.Middlewares;
 
@@ -34,10 +35,12 @@ public class AntiforgeryGuardMiddleware
     };
 
     private readonly RequestDelegate _next;
+    private readonly ILogger<AntiforgeryGuardMiddleware> _logger;
 
-    public AntiforgeryGuardMiddleware(RequestDelegate next)
+    public AntiforgeryGuardMiddleware(RequestDelegate next, ILogger<AntiforgeryGuardMiddleware> logger)
     {
         _next = next;
+        _logger = logger;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -57,9 +60,15 @@ public class AntiforgeryGuardMiddleware
                     var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
                     await antiforgery.ValidateRequestAsync(context);
                 }
-                catch (AntiforgeryValidationException)
+                catch (AntiforgeryValidationException ex)
                 {
-                  
+                    // El motivo REAL (cookie ausente, no descifrable, token que no
+                    // casa...) queda en el log: la página amable para el usuario,
+                    // el diagnóstico exacto para el que mantiene la app.
+                    _logger.LogWarning(
+                        "Antiforgery rechazó {Method} {Path}: {Mensaje}",
+                        context.Request.Method, context.Request.Path, ex.Message);
+
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
                     context.Response.ContentType = "text/html; charset=utf-8";
                     await context.Response.WriteAsync(

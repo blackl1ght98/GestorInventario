@@ -1,0 +1,114 @@
+using GestorInventario.Application.DTOS.OrdenCompra;
+using GestorInventario.Application.Interfaces.Repositories;
+using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Extensions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace GestorInventario.Controllers.OrdenCompraController
+{
+    /// <summary>
+    /// Gestión interna de órdenes de compra (ronda 2): listado con filtros,
+    /// creación con líneas dinámicas, recepción atómica (stock + coste medio
+    /// ponderado) y cancelación. Solo administradores (misma política que el
+    /// resto de zonas de gestión); el proveedor consulta sus órdenes en solo
+    /// lectura desde PortalProveedorController.
+    /// </summary>
+    [Authorize(Policy = "EsAdministrador")]
+    public class OrdenCompraController : Controller
+    {
+        private readonly IOrdenCompraService _ordenCompraService;
+        private readonly IProductRepository _productRepository;
+
+        public OrdenCompraController(IOrdenCompraService ordenCompraService, IProductRepository productRepository)
+        {
+            _ordenCompraService = ordenCompraService;
+            _productRepository = productRepository;
+        }
+
+        // GET: /OrdenCompra
+        public async Task<IActionResult> Index(int? idProveedor, string? estado)
+        {
+            await CargarOpcionesAsync();
+            var resultado = await _ordenCompraService.ObtenerOrdenesCompraAsync(idProveedor, estado);
+            ViewData["Estado"] = estado;
+            ViewData["IdProveedor"] = idProveedor?.ToString();
+            return View(resultado.Success ? resultado.Data! : new List<OrdenCompraDetalleDto>());
+        }
+
+        // GET: /OrdenCompra/Crear
+        public async Task<IActionResult> Crear()
+        {
+            await CargarOpcionesAsync();
+            return View();
+        }
+
+        // POST: /OrdenCompra/Crear
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Crear(CrearOrdenCompraDto dto)
+        {
+            var resultado = await _ordenCompraService.CrearOrdenCompraAsync(dto);
+            if (resultado.Success)
+            {
+                TempData["SuccessMessage"] = $"Orden {resultado.Data!.NumeroOrden} creada correctamente.";
+                return RedirectToAction(nameof(Detalle), new { id = resultado.Data.Id });
+            }
+
+            await CargarOpcionesAsync();
+            TempData["ErrorMessage"] = resultado.Message;
+            return View(dto);
+        }
+
+        // GET: /OrdenCompra/Detalle/5
+        public async Task<IActionResult> Detalle(int id)
+        {
+            var resultado = await _ordenCompraService.ObtenerOrdenDetalleAsync(id);
+            if (!resultado.Success || resultado.Data is null)
+                return NotFound();
+
+            return View(resultado.Data);
+        }
+
+        // POST: /OrdenCompra/Recibir/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Recibir(int id, List<LineaRecibidaDto> recepciones)
+        {
+            var resultado = await _ordenCompraService.RecibirOrdenCompraAsync(id, recepciones);
+            if (resultado.Success)
+                TempData["SuccessMessage"] = resultado.Message;
+            else
+                TempData["ErrorMessage"] = resultado.Message;
+
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+
+        // POST: /OrdenCompra/Cancelar/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancelar(int id)
+        {
+            var resultado = await _ordenCompraService.CancelarOrdenAsync(id);
+            if (resultado.Success)
+                TempData["SuccessMessage"] = resultado.Message;
+            else
+                TempData["ErrorMessage"] = resultado.Message;
+
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+
+        private async Task CargarOpcionesAsync()
+        {
+            var proveedores = await _productRepository.ObtenerProveedoresAsync();
+            var productos = await _productRepository.ObtenerTodosLosProductos().ToListAsync();
+
+            ViewBag.Proveedores = proveedores.ToSelectList(
+                p => p.Id, p => p.NombreProveedor, placeholder: "Seleccione un proveedor...");
+            // El stock actual va en el texto: ayuda a decidir qué pedir.
+            ViewBag.Productos = productos.ToSelectList(
+                p => p.Id, p => $"{p.NombreProducto} (stock: {p.Cantidad})", placeholder: "Seleccione un producto...");
+        }
+    }
+}

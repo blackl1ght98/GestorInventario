@@ -17,5 +17,7 @@ public partial class Proveedores
 
     public virtual Usuarios IdUsuarioNavigation { get; set; } = null!;
 
+    public virtual ICollection<OrdenesCompra> OrdenesCompra { get; set; } = new List<OrdenesCompra>();
+
     public virtual ICollection<Productos> Productos { get; set; } = new List<Productos>();
 }

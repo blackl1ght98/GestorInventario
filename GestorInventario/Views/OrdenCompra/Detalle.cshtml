@@ -1,0 +1,143 @@
+@using GestorInventario.Application.DTOS.OrdenCompra
+@model OrdenCompraDetalleDto
+@{
+    ViewData["Title"] = $"{Model.NumeroOrden} - Orden de compra";
+    var editable = Model.Estado == "Pendiente" || Model.Estado == "ParcialRecibida";
+    var badge = Model.Estado switch
+    {
+        "Pendiente" => "warning",
+        "ParcialRecibida" => "info",
+        "Recibida" => "success",
+        "Cancelada" => "secondary",
+        _ => "light text-dark"
+    };
+}
+
+<div class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="display-6 text-primary mb-0">
+            <i class="bi bi-clipboard-check me-2"></i>@Model.NumeroOrden
+        </h1>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-6 col-md-2">
+                    <div class="text-muted small">Estado</div>
+                    <span class="badge bg-@badge fs-6">@Model.Estado</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Proveedor</div>
+                    <div>@Model.NombreProveedor</div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <div class="text-muted small">Fecha orden</div>
+                    <div>@Model.FechaOrden.ToString("dd/MM/yyyy")</div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <div class="text-muted small">Fecha recepción</div>
+                    <div>@(Model.FechaRecepcion?.ToString("dd/MM/yyyy") ?? "—")</div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="text-muted small">Totales</div>
+                    <div>
+                        Subtotal @Model.Subtotal.ToString("N2") · IVA @Model.Iva.ToString("N2") ·
+                        <strong>Total @Model.Total.ToString("N2") @Model.Currency</strong>
+                    </div>
+                </div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Notas))
+            {
+                <hr />
+                <div class="text-muted small">Notas</div>
+                <div>@Model.Notas</div>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th class="text-end">Pedido</th>
+                            <th class="text-end">Recibido</th>
+                            <th class="text-end">Pendiente</th>
+                            <th class="text-end">Coste unit.</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var linea in Model.Lineas)
+                        {
+                            <tr>
+                                <td>@linea.NombreProducto</td>
+                                <td class="text-end">@linea.Cantidad</td>
+                                <td class="text-end">@linea.CantidadRecibida</td>
+                                <td class="text-end">@(linea.Cantidad - linea.CantidadRecibida)</td>
+                                <td class="text-end">@linea.CostoUnitario.ToString("N2")</td>
+                                <td class="text-end">@linea.Subtotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @if (editable && Model.Lineas.Any(l => l.Cantidad - l.CantidadRecibida > 0))
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Registrar recepción</h2>
+                <p class="text-muted small">
+                    Indica las unidades que han llegado (por defecto, lo pendiente de cada línea).
+                    El stock y el coste medio de los productos se actualizan en la misma transacción.
+                </p>
+                <form asp-action="Recibir" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        @for (var i = 0; i < Model.Lineas.Count; i++)
+                        {
+                            var linea = Model.Lineas[i];
+                            var pendiente = linea.Cantidad - linea.CantidadRecibida;
+                            <div class="col-12 col-md-6">
+                                <input type="hidden" name="recepciones[@i].IdLinea" value="@linea.Id" />
+                                <label class="form-label small">
+                                    @linea.NombreProducto — pendiente @pendiente
+                                </label>
+                                <input type="number" name="recepciones[@i].CantidadRecibida"
+                                       class="form-control" min="0" max="@pendiente" value="@pendiente"
+                                       @(pendiente == 0 ? "disabled" : "") />
+                                @if (pendiente == 0)
+                                {
+                                    <input type="hidden" name="recepciones[@i].CantidadRecibida" value="0" />
+                                }
+                            </div>
+                        }
+                    </div>
+                    <button type="submit" class="btn btn-success mt-3">
+                        <i class="bi bi-box-seam me-1"></i>Registrar recepción
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.Estado == "Pendiente")
+    {
+        <form asp-action="Cancelar" asp-route-id="@Model.Id" method="post"
+              onsubmit="return confirm('¿Cancelar la orden @Model.NumeroOrden? No se puede reactivar.');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="bi bi-x-circle me-1"></i>Cancelar orden
+            </button>
+        </form>
+    }
+</div>

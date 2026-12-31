@@ -1,7 +1,24 @@
-﻿@using GestorInventario.Application.Interfaces.Web
+﻿@using System.Security.Claims
+@using GestorInventario.Application.Interfaces.Services
+@using GestorInventario.Application.Interfaces.Web
 @inject INavigationService NavigationService
+@inject IOrdenCompraService OrdenCompraService
+@inject ICurrentUserAccessor CurrentUserAccessor
 
 @{
+    // Enlace del portal proveedor: una consulta indexada por render de página
+    // (IX_Proveedores_IdUsuario) — el vinculo vive en Proveedores.IdUsuario.
+    // OJO: leer la identidad SIN efectos secundarios (IsAuthenticated/GetPrincipal).
+    // GetCurrentUserId() en peticiones anonimas borra cookies de la respuesta
+    // (LimpiarCookiesCompletamente) y rompia el par antiforgery del login (400).
+    var esProveedorNav = false;
+    if (CurrentUserAccessor.IsAuthenticated())
+    {
+        var idClaimNav = CurrentUserAccessor.GetPrincipal()?
+            .FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+        if (int.TryParse(idClaimNav, out var idUsuarioNav) && idUsuarioNav > 0)
+            esProveedorNav = await OrdenCompraService.EsProveedorAsync(idUsuarioNav);
+    }
     var dashboardItems = NavigationService.ObtenerDashboardItem();
     var gestionUsuariosItems = NavigationService.ObtenerGestionUsuariosItems();
     var inventarioItems = NavigationService.ObtenerInventarioItems();
@@ -138,5 +155,27 @@
                 </a>
             </li>
         }
+    }
+
+    @* --- ÓRDENES DE COMPRA (solo administradores) --- *@
+    @if (CurrentUserAccessor.IsAdmin())
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-area="" asp-controller="OrdenCompra" asp-action="Index"
+               data-bs-toggle="tooltip" title="Órdenes de compra a proveedor">
+                <i class="bi bi-clipboard-check nav-icon"></i> Órdenes de compra
+            </a>
+        </li>
+    }
+
+    @* --- PORTAL PROVEEDOR (solo usuarios vinculados a un proveedor) --- *@
+    @if (esProveedorNav)
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-area="" asp-controller="PortalProveedor" asp-action="Index"
+               data-bs-toggle="tooltip" title="Portal del proveedor">
+                <i class="bi bi-truck nav-icon"></i> Portal proveedor
+            </a>
+        </li>
     }
 </ul>

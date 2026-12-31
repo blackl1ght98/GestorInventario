@@ -51,6 +51,8 @@ public partial class Usuarios
 
     public virtual ICollection<Notificacion> Notificacion { get; set; } = new List<Notificacion>();
 
+    public virtual ICollection<OrdenesCompra> OrdenesCompra { get; set; } = new List<OrdenesCompra>();
+
     public virtual ICollection<Pedidos> Pedidos { get; set; } = new List<Pedidos>();
 
     public virtual ICollection<Proveedores> Proveedores { get; set; } = new List<Proveedores>();

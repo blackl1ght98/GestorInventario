@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -38,7 +39,8 @@ public class AntiforgeryGuardMiddlewareTests
     }
 
     private static AntiforgeryGuardMiddleware CrearSut(int[] nextCalls) =>
-        new(_ => { nextCalls[0]++; return Task.CompletedTask; });
+        new(_ => { nextCalls[0]++; return Task.CompletedTask; },
+            NullLogger<AntiforgeryGuardMiddleware>.Instance);
 
     [Fact]
     public async Task Post_SinAtributo_NiIgnore_ValidaElToken()

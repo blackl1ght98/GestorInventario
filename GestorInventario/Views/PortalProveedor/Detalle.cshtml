@@ -1,0 +1,96 @@
+@using GestorInventario.Application.DTOS.OrdenCompra
+@model OrdenCompraDetalleDto
+@{
+    ViewData["Title"] = $"{Model.NumeroOrden} - Portal del proveedor";
+}
+
+<div class="container my-5" style="max-width: 60rem;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="display-6 text-primary mb-0">
+            <i class="bi bi-truck me-2"></i>@Model.NumeroOrden
+        </h1>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Estado</div>
+                    @{
+                        var badge = Model.Estado switch
+                        {
+                            "Pendiente" => "warning",
+                            "ParcialRecibida" => "info",
+                            "Recibida" => "success",
+                            "Cancelada" => "secondary",
+                            _ => "light text-dark"
+                        };
+                    }
+                    <span class="badge bg-@badge fs-6">@Model.Estado</span>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Fecha de la orden</div>
+                    <div>@Model.FechaOrden.ToString("dd/MM/yyyy")</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Fecha de recepción</div>
+                    <div>@(Model.FechaRecepcion?.ToString("dd/MM/yyyy") ?? "—")</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small">Moneda</div>
+                    <div>@Model.Currency</div>
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="row g-3 text-end">
+                <div class="col-4">
+                    <div class="text-muted small">Subtotal</div>
+                    <div>@Model.Subtotal.ToString("N2")</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted small">IVA</div>
+                    <div>@Model.Iva.ToString("N2")</div>
+                </div>
+                <div class="col-4">
+                    <div class="text-muted small fw-semibold">Total</div>
+                    <div class="fw-semibold">@Model.Total.ToString("N2") @Model.Currency</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th class="text-end">Cantidad</th>
+                            <th class="text-end">Recibido</th>
+                            <th class="text-end">Coste unitario</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var linea in Model.Lineas)
+                        {
+                            <tr>
+                                <td>@linea.NombreProducto</td>
+                                <td class="text-end">@linea.Cantidad</td>
+                                <td class="text-end">@linea.CantidadRecibida</td>
+                                <td class="text-end">@linea.CostoUnitario.ToString("N2")</td>
+                                <td class="text-end">@linea.Subtotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

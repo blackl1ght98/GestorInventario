@@ -17,6 +17,7 @@ using GestorInventario.Application.Services.Carrito;
 using GestorInventario.Application.Services.Files;
 using GestorInventario.Application.Services.Navigation;
 using GestorInventario.Application.Services.Notification;
+using GestorInventario.Application.Services.OrdenCompra;
 using GestorInventario.Application.Services.Payment;
 using GestorInventario.Application.Services.PDFService;
 using GestorInventario.Application.Services.Pedido;
@@ -49,6 +50,7 @@ using GestorInventario.Infrastructure.Renderers;
 using GestorInventario.Infrastructure.Renderers.PDF;
 using GestorInventario.Infrastructure.Repositories.CarritoRepository;
 using GestorInventario.Infrastructure.Repositories.NotificacionRepository;
+using GestorInventario.Infrastructure.Repositories.OrdenCompraRepository;
 using GestorInventario.Infrastructure.Repositories.PaymentRepository;
 using GestorInventario.Infrastructure.Repositories.PaypalRepository;
 using GestorInventario.Infrastructure.Repositories.PedidoRepository;
@@ -81,6 +83,7 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IPaypalRepository, PaypalRepository>();
             services.AddScoped<IPaymentRepository, PaymentRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
+            services.AddScoped<IOrdenCompraRepository, OrdenCompraRepository>();
             services.AddScoped<IRegistroIntentosAccesoRepository, RegistroIntentosAccesoRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -97,6 +100,9 @@ namespace GestorInventario.Infrastructure.Configuration
             services.AddScoped<IAuthService, AuthService>();
 
             services.AddScoped<ILoginService, LoginService>();
+
+            // Órdenes de compra a proveedor (entrada de mercancía al inventario).
+            services.AddScoped<IOrdenCompraService, OrdenCompraService>();
 
             // Auditoría de intentos de acceso + bloqueo por fuerza bruta
             // (tabla RegistroIntentoAcceso, DB-first).

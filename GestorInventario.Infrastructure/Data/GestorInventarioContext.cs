@@ -12,6 +12,8 @@ public partial class GestorInventarioContext : DbContext
     {
     }
 
+    public virtual DbSet<DetalleOrdenCompra> DetalleOrdenCompra { get; set; }
+
     public virtual DbSet<DetallePedido> DetallePedido { get; set; }
 
     public virtual DbSet<LogRembolso> LogRembolso { get; set; }
@@ -19,6 +21,8 @@ public partial class GestorInventarioContext : DbContext
     public virtual DbSet<Moneda> Moneda { get; set; }
 
     public virtual DbSet<Notificacion> Notificacion { get; set; }
+
+    public virtual DbSet<OrdenesCompra> OrdenesCompra { get; set; }
 
     public virtual DbSet<PayPalPaymentCaptures> PayPalPaymentCaptures { get; set; }
 
@@ -50,6 +54,26 @@ public partial class GestorInventarioContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<DetalleOrdenCompra>(entity =>
+        {
+            entity.HasIndex(e => e.IdOrdenCompra, "IX_DetalleOrdenCompra_IdOrdenCompra");
+
+            entity.HasIndex(e => e.IdProducto, "IX_DetalleOrdenCompra_IdProducto");
+
+            entity.Property(e => e.CostoUnitario).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.Subtotal).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.IdOrdenCompraNavigation).WithMany(p => p.DetalleOrdenCompra)
+                .HasForeignKey(d => d.IdOrdenCompra)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DetalleOrdenCompra_OrdenesCompra");
+
+            entity.HasOne(d => d.IdProductoNavigation).WithMany(p => p.DetalleOrdenCompra)
+                .HasForeignKey(d => d.IdProducto)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DetalleOrdenCompra_Productos");
+        });
+
         modelBuilder.Entity<DetallePedido>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__DetalleP__3214EC07A64B3C50");
@@ -135,6 +159,43 @@ public partial class GestorInventarioContext : DbContext
                 .HasForeignKey(d => d.UsuarioId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_UsuarioId");
+        });
+
+        modelBuilder.Entity<OrdenesCompra>(entity =>
+        {
+            entity.HasIndex(e => new { e.IdProveedor, e.Estado }, "IX_OrdenesCompra_IdProveedor_Estado");
+
+            entity.HasIndex(e => e.IdUsuarioCreador, "IX_OrdenesCompra_IdUsuarioCreador");
+
+            entity.HasIndex(e => e.NumeroOrden, "UX_OrdenesCompra_NumeroOrden").IsUnique();
+
+            entity.Property(e => e.Currency)
+                .HasMaxLength(10)
+                .HasDefaultValue("EUR", "DF_OrdenesCompra_Currency");
+            entity.Property(e => e.Estado).HasMaxLength(30);
+            entity.Property(e => e.FechaCreacion)
+                .HasDefaultValueSql("(getdate())", "DF_OrdenesCompra_FechaCreacion")
+                .HasColumnType("datetime");
+            entity.Property(e => e.FechaModificacion).HasColumnType("datetime");
+            entity.Property(e => e.FechaOrden)
+                .HasDefaultValueSql("(getdate())", "DF_OrdenesCompra_FechaOrden")
+                .HasColumnType("datetime");
+            entity.Property(e => e.FechaRecepcion).HasColumnType("datetime");
+            entity.Property(e => e.Iva).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.Notas).HasMaxLength(500);
+            entity.Property(e => e.NumeroOrden).HasMaxLength(20);
+            entity.Property(e => e.Subtotal).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.Total).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.IdProveedorNavigation).WithMany(p => p.OrdenesCompra)
+                .HasForeignKey(d => d.IdProveedor)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_OrdenesCompra_Proveedores");
+
+            entity.HasOne(d => d.IdUsuarioCreadorNavigation).WithMany(p => p.OrdenesCompra)
+                .HasForeignKey(d => d.IdUsuarioCreador)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_OrdenesCompra_Usuarios");
         });
 
         modelBuilder.Entity<PayPalPaymentCaptures>(entity =>
@@ -473,6 +534,7 @@ public partial class GestorInventarioContext : DbContext
             entity.Property(e => e.CodigoBarrasImagen)
                 .HasMaxLength(200)
                 .IsUnicode(false);
+            entity.Property(e => e.CostoPromedio).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Descripcion)
                 .HasMaxLength(200)
                 .IsUnicode(false);
@@ -531,29 +593,6 @@ public partial class GestorInventarioContext : DbContext
             entity.Property(e => e.IpOrigen).HasMaxLength(45);
             entity.Property(e => e.MotivoFallo).HasMaxLength(50);
             entity.Property(e => e.UserAgent).HasMaxLength(256);
-        });
-
-        modelBuilder.Entity<RegistroIntentoAcceso>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK_RegistroIntentoAcceso");
-
-            // Índice para la consulta de bloqueo: fallos no exitosos por
-            // email dentro de la ventana de tiempo.
-            entity.HasIndex(e => new { e.EmailIntentado, e.IntentoUtc },
-                "IX_RegistroIntentoAcceso_Email_IntentoUtc");
-
-            entity.Property(e => e.EmailIntentado).HasMaxLength(500);
-            entity.Property(e => e.Fase).HasMaxLength(20);
-            entity.Property(e => e.MotivoFallo).HasMaxLength(50);
-            entity.Property(e => e.IpOrigen).HasMaxLength(45);
-            entity.Property(e => e.UserAgent).HasMaxLength(256);
-            entity.Property(e => e.IntentoUtc)
-                .HasColumnType("datetime2(3)")
-                .HasDefaultValueSql("(sysutcdatetime())");
-
-            // Sin relación FK con Usuarios a propósito: el registro de
-            // auditoría debe sobrevivir al borrado físico de un usuario
-            // (UsuarioId es informativo).
         });
 
         modelBuilder.Entity<Roles>(entity =>

@@ -1,0 +1,128 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Nueva orden de compra - GestorInventario";
+}
+
+<div class="row justify-content-center my-5">
+    <div class="col-12 col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-primary">Nueva orden de compra</h1>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Volver
+            </a>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form asp-action="Crear" method="post" id="formCrearOrden">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Proveedor</label>
+                        <select name="IdProveedor" class="form-select" required>
+                            <option value="">Seleccione un proveedor...</option>
+                            @foreach (var item in (IEnumerable<SelectListItem>?)ViewBag.Proveedores ?? Enumerable.Empty<SelectListItem>())
+                            {
+                                <option value="@item.Value">@item.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <input type="hidden" name="Currency" value="EUR" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Líneas de la orden</label>
+                        <div id="lineasContainer">
+                            <div class="row g-2 align-items-end mb-2 linea-row">
+                                <div class="col-12 col-md-6">
+                                    <select name="Lineas[0].IdProducto" class="form-select" required>
+                                        <option value="">Seleccione un producto...</option>
+                                        @foreach (var item in (IEnumerable<SelectListItem>?)ViewBag.Productos ?? Enumerable.Empty<SelectListItem>())
+                                        {
+                                            <option value="@item.Value">@item.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small text-muted mb-1">Cantidad</label>
+                                    <input type="number" name="Lineas[0].Cantidad" class="form-control" min="1" value="1" required />
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small text-muted mb-1">Coste unit.</label>
+                                    <input type="number" name="Lineas[0].CostoUnitario" class="form-control" min="0.01" step="0.01" placeholder="0.00" required />
+                                </div>
+                                <div class="col-12 col-md-2">
+                                    <button type="button" class="btn btn-outline-danger w-100 quitar-linea" title="Quitar línea">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" id="btnAddLinea" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-plus-lg me-1"></i>Añadir línea
+                        </button>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Notas (opcional)</label>
+                        <textarea name="Notas" class="form-control" rows="2" maxlength="500"
+                                  placeholder="Condiciones de entrega, acuerdos..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle me-1"></i>Crear orden de compra
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const container = document.getElementById('lineasContainer');
+            const btnAdd = document.getElementById('btnAddLinea');
+            if (!container || !btnAdd) return;
+            let nextIndex = 1;
+
+            btnAdd.addEventListener('click', function () {
+                const template = container.querySelector('.linea-row');
+                if (!template) return;
+                const clone = template.cloneNode(true);
+                clone.querySelectorAll('[name]').forEach(function (el) {
+                    el.name = el.name.replace('Lineas[0]', 'Lineas[' + nextIndex + ']');
+                });
+                const cantidad = clone.querySelector('[name$=".Cantidad"]');
+                if (cantidad) cantidad.value = '1';
+                const costo = clone.querySelector('[name$=".CostoUnitario"]');
+                if (costo) costo.value = '';
+                container.appendChild(clone);
+                nextIndex++;
+            });
+
+            container.addEventListener('click', function (e) {
+                const btn = e.target.closest('.quitar-linea');
+                if (!btn) return;
+                const rows = container.querySelectorAll('.linea-row');
+                if (rows.length <= 1) return; // siempre queda al menos una línea
+                btn.closest('.linea-row').remove();
+            });
+
+            // Renumerar TODAS las filas antes de enviar: si se borra una fila
+            // del medio quedan indices con huecos (0, 2, 3...) y el binder de
+            // listas de ASP.NET Core para en el primer indice ausente,
+            // descartando en silencio las filas posteriores al hueco.
+            const form = document.getElementById('formCrearOrden');
+            if (form) {
+                form.addEventListener('submit', function () {
+                    container.querySelectorAll('.linea-row').forEach(function (row, i) {
+                        row.querySelectorAll('[name]').forEach(function (el) {
+                            el.name = el.name.replace(/Lineas\[\d+\]/, 'Lineas[' + i + ']');
+                        });
+                    });
+                });
+            }
+        })();
+    </script>
+}

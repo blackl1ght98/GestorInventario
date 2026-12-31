@@ -11,6 +11,7 @@ namespace GestorInventario.Application.Interfaces.Data
         IProviderRepository ProviderRepository { get; }
         public IPedidoRepository PedidoRepository { get;}
         public IProductRepository ProductRepository { get; }
+        IOrdenCompraRepository OrdenCompraRepository { get; }
        
        
     }
