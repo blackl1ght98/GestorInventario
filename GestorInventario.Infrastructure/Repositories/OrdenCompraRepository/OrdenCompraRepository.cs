@@ -21,6 +21,7 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
             await _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
                 .Include(o => o.DetalleOrdenCompra).ThenInclude(d => d.IdProductoNavigation)
+                .Include(o => o.MensajesOrdenCompra).ThenInclude(m => m.IdUsuarioAutorNavigation)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(o => o.Id == id);
 
@@ -82,6 +83,7 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
                
                 return await _context.ExecuteInTransactionAsync(async () =>
                 {
+                   
                     await _context.UpdateEntityAsync(orden);
                     return OperationResult<OrdenesCompra>.Ok(orden, "Orden de compra actualizada");
                 });
@@ -98,8 +100,11 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
         public async Task<List<OrdenesCompra>> ObtenerOrdenesParaProveedorAsync(int idUsuario, string? estado = null)
         {
             
+            // El Include de lineas alimenta la columna de progreso/lineas del
+            // listado del portal: sin el, Lineas llegaba vacia y se mostraba 0.
             IQueryable<OrdenesCompra> query = _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
+                .Include(o => o.DetalleOrdenCompra)
                 .AsNoTracking()
                 .Where(o => o.IdProveedorNavigation.IdUsuario == idUsuario);
 
@@ -113,6 +118,7 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
             await _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
                 .Include(o => o.DetalleOrdenCompra).ThenInclude(d => d.IdProductoNavigation)
+                .Include(o => o.MensajesOrdenCompra).ThenInclude(m => m.IdUsuarioAutorNavigation)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(o => o.Id == idOrden
                     && o.IdProveedorNavigation.IdUsuario == idUsuario);
@@ -126,51 +132,52 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
         public async Task<bool> EsProveedorAsync(int idUsuario) =>
             await _context.Proveedores.AnyAsync(p => p.IdUsuario == idUsuario);
 
-        // --- Gestión interna  ---
+     
 
-        public async Task<OperationResult<string>> RecibirOrdenAsync(
-            OrdenesCompra orden, IReadOnlyDictionary<int, int> cantidadesRecibidasPorLinea)
+      
+
+        // --- Respuesta del proveedor y mensajes (ronda 3) ---
+        public async Task<OrdenesCompra?> ObtenerOrdenParaResponderAsync(int idOrden, int idUsuario) =>
+            await _context.OrdenesCompra
+                .Include(o => o.IdProveedorNavigation)
+                .Include(o => o.DetalleOrdenCompra)
+                .Include(o => o.MensajesOrdenCompra)
+                .FirstOrDefaultAsync(o => o.Id == idOrden && o.IdProveedorNavigation.IdUsuario == idUsuario);
+        public async Task<OrdenesCompra?> ObtenerOrdenParaAgregarAsync(int idOrden, int idUsuario) =>
+            await _context.OrdenesCompra
+                .Include(o => o.IdProveedorNavigation)
+                .Include(o => o.DetalleOrdenCompra)
+                .Include(o => o.MensajesOrdenCompra).ThenInclude(m => m.IdUsuarioAutorNavigation)
+                .FirstOrDefaultAsync(o => o.Id == idOrden
+                    && o.IdProveedorNavigation.IdUsuario == idUsuario);
+        public async Task<OperationResult<string>> ActualizarOrdenCompraAsync(OrdenesCompra compra)
         {
             try
             {
-              
                 return await _context.ExecuteInTransactionAsync(async () =>
                 {
-                    foreach (var (idLinea, recibida) in cantidadesRecibidasPorLinea)
-                    {
-                        if (recibida <= 0) continue;
-
-                        var linea = orden.DetalleOrdenCompra.FirstOrDefault(d => d.Id == idLinea);
-                        if (linea is null) continue; // defensivo: el servicio ya valido
-
-                        linea.CantidadRecibida += recibida;
-
-                        var producto = await _context.Productos
-                            .FirstOrDefaultAsync(p => p.Id == linea.IdProducto);
-                        if (producto is null) continue; // defensivo: el servicio ya valido
-
-                        // Coste medio ponderado: (stock_viejo * coste_viejo +
-                        // recibido * coste_unit) / stock_nuevo. Sin stock
-                        // previo, el coste pasa a ser el de la compra.
-                        var stockAntes = producto.Cantidad;
-                        var stockNuevo = stockAntes + recibida;
-                        producto.Cantidad = stockNuevo;
-                        producto.CostoPromedio = stockNuevo > 0
-                            ? Math.Round((stockAntes * producto.CostoPromedio + recibida * linea.CostoUnitario) / stockNuevo, 2)
-                            : linea.CostoUnitario;
-
-                        await _context.UpdateEntityAsync(producto);
-                    }
-
-                    orden.FechaModificacion = DateTime.Now;
-                    await _context.UpdateEntityAsync(orden);
-                    return OperationResult<string>.Ok("Recepcion registrada");
+                    await _context.UpdateEntityAsync(compra);
+                    return OperationResult<string>.Ok("Mensaje registrado");
                 });
             }
             catch (DbUpdateException ex)
             {
-                return OperationResult<string>.Fail(
-                    $"No se pudo registrar la recepcion: {ex.Message}");
+                return OperationResult<string>.Fail($"No se pudo registrar el mensaje: {ex.Message}");
+            }
+        }
+        public async Task<OperationResult<string>> AgregarMensajeAsync(MensajesOrdenCompra mensaje)
+        {
+            try
+            {
+                return await _context.ExecuteInTransactionAsync(async () =>
+                {
+                    await _context.AddEntityAsync(mensaje);
+                    return OperationResult<string>.Ok("Mensaje registrado");
+                });
+            }
+            catch (DbUpdateException ex)
+            {
+                return OperationResult<string>.Fail($"No se pudo registrar el mensaje: {ex.Message}");
             }
         }
     }

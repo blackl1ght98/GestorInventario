@@ -33,5 +33,17 @@ public record OrdenCompraDetalleDto
 
     public string? Notas { get; init; }
 
+    // --- Respuesta del proveedor (ronda 3) ---
+
+    /// <summary>Confirmada u Observada; null = el proveedor aún no responde.</summary>
+    public string? RespuestaProveedor { get; init; }
+
+    public DateTime? FechaRespuestaProveedor { get; init; }
+
+    public string? ComentarioRespuestaProveedor { get; init; }
+
+    /// <summary>Hilo de mensajes proveedor <-> tienda, en orden cronológico.</summary>
+    public List<MensajeOrdenCompraDto> Mensajes { get; init; } = new();
+
     public List<LineaOrdenCompraDetalleDto> Lineas { get; init; } = new();
 }

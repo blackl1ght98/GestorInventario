@@ -1,7 +1,10 @@
 using GestorInventario.Application.DTOS.OrdenCompra;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Services;
+using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Extensions;
+using GestorInventario.Mappers;
+using GestorInventario.ViewModels.OrdenCompra;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,11 +23,16 @@ namespace GestorInventario.Controllers.OrdenCompraController
     {
         private readonly IOrdenCompraService _ordenCompraService;
         private readonly IProductRepository _productRepository;
+        private readonly ICurrentUserAccessor _currentUser;
 
-        public OrdenCompraController(IOrdenCompraService ordenCompraService, IProductRepository productRepository)
+        public OrdenCompraController(
+            IOrdenCompraService ordenCompraService,
+            IProductRepository productRepository,
+            ICurrentUserAccessor currentUser)
         {
             _ordenCompraService = ordenCompraService;
             _productRepository = productRepository;
+            _currentUser = currentUser;
         }
 
         // GET: /OrdenCompra
@@ -34,7 +42,8 @@ namespace GestorInventario.Controllers.OrdenCompraController
             var resultado = await _ordenCompraService.ObtenerOrdenesCompraAsync(idProveedor, estado);
             ViewData["Estado"] = estado;
             ViewData["IdProveedor"] = idProveedor?.ToString();
-            return View(resultado.Success ? resultado.Data! : new List<OrdenCompraDetalleDto>());
+            var ordenes = resultado.Success ? resultado.Data! : new List<OrdenCompraDetalleDto>();
+            return View(ordenes.Select(o => o.ToListaViewModel()).ToList());
         }
 
         // GET: /OrdenCompra/Crear
@@ -68,7 +77,7 @@ namespace GestorInventario.Controllers.OrdenCompraController
             if (!resultado.Success || resultado.Data is null)
                 return NotFound();
 
-            return View(resultado.Data);
+            return View(resultado.Data.ToDetalleViewModel());
         }
 
         // POST: /OrdenCompra/Recibir/5
@@ -96,6 +105,18 @@ namespace GestorInventario.Controllers.OrdenCompraController
             else
                 TempData["ErrorMessage"] = resultado.Message;
 
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+
+        // POST: /OrdenCompra/Comentar/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Comentar(int id, string texto)
+        {
+            var idUsuario = _currentUser.GetCurrentUserId();
+     
+            var resultado = await _ordenCompraService.AgregarMensajeAsync(id, idUsuario, texto, esProveedor: false);
+            TempData[resultado.Success ? "SuccessMessage" : "ErrorMessage"] = resultado.Message;
             return RedirectToAction(nameof(Detalle), new { id });
         }
 

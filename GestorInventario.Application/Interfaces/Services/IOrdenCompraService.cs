@@ -1,4 +1,5 @@
 using GestorInventario.Application.DTOS.OrdenCompra;
+using GestorInventario.Domain.enums.OrdenCompra;
 using GestorInventario.Shared.Utilities;
 
 namespace GestorInventario.Application.Interfaces.Services
@@ -30,5 +31,23 @@ namespace GestorInventario.Application.Interfaces.Services
         Task<OperationResult<OrdenCompraDetalleDto>> RecibirOrdenCompraAsync(int idOrden, List<LineaRecibidaDto> recepciones);
 
         Task<OperationResult<List<OrdenCompraDetalleDto>>> ObtenerOrdenesCompraAsync(int? idProveedor = null, string? estado = null);
+
+        // --- Respuesta del proveedor y mensajes (ronda 3) ---
+
+        /// <summary>
+        /// El proveedor confirma u objeta la orden (Observada exige motivo).
+        /// Anti-IDOR: la orden se trae con query acotada al proveedor del
+        /// usuario de sesion. Ventana de respuesta: Pendiente/ParcialRecibida.
+        /// </summary>
+        Task<OperationResult<OrdenCompraDetalleDto>> ResponderOrdenAsync(
+            int idOrden, int idUsuario, TipoRespuestaProveedor respuesta, string? comentario);
+
+        /// <summary>
+        /// Mensaje del hilo de la orden. esProveedor=true valida la propiedad
+        /// via query anti-IDOR; esProveedor=false exige IsAdmin() (defensa en
+        /// profundidad; el controller interno ya lleva la politica EsAdministrador).
+        /// </summary>
+        Task<OperationResult<OrdenCompraDetalleDto>> AgregarMensajeAsync(
+            int idOrden, int idUsuario, string texto, bool esProveedor);
     }
 }

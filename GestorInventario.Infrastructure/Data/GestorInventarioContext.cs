@@ -18,6 +18,8 @@ public partial class GestorInventarioContext : DbContext
 
     public virtual DbSet<LogRembolso> LogRembolso { get; set; }
 
+    public virtual DbSet<MensajesOrdenCompra> MensajesOrdenCompra { get; set; }
+
     public virtual DbSet<Moneda> Moneda { get; set; }
 
     public virtual DbSet<Notificacion> Notificacion { get; set; }
@@ -128,6 +130,26 @@ public partial class GestorInventarioContext : DbContext
                 .IsUnicode(false);
         });
 
+        modelBuilder.Entity<MensajesOrdenCompra>(entity =>
+        {
+            entity.HasIndex(e => e.IdOrdenCompra, "IX_MensajesOrdenCompra_IdOrdenCompra");
+
+            entity.Property(e => e.FechaCreacion)
+                .HasDefaultValueSql("(getdate())", "DF_MensajesOrdenCompra_FechaCreacion")
+                .HasColumnType("datetime");
+            entity.Property(e => e.Texto).HasMaxLength(1000);
+
+            entity.HasOne(d => d.IdOrdenCompraNavigation).WithMany(p => p.MensajesOrdenCompra)
+                .HasForeignKey(d => d.IdOrdenCompra)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MensajesOrdenCompra_OrdenesCompra");
+
+            entity.HasOne(d => d.IdUsuarioAutorNavigation).WithMany(p => p.MensajesOrdenCompra)
+                .HasForeignKey(d => d.IdUsuarioAutor)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MensajesOrdenCompra_Usuarios");
+        });
+
         modelBuilder.Entity<Moneda>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Moneda__3214EC0783509138");
@@ -169,6 +191,7 @@ public partial class GestorInventarioContext : DbContext
 
             entity.HasIndex(e => e.NumeroOrden, "UX_OrdenesCompra_NumeroOrden").IsUnique();
 
+            entity.Property(e => e.ComentarioRespuestaProveedor).HasMaxLength(500);
             entity.Property(e => e.Currency)
                 .HasMaxLength(10)
                 .HasDefaultValue("EUR", "DF_OrdenesCompra_Currency");
@@ -181,9 +204,11 @@ public partial class GestorInventarioContext : DbContext
                 .HasDefaultValueSql("(getdate())", "DF_OrdenesCompra_FechaOrden")
                 .HasColumnType("datetime");
             entity.Property(e => e.FechaRecepcion).HasColumnType("datetime");
+            entity.Property(e => e.FechaRespuestaProveedor).HasColumnType("datetime");
             entity.Property(e => e.Iva).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Notas).HasMaxLength(500);
             entity.Property(e => e.NumeroOrden).HasMaxLength(20);
+            entity.Property(e => e.RespuestaProveedor).HasMaxLength(30);
             entity.Property(e => e.Subtotal).HasColumnType("decimal(18, 2)");
             entity.Property(e => e.Total).HasColumnType("decimal(18, 2)");
 

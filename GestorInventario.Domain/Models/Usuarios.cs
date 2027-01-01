@@ -49,6 +49,8 @@ public partial class Usuarios
 
     public virtual Roles IdRolNavigation { get; set; } = null!;
 
+    public virtual ICollection<MensajesOrdenCompra> MensajesOrdenCompra { get; set; } = new List<MensajesOrdenCompra>();
+
     public virtual ICollection<Notificacion> Notificacion { get; set; } = new List<Notificacion>();
 
     public virtual ICollection<OrdenesCompra> OrdenesCompra { get; set; } = new List<OrdenesCompra>();

@@ -110,6 +110,7 @@ namespace GestorInventario.Application.Services.OrdenCompra
                 IdUsuarioCreador = usuarioCreador,
                 Notas = dto.Notas,
                 FechaCreacion = DateTime.Now,
+                
                 DetalleOrdenCompra = dto.Lineas.Select(l => new DetalleOrdenCompra
                 {
                     IdProducto = l.IdProducto,
@@ -165,7 +166,7 @@ namespace GestorInventario.Application.Services.OrdenCompra
             return OperationResult<OrdenCompraDetalleDto>.Ok(MapearDetalle(orden));
         }
 
-        // --- Portal del proveedor  ---
+        
 
         public async Task<bool> EsProveedorAsync(int idUsuario) =>
             idUsuario > 0 && await _ordenRepository.EsProveedorAsync(idUsuario);
@@ -178,8 +179,7 @@ namespace GestorInventario.Application.Services.OrdenCompra
 
         public async Task<OperationResult<OrdenCompraDetalleDto>> ObtenerDetallePortalAsync(int idOrden, int idUsuario)
         {
-            // El repositorio filtra por el usuario de sesion: una orden de
-            // otro proveedor no llega a devolverse (anti-IDOR por construccion).
+            
             var orden = await _ordenRepository.ObtenerOrdenParaProveedorAsync(idOrden, idUsuario);
             if (orden is null)
                 return OperationResult<OrdenCompraDetalleDto>.Fail(
@@ -188,7 +188,7 @@ namespace GestorInventario.Application.Services.OrdenCompra
             return OperationResult<OrdenCompraDetalleDto>.Ok(MapearDetalle(orden));
         }
 
-        // --- Gestión interna --------------------------------------
+       
 
         /// <summary>
         /// Registra una recepción (posiblemente parcial): el repositorio
@@ -243,21 +243,153 @@ namespace GestorInventario.Application.Services.OrdenCompra
             if (todoCompleto)
                 orden.FechaRecepcion = DateTime.Now;
 
-            var resultado = await _ordenRepository.RecibirOrdenAsync(orden, cantidades);
-            if (!resultado.Success)
-            {
-                _logger.LogError("Fallo al registrar la recepcion de la orden {Id}: {Mensaje}", idOrden, resultado.Message);
-                return OperationResult<OrdenCompraDetalleDto>.Fail(resultado.Message);
-            }
+            await AplicarRecepcionAsync(orden, cantidades);
+            
 
             return OperationResult<OrdenCompraDetalleDto>.Ok(
                 MapearDetalle(orden), "Recepcion registrada correctamente");
         }
+        private async Task AplicarRecepcionAsync(OrdenesCompra orden, IReadOnlyDictionary<int, int> cantidadesRecibidasPorLinea)
+        {
+            foreach (var (idLinea, recibida) in cantidadesRecibidasPorLinea)
+            {
+                if (recibida <= 0) continue;
 
+                var linea = orden.DetalleOrdenCompra.FirstOrDefault(d => d.Id == idLinea);
+                if (linea is null) continue;
+
+                linea.CantidadRecibida += recibida;
+
+                var producto = await _productRepository.ObtenerProductoPorIdAsync(linea.IdProducto);
+                if (producto is null) continue;
+
+                
+                var stockAntes = producto.Cantidad;
+                var stockNuevo = stockAntes + recibida;
+                producto.Cantidad = stockNuevo;
+                producto.CostoPromedio = stockNuevo > 0
+                    ? Math.Round((stockAntes * producto.CostoPromedio + recibida * linea.CostoUnitario) / stockNuevo, 2)
+                    : linea.CostoUnitario;
+
+                await _ordenRepository.ActualizarOrdenCompraAsync(orden);
+            }
+        }
         public async Task<OperationResult<List<OrdenCompraDetalleDto>>> ObtenerOrdenesCompraAsync(int? idProveedor = null, string? estado = null)
         {
             var ordenes = await _ordenRepository.ObtenerOrdenesAsync(idProveedor, estado);
             return OperationResult<List<OrdenCompraDetalleDto>>.Ok(ordenes.Select(MapearDetalle).ToList());
+        }
+
+        // --- Respuesta del proveedor y mensajes  -------------------
+
+        /// <summary>
+        /// El proveedor confirma u objeta la orden. Observada exige motivo.
+        /// Anti-IDOR: la orden se trae acotada al proveedor del usuario de
+        /// sesion. Ventana de respuesta: Pendiente/ParcialRecibida (en
+        /// Recibida/Cancelada ya no hay nada que confirmar u objetar).
+        /// </summary>
+        public async Task<OperationResult<OrdenCompraDetalleDto>> ResponderOrdenAsync(
+            int idOrden, int idUsuario, TipoRespuestaProveedor respuesta, string? comentario)
+        {
+            var orden = await _ordenRepository.ObtenerOrdenParaResponderAsync(idOrden, idUsuario);
+            if (orden is null)
+                return OperationResult<OrdenCompraDetalleDto>.Fail(
+                    "Orden de compra no encontrada o no pertenece a tu empresa.");
+
+            var respondible = orden.Estado == EstadoOrdenCompra.Pendiente.ToString()
+                || orden.Estado == EstadoOrdenCompra.ParcialRecibida.ToString();
+            if (!respondible)
+                return OperationResult<OrdenCompraDetalleDto>.Fail(
+                    $"La respuesta solo está disponible en ordenes Pendiente o ParcialRecibida (estado actual: {orden.Estado}).");
+
+            var comentarioLimpio = comentario?.Trim();
+            if (respuesta == TipoRespuestaProveedor.Observada && string.IsNullOrWhiteSpace(comentarioLimpio))
+                return OperationResult<OrdenCompraDetalleDto>.Fail(
+                    "Para observar la orden debes indicar el motivo en el comentario.");
+
+            if (comentarioLimpio is { Length: > 500 })
+                return OperationResult<OrdenCompraDetalleDto>.Fail(
+                    "El comentario no puede superar los 500 caracteres.");
+
+            orden.RespuestaProveedor = respuesta.ToString();
+            orden.FechaRespuestaProveedor = DateTime.Now;
+            orden.ComentarioRespuestaProveedor =
+                string.IsNullOrWhiteSpace(comentarioLimpio) ? null : comentarioLimpio;
+
+            var resultado = await _ordenRepository.ActualizarOrdenAsync(orden);
+            if (!resultado.Success)
+            {
+                _logger.LogError("Fallo al guardar la respuesta a la orden {Id}: {Mensaje}", idOrden, resultado.Message);
+                return OperationResult<OrdenCompraDetalleDto>.Fail(resultado.Message);
+            }
+
+            await NotificarRespuestaAsync(orden);
+
+            // La query de ObtenerOrdenParaAgregarAsync ya trae lineas,
+            // proveedor y mensajes: el DTO queda completo sin re-consulta.
+            return OperationResult<OrdenCompraDetalleDto>.Ok(
+                MapearDetalle(orden),
+                respuesta == TipoRespuestaProveedor.Confirmada
+                    ? "Orden confirmada correctamente. La tienda recibirá una notificación."
+                    : "Observación registrada. La tienda recibirá una notificación con el motivo.");
+        }
+
+        /// <summary>
+        /// Mensaje del hilo de la orden. Proveedor: propiedad validada por
+        /// query anti-IDOR. Interna: requiere IsAdmin() (defensa en
+        /// profundidad; el controller ya lleva la politica EsAdministrador).
+        /// </summary>
+        public async Task<OperationResult<OrdenCompraDetalleDto>> AgregarMensajeAsync(
+            int idOrden, int idUsuario, string texto, bool esProveedor)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+                return OperationResult<OrdenCompraDetalleDto>.Fail("El mensaje no puede estar vacío.");
+
+            if (texto.Trim().Length > 1000)
+                return OperationResult<OrdenCompraDetalleDto>.Fail("El mensaje no puede superar los 1000 caracteres.");
+
+            OrdenesCompra? orden;
+            if (esProveedor)
+            {
+                orden = await _ordenRepository.ObtenerOrdenParaAgregarAsync(idOrden, idUsuario);
+                if (orden is null)
+                    return OperationResult<OrdenCompraDetalleDto>.Fail(
+                        "Orden de compra no encontrada o no pertenece a tu empresa.");
+            }
+            else
+            {
+                if (!_currentUser.IsAdmin())
+                    return OperationResult<OrdenCompraDetalleDto>.Fail("No autorizado para comentar en esta orden.");
+
+                orden = await _ordenRepository.ObtenerOrdenParaModificarAsync(idOrden);
+                if (orden is null)
+                    return OperationResult<OrdenCompraDetalleDto>.Fail("Orden de compra no encontrada.");
+            }
+
+            var resultado = await _ordenRepository.AgregarMensajeAsync(new MensajesOrdenCompra
+            {
+                IdOrdenCompra = idOrden,
+                IdUsuarioAutor = idUsuario,
+                EsProveedor = esProveedor,
+                Texto = texto.Trim(),
+                FechaCreacion = DateTime.Now
+            });
+            if (!resultado.Success)
+            {
+                _logger.LogError("Fallo al guardar el mensaje de la orden {Id}: {Mensaje}", idOrden, resultado.Message);
+                return OperationResult<OrdenCompraDetalleDto>.Fail(resultado.Message);
+            }
+
+            await NotificarMensajeAsync(orden, esProveedor);
+
+            // Re-consulta para devolver el detalle completo: la instancia
+            // rastreada no incluye el mensaje recién agregado en su coleccion.
+            var detalle = esProveedor
+                ? await _ordenRepository.ObtenerOrdenParaProveedorAsync(idOrden, idUsuario)
+                : await _ordenRepository.ObtenerOrdenConDetallesAsync(idOrden);
+            return OperationResult<OrdenCompraDetalleDto>.Ok(
+                detalle is null ? MapearDetalle(orden) : MapearDetalle(detalle),
+                "Mensaje enviado correctamente.");
         }
 
       
@@ -289,6 +421,77 @@ namespace GestorInventario.Application.Services.OrdenCompra
             catch (Exception ex)
             {
                 _logger.LogError(ex, "No se pudo notificar la orden {NumeroOrden} al proveedor", orden.NumeroOrden);
+            }
+        }
+
+        /// <summary>
+        /// Notifica al creador de la orden que el proveedor respondio
+        /// (Confirmada -> Success; Observada -> Warning con el motivo).
+        /// Fail-open: si falla, la respuesta NO se pierde.
+        /// </summary>
+        private async Task NotificarRespuestaAsync(OrdenesCompra orden)
+        {
+            try
+            {
+                var confirmada = orden.RespuestaProveedor == TipoRespuestaProveedor.Confirmada.ToString();
+                await _notificationRepository.CrearNotificacionAsync(new Notificacion
+                {
+                    UsuarioId = orden.IdUsuarioCreador,
+                    Titulo = confirmada ? "Proveedor confirmó la orden" : "El proveedor observó la orden",
+                    Mensaje = confirmada
+                        ? $"El proveedor confirmó la orden {orden.NumeroOrden}."
+                        : $"El proveedor observó la orden {orden.NumeroOrden}: {orden.ComentarioRespuestaProveedor}",
+                    Tipo = (confirmada ? TipoNotificacion.Success : TipoNotificacion.Warning).ToString(),
+                    Leida = false,
+                    FechaCreacion = DateTime.Now
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "No se pudo notificar la respuesta a la orden {NumeroOrden}", orden.NumeroOrden);
+            }
+        }
+
+        /// <summary>
+        /// Notifica el mensaje del hilo: proveedor -> tienda avisa al creador;
+        /// tienda -> proveedor avisa a los usuarios vinculados. Fail-open.
+        /// </summary>
+        private async Task NotificarMensajeAsync(OrdenesCompra orden, bool esProveedor)
+        {
+            try
+            {
+                if (esProveedor)
+                {
+                    await _notificationRepository.CrearNotificacionAsync(new Notificacion
+                    {
+                        UsuarioId = orden.IdUsuarioCreador,
+                        Titulo = "Nuevo mensaje del proveedor",
+                        Mensaje = $"El proveedor escribió sobre la orden {orden.NumeroOrden}.",
+                        Tipo = TipoNotificacion.Info.ToString(),
+                        Leida = false,
+                        FechaCreacion = DateTime.Now
+                    });
+                }
+                else
+                {
+                    var usuarios = await _ordenRepository.ObtenerUsuariosPorProveedorAsync(orden.IdProveedor);
+                    foreach (var usuarioId in usuarios)
+                    {
+                        await _notificationRepository.CrearNotificacionAsync(new Notificacion
+                        {
+                            UsuarioId = usuarioId,
+                            Titulo = "Nuevo mensaje de la tienda",
+                            Mensaje = $"La tienda escribió sobre la orden {orden.NumeroOrden}.",
+                            Tipo = TipoNotificacion.Info.ToString(),
+                            Leida = false,
+                            FechaCreacion = DateTime.Now
+                        });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "No se pudo notificar el mensaje de la orden {NumeroOrden}", orden.NumeroOrden);
             }
         }
 
@@ -324,6 +527,22 @@ namespace GestorInventario.Application.Services.OrdenCompra
             Total = orden.Total,
             IdUsuarioCreador = orden.IdUsuarioCreador,
             Notas = orden.Notas,
+            RespuestaProveedor = orden.RespuestaProveedor,
+            FechaRespuestaProveedor = orden.FechaRespuestaProveedor,
+            ComentarioRespuestaProveedor = orden.ComentarioRespuestaProveedor,
+            Mensajes = orden.MensajesOrdenCompra
+                .OrderBy(m => m.FechaCreacion)
+                .Select(m => new MensajeOrdenCompraDto
+                {
+                    Id = m.Id,
+                    IdOrdenCompra = m.IdOrdenCompra,
+                    Autor = m.EsProveedor
+                        ? (orden.IdProveedorNavigation?.NombreProveedor ?? "Proveedor")
+                        : (m.IdUsuarioAutorNavigation?.NombreCompleto ?? "Administración"),
+                    EsProveedor = m.EsProveedor,
+                    Texto = m.Texto,
+                    FechaCreacion = m.FechaCreacion
+                }).ToList(),
             Lineas = orden.DetalleOrdenCompra
                 .OrderBy(d => d.Id)
                 .Select(d => new LineaOrdenCompraDetalleDto

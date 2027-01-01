@@ -29,9 +29,6 @@ public partial class Productos
 
     public string CodigoBarrasImagen { get; set; } = null!;
 
-    // Coste medio (compra) para la valoracion del inventario: se actualiza
-    // por media ponderada al recibir mercancia (ordenes de compra, ronda 2).
-    // Columna anadida por anadir_costo_promedio_productos.sql (DB-first).
     public decimal CostoPromedio { get; set; }
 
     public virtual ICollection<DetalleOrdenCompra> DetalleOrdenCompra { get; set; } = new List<DetalleOrdenCompra>();

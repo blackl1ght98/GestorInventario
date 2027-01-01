@@ -2,6 +2,7 @@ using GestorInventario.Application.DTOS.OrdenCompra;
 using GestorInventario.Application.Interfaces.Repositories;
 using GestorInventario.Application.Interfaces.Web;
 using GestorInventario.Application.Services.OrdenCompra;
+using GestorInventario.Domain.enums.OrdenCompra;
 using GestorInventario.Domain.Models;
 using GestorInventario.Shared.Utilities;
 using Microsoft.Extensions.Logging;
@@ -376,19 +377,28 @@ public class OrdenCompraServiceTests
 
     // --- Recepción (ronda 2) ------------------------------------------------
 
+    // Nueva logica: el servicio aplica la recepcion en AplicarRecepcionAsync
+    // (stock + coste medio ponderado) y persiste via ActualizarOrdenCompraAsync.
     private void SetupRecibirOk() =>
-        _ordenes.Setup(r => r.RecibirOrdenAsync(It.IsAny<OrdenesCompra>(), It.IsAny<IReadOnlyDictionary<int, int>>()))
+        _ordenes.Setup(r => r.ActualizarOrdenCompraAsync(It.IsAny<OrdenesCompra>()))
             .ReturnsAsync(OperationResult<string>.Ok("ok"));
+
+    // Producto rastreado que devuelve el repositorio de productos al recibir:
+    // el servicio lo modifica (Cantidad / CostoPromedio) dentro del servicio.
+    private Productos SetupProductoRastreado(int id, int cantidad, decimal costoPromedio)
+    {
+        var producto = new Productos { Id = id, Cantidad = cantidad, CostoPromedio = costoPromedio };
+        _productos.Setup(p => p.ObtenerProductoPorIdAsync(id)).ReturnsAsync(producto);
+        return producto;
+    }
 
     [Fact]
     public async Task RecibirOrdenCompraAsync_TodoPedido_PasaARecibidaConFecha()
     {
-        var orden = OrdenPendienteConUnaLinea(); // linea: cantidad 1
+        var orden = OrdenPendienteConUnaLinea(); // linea 1: producto 10, cantidad 1
         _ordenes.Setup(r => r.ObtenerOrdenParaModificarAsync(42)).ReturnsAsync(orden);
-        IReadOnlyDictionary<int, int>? cantidadesCapturadas = null;
-        _ordenes.Setup(r => r.RecibirOrdenAsync(It.IsAny<OrdenesCompra>(), It.IsAny<IReadOnlyDictionary<int, int>>()))
-            .Callback<OrdenesCompra, IReadOnlyDictionary<int, int>>((o, c) => cantidadesCapturadas = c)
-            .ReturnsAsync(OperationResult<string>.Ok("ok"));
+        var producto = SetupProductoRastreado(10, 0, 0m);
+        SetupRecibirOk();
 
         var resultado = await _sut.RecibirOrdenCompraAsync(42, new List<LineaRecibidaDto>
         {
@@ -398,8 +408,71 @@ public class OrdenCompraServiceTests
         Assert.True(resultado.Success);
         Assert.Equal("Recibida", orden.Estado);
         Assert.NotNull(orden.FechaRecepcion);
-        Assert.NotNull(cantidadesCapturadas);
-        Assert.Equal(1, cantidadesCapturadas![1]);
+        Assert.Equal(1, orden.DetalleOrdenCompra.First(d => d.Id == 1).CantidadRecibida);
+        Assert.Equal(1, producto.Cantidad); // 0 previo + 1 recibido
+    }
+
+    [Fact]
+    public async Task RecibirOrdenCompraAsync_CalculaCosteMedioPonderado()
+    {
+        // Linea: producto 10, cantidad 1, CostoUnitario 5. Producto con stock
+        // previo 5 a coste 2 -> llega 1 a coste 5 -> (5*2 + 1*5)/6 = 2.5.
+        var orden = OrdenPendienteConUnaLinea();
+        _ordenes.Setup(r => r.ObtenerOrdenParaModificarAsync(42)).ReturnsAsync(orden);
+        var producto = SetupProductoRastreado(10, 5, 2m);
+        SetupRecibirOk();
+
+        var resultado = await _sut.RecibirOrdenCompraAsync(42, new List<LineaRecibidaDto>
+        {
+            new() { IdLinea = 1, CantidadRecibida = 1 }
+        });
+
+        Assert.True(resultado.Success);
+        Assert.Equal(6, producto.Cantidad);         // 5 + 1
+        Assert.Equal(2.5m, producto.CostoPromedio); // media ponderada
+    }
+
+    [Fact]
+    public async Task RecibirOrdenCompraAsync_SinStockPrevio_CosteIgualALaCompra()
+    {
+        var orden = OrdenPendienteConUnaLinea(); // CostoUnitario 5
+        _ordenes.Setup(r => r.ObtenerOrdenParaModificarAsync(42)).ReturnsAsync(orden);
+        var producto = SetupProductoRastreado(10, 0, 0m);
+        SetupRecibirOk();
+
+        var resultado = await _sut.RecibirOrdenCompraAsync(42, new List<LineaRecibidaDto>
+        {
+            new() { IdLinea = 1, CantidadRecibida = 1 }
+        });
+
+        Assert.True(resultado.Success);
+        Assert.Equal(1, producto.Cantidad);
+        Assert.Equal(5.00m, producto.CostoPromedio); // sin stock previo -> coste de compra
+    }
+
+    [Fact]
+    public async Task RecibirOrdenCompraAsync_SoloAplicaLineasConRecibidaMayorACero()
+    {
+        var orden = OrdenPendienteConUnaLinea(); // linea 1: cantidad 1
+        orden.DetalleOrdenCompra.Add(new DetalleOrdenCompra
+        {
+            Id = 2, IdOrdenCompra = 42, IdProducto = 11,
+            Cantidad = 3, CostoUnitario = 10m, CantidadRecibida = 0, Subtotal = 30m
+        });
+        _ordenes.Setup(r => r.ObtenerOrdenParaModificarAsync(42)).ReturnsAsync(orden);
+        SetupProductoRastreado(10, 0, 0m);
+        SetupProductoRastreado(11, 0, 0m);
+        SetupRecibirOk();
+
+        var resultado = await _sut.RecibirOrdenCompraAsync(42, new List<LineaRecibidaDto>
+        {
+            new() { IdLinea = 1, CantidadRecibida = 1 },
+            new() { IdLinea = 2, CantidadRecibida = 0 }  // se ignora
+        });
+
+        Assert.True(resultado.Success);
+        Assert.Equal(1, orden.DetalleOrdenCompra.First(d => d.Id == 1).CantidadRecibida);
+        Assert.Equal(0, orden.DetalleOrdenCompra.First(d => d.Id == 2).CantidadRecibida);
     }
 
     [Fact]
@@ -412,6 +485,8 @@ public class OrdenCompraServiceTests
             Cantidad = 3, CostoUnitario = 10m, CantidadRecibida = 0, Subtotal = 30m
         });
         _ordenes.Setup(r => r.ObtenerOrdenParaModificarAsync(42)).ReturnsAsync(orden);
+        SetupProductoRastreado(10, 0, 0m);
+        SetupProductoRastreado(11, 0, 0m);
         SetupRecibirOk();
 
         var resultado = await _sut.RecibirOrdenCompraAsync(42, new List<LineaRecibidaDto>
@@ -438,7 +513,7 @@ public class OrdenCompraServiceTests
 
         Assert.False(resultado.Success);
         Assert.Contains("excederia", resultado.Message);
-        _ordenes.Verify(r => r.RecibirOrdenAsync(It.IsAny<OrdenesCompra>(), It.IsAny<IReadOnlyDictionary<int, int>>()), Times.Never);
+        _ordenes.Verify(r => r.ActualizarOrdenCompraAsync(It.IsAny<OrdenesCompra>()), Times.Never);
     }
 
     [Fact]
@@ -483,5 +558,146 @@ public class OrdenCompraServiceTests
         Assert.True(resultado.Success);
         Assert.Single(resultado.Data!);
         Assert.Single(resultado.Data![0].Lineas);
+    }
+
+    // --- Respuesta del proveedor y mensajes (ronda 3) -----------------------
+
+    [Fact]
+    public async Task ResponderOrdenAsync_Confirma_PoneConfirmadaYNotificaCreador()
+    {
+        var orden = OrdenPendienteConUnaLinea();
+        _ordenes.Setup(r => r.ObtenerOrdenParaResponderAsync(42, 5)).ReturnsAsync(orden);
+        SetupActualizarOrdenOk();
+
+        var resultado = await _sut.ResponderOrdenAsync(42, 5, TipoRespuestaProveedor.Confirmada, null);
+
+        Assert.True(resultado.Success);
+        Assert.Equal("Confirmada", orden.RespuestaProveedor);
+        Assert.NotNull(orden.FechaRespuestaProveedor);
+        Assert.Null(orden.ComentarioRespuestaProveedor);
+        _notificaciones.Verify(n => n.CrearNotificacionAsync(
+            It.Is<Notificacion>(x => x.UsuarioId == 7 && x.Tipo == "Success")), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResponderOrdenAsync_ObservaConMotivo_NotificaWarningConMotivo()
+    {
+        var orden = OrdenPendienteConUnaLinea();
+        _ordenes.Setup(r => r.ObtenerOrdenParaResponderAsync(42, 5)).ReturnsAsync(orden);
+        SetupActualizarOrdenOk();
+
+        var resultado = await _sut.ResponderOrdenAsync(42, 5, TipoRespuestaProveedor.Observada, "Sin stock del producto 10");
+
+        Assert.True(resultado.Success);
+        Assert.Equal("Observada", orden.RespuestaProveedor);
+        Assert.Equal("Sin stock del producto 10", orden.ComentarioRespuestaProveedor);
+        _notificaciones.Verify(n => n.CrearNotificacionAsync(
+            It.Is<Notificacion>(x => x.Tipo == "Warning" && x.Mensaje.Contains("Sin stock"))), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResponderOrdenAsync_ObservaSinComentario_Falla()
+    {
+        var orden = OrdenPendienteConUnaLinea();
+        _ordenes.Setup(r => r.ObtenerOrdenParaResponderAsync(42, 5)).ReturnsAsync(orden);
+
+        var resultado = await _sut.ResponderOrdenAsync(42, 5, TipoRespuestaProveedor.Observada, "   ");
+
+        Assert.False(resultado.Success);
+        Assert.Contains("motivo", resultado.Message);
+        _ordenes.Verify(r => r.ActualizarOrdenAsync(It.IsAny<OrdenesCompra>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ResponderOrdenAsync_OrdenAjena_Falla_AntiIdor()
+    {
+        _ordenes.Setup(r => r.ObtenerOrdenParaResponderAsync(42, 5)).ReturnsAsync((OrdenesCompra?)null);
+
+        var resultado = await _sut.ResponderOrdenAsync(42, 5, TipoRespuestaProveedor.Confirmada, null);
+
+        Assert.False(resultado.Success);
+        Assert.Contains("no pertenece", resultado.Message);
+        _ordenes.Verify(r => r.ActualizarOrdenAsync(It.IsAny<OrdenesCompra>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ResponderOrdenAsync_OrdenRecibida_Falla()
+    {
+        var orden = OrdenPendienteConUnaLinea();
+        orden.Estado = "Recibida";
+        _ordenes.Setup(r => r.ObtenerOrdenParaResponderAsync(42, 5)).ReturnsAsync(orden);
+
+        var resultado = await _sut.ResponderOrdenAsync(42, 5, TipoRespuestaProveedor.Confirmada, null);
+
+        Assert.False(resultado.Success);
+        Assert.Contains("Pendiente o ParcialRecibida", resultado.Message);
+    }
+
+    [Fact]
+    public async Task AgregarMensajeAsync_TextoVacio_Falla()
+    {
+        var resultado = await _sut.AgregarMensajeAsync(42, 5, "  ", esProveedor: true);
+
+        Assert.False(resultado.Success);
+        Assert.Contains("vacío", resultado.Message);
+        _ordenes.Verify(r => r.AgregarMensajeAsync(It.IsAny<MensajesOrdenCompra>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AgregarMensajeAsync_ProveedorOrdenAjena_Falla_AntiIdor()
+    {
+        _ordenes.Setup(r => r.ObtenerOrdenParaAgregarAsync(42, 5)).ReturnsAsync((OrdenesCompra?)null);
+
+        var resultado = await _sut.AgregarMensajeAsync(42, 5, "Hola", esProveedor: true);
+
+        Assert.False(resultado.Success);
+        Assert.Contains("no pertenece", resultado.Message);
+        _ordenes.Verify(r => r.AgregarMensajeAsync(It.IsAny<MensajesOrdenCompra>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AgregarMensajeAsync_Admin_NoEsAdmin_Falla()
+    {
+        _currentUser.Setup(c => c.IsAdmin()).Returns(false);
+
+        var resultado = await _sut.AgregarMensajeAsync(42, 7, "Hola", esProveedor: false);
+
+        Assert.False(resultado.Success);
+        Assert.Contains("No autorizado", resultado.Message);
+        _ordenes.Verify(r => r.AgregarMensajeAsync(It.IsAny<MensajesOrdenCompra>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AgregarMensajeAsync_Proveedor_Valido_AgregaYNotificaCreador()
+    {
+        var orden = OrdenPendienteConUnaLinea();
+        _ordenes.Setup(r => r.ObtenerOrdenParaAgregarAsync(42, 5)).ReturnsAsync(orden);
+        _ordenes.Setup(r => r.AgregarMensajeAsync(It.IsAny<MensajesOrdenCompra>()))
+            .ReturnsAsync(OperationResult<string>.Ok("ok"));
+        _ordenes.Setup(r => r.ObtenerOrdenParaProveedorAsync(42, 5)).ReturnsAsync(orden);
+
+        var resultado = await _sut.AgregarMensajeAsync(42, 5, "Enviamos manana", esProveedor: true);
+
+        Assert.True(resultado.Success);
+        _notificaciones.Verify(n => n.CrearNotificacionAsync(
+            It.Is<Notificacion>(x => x.UsuarioId == 7 && x.Tipo == "Info")), Times.Once);
+    }
+
+    [Fact]
+    public async Task AgregarMensajeAsync_Admin_Valido_NotificaUsuariosProveedor()
+    {
+        var orden = OrdenPendienteConUnaLinea();
+        _currentUser.Setup(c => c.IsAdmin()).Returns(true);
+        _ordenes.Setup(r => r.ObtenerOrdenParaModificarAsync(42)).ReturnsAsync(orden);
+        _ordenes.Setup(r => r.AgregarMensajeAsync(It.IsAny<MensajesOrdenCompra>()))
+            .ReturnsAsync(OperationResult<string>.Ok("ok"));
+        _ordenes.Setup(r => r.ObtenerUsuariosPorProveedorAsync(3)).ReturnsAsync(new List<int> { 5, 6 });
+        _ordenes.Setup(r => r.ObtenerOrdenConDetallesAsync(42)).ReturnsAsync(orden);
+
+        var resultado = await _sut.AgregarMensajeAsync(42, 7, "Recibido de tu parte", esProveedor: false);
+
+        Assert.True(resultado.Success);
+        _notificaciones.Verify(n => n.CrearNotificacionAsync(
+            It.Is<Notificacion>(x => (x.UsuarioId == 5 || x.UsuarioId == 6) && x.Tipo == "Info")), Times.Exactly(2));
     }
 }

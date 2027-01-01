@@ -1,5 +1,8 @@
 using GestorInventario.Application.Interfaces.Services;
 using GestorInventario.Application.Interfaces.Web;
+using GestorInventario.Domain.enums.OrdenCompra;
+using GestorInventario.Mappers;
+using GestorInventario.ViewModels.OrdenCompra;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,7 +38,9 @@ namespace GestorInventario.Controllers.PortalProveedorController
                 return Forbid(); // la autenticación por cookies redirige a AccessDeniedPath
 
             var ordenes = await _ordenCompraService.ObtenerOrdenesPortalAsync(idUsuario);
-            return View(ordenes.Data);
+            var lista = ordenes.Data?.Select(o => o.ToListaViewModel()).ToList()
+                        ?? new List<OrdenCompraListaViewModel>();
+            return View(lista);
         }
 
         // GET: /PortalProveedor/Detalle/5
@@ -51,7 +56,35 @@ namespace GestorInventario.Controllers.PortalProveedorController
             if (!resultado.Success || resultado.Data is null)
                 return NotFound();
 
-            return View(resultado.Data);
+            return View(resultado.Data.ToDetalleViewModel());
+        }
+
+        // POST: /PortalProveedor/Responder/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Responder(int id, bool confirmar, string? comentario)
+        {
+            var idUsuario = _currentUser.GetCurrentUserId();
+            var respuesta = confirmar
+                ? TipoRespuestaProveedor.Confirmada
+                : TipoRespuestaProveedor.Observada;
+
+            // La propiedad de la orden la valida el servicio (query
+            // anti-IDOR acotada al proveedor del usuario de sesion).
+            var resultado = await _ordenCompraService.ResponderOrdenAsync(id, idUsuario, respuesta, comentario);
+            TempData[resultado.Success ? "SuccessMessage" : "ErrorMessage"] = resultado.Message;
+            return RedirectToAction(nameof(Detalle), new { id });
+        }
+
+        // POST: /PortalProveedor/Mensaje/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Mensaje(int id, string texto)
+        {
+            var idUsuario = _currentUser.GetCurrentUserId();
+            var resultado = await _ordenCompraService.AgregarMensajeAsync(id, idUsuario, texto, esProveedor: true);
+            TempData[resultado.Success ? "SuccessMessage" : "ErrorMessage"] = resultado.Message;
+            return RedirectToAction(nameof(Detalle), new { id });
         }
     }
 }

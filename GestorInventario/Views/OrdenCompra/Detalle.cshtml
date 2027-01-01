@@ -1,16 +1,7 @@
-@using GestorInventario.Application.DTOS.OrdenCompra
-@model OrdenCompraDetalleDto
+@using GestorInventario.ViewModels.OrdenCompra
+@model OrdenCompraDetalleViewModel
 @{
     ViewData["Title"] = $"{Model.NumeroOrden} - Orden de compra";
-    var editable = Model.Estado == "Pendiente" || Model.Estado == "ParcialRecibida";
-    var badge = Model.Estado switch
-    {
-        "Pendiente" => "warning",
-        "ParcialRecibida" => "info",
-        "Recibida" => "success",
-        "Cancelada" => "secondary",
-        _ => "light text-dark"
-    };
 }
 
 <div class="container my-5">
@@ -28,7 +19,7 @@
             <div class="row g-3">
                 <div class="col-6 col-md-2">
                     <div class="text-muted small">Estado</div>
-                    <span class="badge bg-@badge fs-6">@Model.Estado</span>
+                    <span class="badge bg-@Model.BadgeColor fs-6">@Model.Estado</span>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="text-muted small">Proveedor</div>
@@ -56,6 +47,23 @@
                 <div class="text-muted small">Notas</div>
                 <div>@Model.Notas</div>
             }
+            <hr />
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="text-muted small">Respuesta del proveedor:</span>
+                @if (!Model.HayRespuesta)
+                {
+                    <span class="badge bg-light text-dark border">Pendiente de respuesta</span>
+                }
+                else
+                {
+                    <span class="badge bg-@Model.BadgeRespuesta"><i class="bi @Model.IconoRespuesta me-1"></i>@Model.RespuestaProveedor</span>
+                    <span class="text-muted small">@Model.FechaRespuestaProveedor?.ToString("dd/MM/yyyy HH:mm")</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.ComentarioRespuestaProveedor))
+                    {
+                        <span class="text-muted small">— @Model.ComentarioRespuestaProveedor</span>
+                    }
+                }
+            </div>
         </div>
     </div>
 
@@ -80,7 +88,7 @@
                                 <td>@linea.NombreProducto</td>
                                 <td class="text-end">@linea.Cantidad</td>
                                 <td class="text-end">@linea.CantidadRecibida</td>
-                                <td class="text-end">@(linea.Cantidad - linea.CantidadRecibida)</td>
+                                <td class="text-end">@linea.Pendiente</td>
                                 <td class="text-end">@linea.CostoUnitario.ToString("N2")</td>
                                 <td class="text-end">@linea.Subtotal.ToString("N2")</td>
                             </tr>
@@ -91,7 +99,7 @@
         </div>
     </div>
 
-    @if (editable && Model.Lineas.Any(l => l.Cantidad - l.CantidadRecibida > 0))
+    @if (Model.PuedeRecibir && Model.TienePendiente)
     {
         <div class="card shadow-sm mb-4">
             <div class="card-body">
@@ -106,7 +114,7 @@
                         @for (var i = 0; i < Model.Lineas.Count; i++)
                         {
                             var linea = Model.Lineas[i];
-                            var pendiente = linea.Cantidad - linea.CantidadRecibida;
+                            var pendiente = linea.Pendiente;
                             <div class="col-12 col-md-6">
                                 <input type="hidden" name="recepciones[@i].IdLinea" value="@linea.Id" />
                                 <label class="form-label small">
@@ -140,4 +148,54 @@
             </button>
         </form>
     }
+
+    @* Hilo de mensajes con el proveedor *@
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3"><i class="bi bi-chat-dots me-1"></i>Mensajes con el proveedor</h2>
+
+            @if (Model.Mensajes.Count == 0)
+            {
+                <p class="text-muted small mb-3">Aún no hay mensajes en esta orden.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush mb-3">
+                    @foreach (var msg in Model.Mensajes)
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="d-flex justify-content-between gap-2">
+                                <div class="fw-semibold small">
+                                    @if (msg.EsProveedor)
+                                    {
+                                        <i class="bi bi-truck me-1 text-info"></i>@msg.Autor
+                                        <span class="text-muted fw-normal">(proveedor)</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-person-gear me-1 text-primary"></i>@msg.Autor
+                                        <span class="text-muted fw-normal">(tienda)</span>
+                                    }
+                                </div>
+                                <div class="text-muted small text-nowrap">@msg.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</div>
+                            </div>
+                            <div class="mt-1">@msg.Texto</div>
+                        </li>
+                    }
+                </ul>
+            }
+
+            <form asp-action="Comentar" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Responder al proveedor</label>
+                    <textarea name="texto" class="form-control" rows="2" maxlength="1000" required
+                              placeholder="Aclara dudas, confirma acuerdos, indica plazos..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-send me-1"></i>Enviar respuesta
+                </button>
+            </form>
+        </div>
+    </div>
 </div>

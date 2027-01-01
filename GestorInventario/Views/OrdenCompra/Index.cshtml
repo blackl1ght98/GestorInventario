@@ -1,6 +1,6 @@
-@using GestorInventario.Application.DTOS.OrdenCompra
+@using GestorInventario.ViewModels.OrdenCompra
 @using Microsoft.AspNetCore.Mvc.Rendering
-@model List<OrdenCompraDetalleDto>
+@model List<OrdenCompraListaViewModel>
 @{
     ViewData["Title"] = "Órdenes de compra - GestorInventario";
 }
@@ -76,17 +76,7 @@
                                     <td>@orden.NombreProveedor</td>
                                     <td>@orden.FechaOrden.ToString("dd/MM/yyyy")</td>
                                     <td>
-                                        @{
-                                            var badge = orden.Estado switch
-                                            {
-                                                "Pendiente" => "warning",
-                                                "ParcialRecibida" => "info",
-                                                "Recibida" => "success",
-                                                "Cancelada" => "secondary",
-                                                _ => "light text-dark"
-                                            };
-                                        }
-                                        <span class="badge bg-@badge">@orden.Estado</span>
+                                        <span class="badge bg-@orden.BadgeColor">@orden.Estado</span>
                                     </td>
                                     <td class="text-end">@orden.Total.ToString("N2") @orden.Currency</td>
                                     <td class="text-end">
