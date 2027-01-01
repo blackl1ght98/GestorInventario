@@ -16,7 +16,7 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
             _context = context;
         }
 
-        // Consulta
+        // Consultas
         public async Task<OrdenesCompra?> ObtenerOrdenConDetallesAsync(int id) =>
             await _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
@@ -33,8 +33,8 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
 
         public async Task<List<OrdenesCompra>> ObtenerOrdenesAsync(int? idProveedor = null, string? estado = null)
         {
-            // IQueryable explicito: los Where condicionales devuelven
-            // IQueryable, no IOrderedQueryable (el OrderBy va al final).
+            // Se declara IQueryable explícitamente para poder encadenar filtros
+            // condicionales antes de aplicar la ordenación final.
             IQueryable<OrdenesCompra> query = _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
                 .Include(o => o.DetalleOrdenCompra)
@@ -61,7 +61,6 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
         {
             try
             {
-               
                 return await _context.ExecuteInTransactionAsync(async () =>
                 {
                     await _context.AddEntityAsync(orden);
@@ -70,7 +69,6 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
             }
             catch (DbUpdateException ex)
             {
-             
                 return OperationResult<OrdenesCompra>.Fail(
                     $"No se pudo guardar la orden de compra: {ex.Message}");
             }
@@ -80,11 +78,13 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
         {
             try
             {
-               
                 return await _context.ExecuteInTransactionAsync(async () =>
                 {
-                   
-                    await _context.UpdateEntityAsync(orden);
+                    // Se marca únicamente la entidad raíz: Update() recorrería
+                    // el grafo completo (proveedor, líneas y mensajes) y podría
+                    // provocar conflictos de seguimiento en Entity Framework.
+                    _context.EntityModified(orden);
+                    await _context.SaveChangesAsync();
                     return OperationResult<OrdenesCompra>.Ok(orden, "Orden de compra actualizada");
                 });
             }
@@ -95,13 +95,12 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
             }
         }
 
-        // --- Portal del proveedor  ---
+        // Consultas del portal del proveedor
 
         public async Task<List<OrdenesCompra>> ObtenerOrdenesParaProveedorAsync(int idUsuario, string? estado = null)
         {
-            
-            // El Include de lineas alimenta la columna de progreso/lineas del
-            // listado del portal: sin el, Lineas llegaba vacia y se mostraba 0.
+            // Las líneas son necesarias para mostrar el progreso de recepción
+            // en el listado del portal.
             IQueryable<OrdenesCompra> query = _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
                 .Include(o => o.DetalleOrdenCompra)
@@ -132,17 +131,20 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
         public async Task<bool> EsProveedorAsync(int idUsuario) =>
             await _context.Proveedores.AnyAsync(p => p.IdUsuario == idUsuario);
 
-     
+        // Respuesta del proveedor y mensajes
 
-      
-
-        // --- Respuesta del proveedor y mensajes (ronda 3) ---
+        // Consulta de solo lectura para responder: no carga los autores de los
+        // mensajes, de modo que el guardado posterior no arrastre entidades de
+        // Usuarios innecesarias.
         public async Task<OrdenesCompra?> ObtenerOrdenParaResponderAsync(int idOrden, int idUsuario) =>
             await _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
                 .Include(o => o.DetalleOrdenCompra)
                 .Include(o => o.MensajesOrdenCompra)
                 .FirstOrDefaultAsync(o => o.Id == idOrden && o.IdProveedorNavigation.IdUsuario == idUsuario);
+
+        // Consulta para el hilo de mensajes: incluye los autores para mostrar
+        // el nombre de quien escribió cada mensaje.
         public async Task<OrdenesCompra?> ObtenerOrdenParaAgregarAsync(int idOrden, int idUsuario) =>
             await _context.OrdenesCompra
                 .Include(o => o.IdProveedorNavigation)
@@ -150,19 +152,22 @@ namespace GestorInventario.Infrastructure.Repositories.OrdenCompraRepository
                 .Include(o => o.MensajesOrdenCompra).ThenInclude(m => m.IdUsuarioAutorNavigation)
                 .FirstOrDefaultAsync(o => o.Id == idOrden
                     && o.IdProveedorNavigation.IdUsuario == idUsuario);
-        public async Task<OperationResult<string>> ActualizarOrdenCompraAsync(OrdenesCompra compra)
+        public async Task<OperationResult<OrdenesCompra>> RecibirOrdenAsync(OrdenesCompra orden)
         {
             try
             {
                 return await _context.ExecuteInTransactionAsync(async () =>
                 {
-                    await _context.UpdateEntityAsync(compra);
-                    return OperationResult<string>.Ok("Mensaje registrado");
+                    // Guardado único: la orden, sus líneas y los productos
+                    // rastreados (stock y coste medio) se persisten juntos en
+                    // una sola transacción.
+                    await _context.UpdateEntityAsync(orden);
+                    return OperationResult<OrdenesCompra>.Ok(orden, "Recepcion registrada correctamente");
                 });
             }
             catch (DbUpdateException ex)
             {
-                return OperationResult<string>.Fail($"No se pudo registrar el mensaje: {ex.Message}");
+                return OperationResult<OrdenesCompra>.Fail($"No se pudo registrar la recepcion: {ex.Message}");
             }
         }
         public async Task<OperationResult<string>> AgregarMensajeAsync(MensajesOrdenCompra mensaje)

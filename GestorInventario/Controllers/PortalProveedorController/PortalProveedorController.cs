@@ -9,14 +9,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace GestorInventario.Controllers.PortalProveedorController
 {
     /// <summary>
-    /// Portal del proveedor (modelo A): el proveedor consulta las ordenes
-    /// de compra dirigidas a su empresa. La identidad sale del vinculo ya
-    /// existente Proveedores.IdUsuario y el alcance SIEMPRE se resuelve en
-    /// servidor desde el id de sesion — el portal no confía en ningún id de
-    /// proveedor ni de orden que venga de la petición (anti-IDOR).
-    ///
-    /// Solo lectura: crear, editar y cancelar son del personal interno
-    /// (su controlador llegará con la ronda 2/3 de gestión interna).
+    /// Portal del proveedor: consulta de órdenes de compra, confirmación u
+    /// observación de las mismas y hilo de mensajes con la tienda. La
+    /// identidad se resuelve en servidor a partir de Proveedores.IdUsuario y
+    /// la sesión activa, sin confiar en identificadores de la petición
+    /// (protección anti-IDOR). La creación, recepción y cancelación
+    /// corresponden al personal interno en OrdenCompraController.
     /// </summary>
     [Authorize]
     public class PortalProveedorController : Controller
@@ -35,7 +33,7 @@ namespace GestorInventario.Controllers.PortalProveedorController
         {
             var idUsuario = _currentUser.GetCurrentUserId();
             if (!await _ordenCompraService.EsProveedorAsync(idUsuario))
-                return Forbid(); // la autenticación por cookies redirige a AccessDeniedPath
+                return Forbid(); // La autenticación por cookies redirige a AccessDeniedPath.
 
             var ordenes = await _ordenCompraService.ObtenerOrdenesPortalAsync(idUsuario);
             var lista = ordenes.Data?.Select(o => o.ToListaViewModel()).ToList()
@@ -50,8 +48,8 @@ namespace GestorInventario.Controllers.PortalProveedorController
             if (!await _ordenCompraService.EsProveedorAsync(idUsuario))
                 return Forbid();
 
-            // El servicio/repositorio filtran por el usuario de sesión: pedir
-            // una orden de otro proveedor devuelve Fail -> NotFound.
+            // El servicio y el repositorio filtran por el usuario de sesión:
+            // solicitar una orden de otro proveedor devuelve Fail → NotFound.
             var resultado = await _ordenCompraService.ObtenerDetallePortalAsync(id, idUsuario);
             if (!resultado.Success || resultado.Data is null)
                 return NotFound();
@@ -69,8 +67,8 @@ namespace GestorInventario.Controllers.PortalProveedorController
                 ? TipoRespuestaProveedor.Confirmada
                 : TipoRespuestaProveedor.Observada;
 
-            // La propiedad de la orden la valida el servicio (query
-            // anti-IDOR acotada al proveedor del usuario de sesion).
+            // La propiedad de la orden se valida en el servicio mediante la
+            // consulta anti-IDOR acotada al proveedor del usuario de sesión.
             var resultado = await _ordenCompraService.ResponderOrdenAsync(id, idUsuario, respuesta, comentario);
             TempData[resultado.Success ? "SuccessMessage" : "ErrorMessage"] = resultado.Message;
             return RedirectToAction(nameof(Detalle), new { id });

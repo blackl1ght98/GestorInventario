@@ -12,11 +12,11 @@ using Microsoft.EntityFrameworkCore;
 namespace GestorInventario.Controllers.OrdenCompraController
 {
     /// <summary>
-    /// Gestión interna de órdenes de compra (ronda 2): listado con filtros,
-    /// creación con líneas dinámicas, recepción atómica (stock + coste medio
-    /// ponderado) y cancelación. Solo administradores (misma política que el
-    /// resto de zonas de gestión); el proveedor consulta sus órdenes en solo
-    /// lectura desde PortalProveedorController.
+    /// Gestión interna de órdenes de compra: listado con filtros, creación
+    /// con líneas dinámicas, recepción atómica (stock + coste medio
+    /// ponderado), cancelación e hilo de mensajes. Acceso restringido a
+    /// administradores mediante la política EsAdministrador; el proveedor
+    /// gestiona sus propias órdenes desde PortalProveedorController.
     /// </summary>
     [Authorize(Policy = "EsAdministrador")]
     public class OrdenCompraController : Controller
@@ -127,7 +127,7 @@ namespace GestorInventario.Controllers.OrdenCompraController
 
             ViewBag.Proveedores = proveedores.ToSelectList(
                 p => p.Id, p => p.NombreProveedor, placeholder: "Seleccione un proveedor...");
-            // El stock actual va en el texto: ayuda a decidir qué pedir.
+            // El stock actual se muestra en el selector para facilitar la decisión de compra.
             ViewBag.Productos = productos.ToSelectList(
                 p => p.Id, p => $"{p.NombreProducto} (stock: {p.Cantidad})", placeholder: "Seleccione un producto...");
         }

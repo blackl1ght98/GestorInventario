@@ -378,10 +378,11 @@ public class OrdenCompraServiceTests
     // --- Recepción (ronda 2) ------------------------------------------------
 
     // Nueva logica: el servicio aplica la recepcion en AplicarRecepcionAsync
-    // (stock + coste medio ponderado) y persiste via ActualizarOrdenCompraAsync.
+    // (stock + coste medio ponderado) y persiste en una sola llamada atomica
+    // via RecibirOrdenAsync.
     private void SetupRecibirOk() =>
-        _ordenes.Setup(r => r.ActualizarOrdenCompraAsync(It.IsAny<OrdenesCompra>()))
-            .ReturnsAsync(OperationResult<string>.Ok("ok"));
+        _ordenes.Setup(r => r.RecibirOrdenAsync(It.IsAny<OrdenesCompra>()))
+            .ReturnsAsync((OrdenesCompra o) => OperationResult<OrdenesCompra>.Ok(o, "ok"));
 
     // Producto rastreado que devuelve el repositorio de productos al recibir:
     // el servicio lo modifica (Cantidad / CostoPromedio) dentro del servicio.
@@ -513,7 +514,7 @@ public class OrdenCompraServiceTests
 
         Assert.False(resultado.Success);
         Assert.Contains("excederia", resultado.Message);
-        _ordenes.Verify(r => r.ActualizarOrdenCompraAsync(It.IsAny<OrdenesCompra>()), Times.Never);
+        _ordenes.Verify(r => r.RecibirOrdenAsync(It.IsAny<OrdenesCompra>()), Times.Never);
     }
 
     [Fact]

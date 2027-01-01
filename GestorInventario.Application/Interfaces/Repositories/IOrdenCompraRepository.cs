@@ -5,8 +5,7 @@ namespace GestorInventario.Application.Interfaces.Repositories
 {
     public interface IOrdenCompraRepository
     {
-        //Consulta
-    
+        // Consultas
         Task<OrdenesCompra?> ObtenerOrdenConDetallesAsync(int id);
         
         Task<OrdenesCompra?> ObtenerOrdenParaModificarAsync(int id);
@@ -26,11 +25,13 @@ namespace GestorInventario.Application.Interfaces.Repositories
 
         Task<bool> EsProveedorAsync(int idUsuario);
         
-        //Operaciones
+        // Operaciones
         Task<OperationResult<OrdenesCompra>> AgregarOrdenAsync(OrdenesCompra orden);
 
         Task<OperationResult<OrdenesCompra>> ActualizarOrdenAsync(OrdenesCompra orden);
-        Task<OperationResult<string>> ActualizarOrdenCompraAsync(OrdenesCompra compra);
+
+        /// <summary>Persiste la recepción, las líneas y el stock en una única transacción.</summary>
+        Task<OperationResult<OrdenesCompra>> RecibirOrdenAsync(OrdenesCompra orden);
         Task<OperationResult<string>> AgregarMensajeAsync(MensajesOrdenCompra mensaje);
     }
 }

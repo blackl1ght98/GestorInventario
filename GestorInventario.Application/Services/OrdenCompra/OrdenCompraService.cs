@@ -12,22 +12,23 @@ using Microsoft.Extensions.Logging;
 namespace GestorInventario.Application.Services.OrdenCompra
 {
     /// <summary>
-    /// Núcleo de órdenes de compra a proveedor: creación con numeración
-    /// automática (OC-YYYY-NNNN, con índice único como red de seguridad),
-    /// cancelación antes de recibir y lectura del detalle. Las líneas se
-    /// fijan en la creación; si hay que cambiarlas, se cancela y se recrea.
+    /// Gestión de órdenes de compra a proveedor: creación con numeración
+    /// automática (OC-YYYY-NNNN, protegida por índice único), cancelación
+    /// antes de la recepción y consulta del detalle. Las líneas se fijan en
+    /// la creación; para modificarlas se debe cancelar y crear una nueva orden.
     ///
     /// Nota de capa: Application no referencia EF Core, por lo que las
-    /// violaciones de integridad (p.ej. NumeroOrden duplicado en una
-    /// creación concurrente) llegan del repositorio como OperationResult.Fail;
-    /// la numeración MAX+1 se autorepara en el siguiente intento.
+    /// violaciones de integridad (por ejemplo, un NumeroOrden duplicado en
+    /// una creación concurrente) se propagan desde el repositorio como
+    /// OperationResult.Fail; la secuencia MAX+1 se recalcula en el intento
+    /// siguiente.
     ///
     /// Los totales se calculan con CalculadoraFiscal (IVA 21% sobre el
-    /// subtotal de coste, la misma convención que las ventas: el
-    /// CostoUnitario es el precio de compra SIN IVA).
+    /// subtotal de coste, según la convención de ventas: CostoUnitario es
+    /// el precio de compra sin IVA).
     ///
-    /// La recepción atómica (RecibirOrdenCompraAsync) actualiza stock y
-    /// coste medio ponderado en una sola transacción.
+    /// La recepción (RecibirOrdenCompraAsync) actualiza el stock y el coste
+    /// medio ponderado junto con la orden en una única transacción.
     /// </summary>
     public class OrdenCompraService : IOrdenCompraService
     {
@@ -191,12 +192,11 @@ namespace GestorInventario.Application.Services.OrdenCompra
        
 
         /// <summary>
-        /// Registra una recepción (posiblemente parcial): el repositorio
-        /// persiste en UNA sola transaccion la CantidadRecibida por linea, el
-        /// stock del producto (Productos.Cantidad += recibido) y el
-        /// CostoPromedio por media ponderada. Reglas de negocio aqui: solo
-        /// ordenes Pendiente/ParcialRecibida, lineas que pertenezcan a la
-        /// orden y Recepcion acumulada que no exceda lo pedido.
+        /// Registra una recepción total o parcial. Aplica las reglas de
+        /// negocio (solo órdenes Pendiente o ParcialRecibida, líneas
+        /// pertenecientes a la orden y cantidades acumuladas que no superen
+        /// lo pedido) y delega en el repositorio la persistencia atómica de
+        /// la orden, las líneas, el stock y el coste medio ponderado.
         /// </summary>
         public async Task<OperationResult<OrdenCompraDetalleDto>> RecibirOrdenCompraAsync(int idOrden, List<LineaRecibidaDto> recepciones)
         {
@@ -244,10 +244,19 @@ namespace GestorInventario.Application.Services.OrdenCompra
                 orden.FechaRecepcion = DateTime.Now;
 
             await AplicarRecepcionAsync(orden, cantidades);
-            
 
+            // Persistencia única y atómica de la orden, las líneas y el
+            // stock/coste de los productos modificados.
+            var guardado = await _ordenRepository.RecibirOrdenAsync(orden);
+            if (!guardado.Success)
+                return OperationResult<OrdenCompraDetalleDto>.Fail(guardado.Message);
+
+            // ObtenerOrdenParaModificarAsync no incluye MensajesOrdenCompra:
+            // se relee el detalle completo para devolver el hilo de mensajes.
+            var detalle = await _ordenRepository.ObtenerOrdenConDetallesAsync(idOrden);
             return OperationResult<OrdenCompraDetalleDto>.Ok(
-                MapearDetalle(orden), "Recepcion registrada correctamente");
+                detalle is null ? MapearDetalle(orden) : MapearDetalle(detalle),
+                "Recepcion registrada correctamente");
         }
         private async Task AplicarRecepcionAsync(OrdenesCompra orden, IReadOnlyDictionary<int, int> cantidadesRecibidasPorLinea)
         {
@@ -270,8 +279,6 @@ namespace GestorInventario.Application.Services.OrdenCompra
                 producto.CostoPromedio = stockNuevo > 0
                     ? Math.Round((stockAntes * producto.CostoPromedio + recibida * linea.CostoUnitario) / stockNuevo, 2)
                     : linea.CostoUnitario;
-
-                await _ordenRepository.ActualizarOrdenCompraAsync(orden);
             }
         }
         public async Task<OperationResult<List<OrdenCompraDetalleDto>>> ObtenerOrdenesCompraAsync(int? idProveedor = null, string? estado = null)
@@ -283,10 +290,10 @@ namespace GestorInventario.Application.Services.OrdenCompra
         // --- Respuesta del proveedor y mensajes  -------------------
 
         /// <summary>
-        /// El proveedor confirma u objeta la orden. Observada exige motivo.
-        /// Anti-IDOR: la orden se trae acotada al proveedor del usuario de
-        /// sesion. Ventana de respuesta: Pendiente/ParcialRecibida (en
-        /// Recibida/Cancelada ya no hay nada que confirmar u objetar).
+        /// Registra la confirmación u observación del proveedor (esta última
+        /// exige motivo). La consulta acota la orden al proveedor vinculado
+        /// al usuario de sesión (protección anti-IDOR). Solo se admite en
+        /// estados Pendiente o ParcialRecibida.
         /// </summary>
         public async Task<OperationResult<OrdenCompraDetalleDto>> ResponderOrdenAsync(
             int idOrden, int idUsuario, TipoRespuestaProveedor respuesta, string? comentario)
@@ -325,8 +332,8 @@ namespace GestorInventario.Application.Services.OrdenCompra
 
             await NotificarRespuestaAsync(orden);
 
-            // La query de ObtenerOrdenParaAgregarAsync ya trae lineas,
-            // proveedor y mensajes: el DTO queda completo sin re-consulta.
+            // La consulta ya incluye líneas y proveedor, por lo que el DTO
+            // puede construirse sin realizar una nueva lectura.
             return OperationResult<OrdenCompraDetalleDto>.Ok(
                 MapearDetalle(orden),
                 respuesta == TipoRespuestaProveedor.Confirmada
@@ -335,9 +342,10 @@ namespace GestorInventario.Application.Services.OrdenCompra
         }
 
         /// <summary>
-        /// Mensaje del hilo de la orden. Proveedor: propiedad validada por
-        /// query anti-IDOR. Interna: requiere IsAdmin() (defensa en
-        /// profundidad; el controller ya lleva la politica EsAdministrador).
+        /// Añade un mensaje al hilo de la orden. Para el proveedor la
+        /// propiedad se valida en la consulta anti-IDOR; para la tienda se
+        /// exige además IsAdmin() como defensa en profundidad, además de la
+        /// política EsAdministrador del controlador.
         /// </summary>
         public async Task<OperationResult<OrdenCompraDetalleDto>> AgregarMensajeAsync(
             int idOrden, int idUsuario, string texto, bool esProveedor)
@@ -382,8 +390,8 @@ namespace GestorInventario.Application.Services.OrdenCompra
 
             await NotificarMensajeAsync(orden, esProveedor);
 
-            // Re-consulta para devolver el detalle completo: la instancia
-            // rastreada no incluye el mensaje recién agregado en su coleccion.
+            // Se relee el detalle completo: la instancia rastreada no
+            // refleja el mensaje recién agregado en su colección.
             var detalle = esProveedor
                 ? await _ordenRepository.ObtenerOrdenParaProveedorAsync(idOrden, idUsuario)
                 : await _ordenRepository.ObtenerOrdenConDetallesAsync(idOrden);
@@ -395,10 +403,9 @@ namespace GestorInventario.Application.Services.OrdenCompra
       
 
         /// <summary>
-        /// Notifica "orden nueva" a los usuarios vinculados al proveedor
-        /// (portal modelo A; el badge llega via la tabla Notificacion ya
-        /// existente en la app). Fail-open: si la notificacion falla, la orden
-        /// NO se pierde — se loguea y la creacion continua.
+        /// Notifica la creación de la orden a los usuarios vinculados al
+        /// proveedor mediante la tabla Notificacion. Fail-open: un error de
+        /// notificación se registra en el log sin revertir la creación.
         /// </summary>
         private async Task NotificarProveedorAsync(OrdenesCompra orden)
         {
@@ -425,9 +432,9 @@ namespace GestorInventario.Application.Services.OrdenCompra
         }
 
         /// <summary>
-        /// Notifica al creador de la orden que el proveedor respondio
-        /// (Confirmada -> Success; Observada -> Warning con el motivo).
-        /// Fail-open: si falla, la respuesta NO se pierde.
+        /// Notifica al creador de la orden la respuesta del proveedor
+        /// (Confirmada → Success; Observada → Warning con el motivo).
+        /// Fail-open: un error de notificación no revierte la respuesta.
         /// </summary>
         private async Task NotificarRespuestaAsync(OrdenesCompra orden)
         {
@@ -453,8 +460,9 @@ namespace GestorInventario.Application.Services.OrdenCompra
         }
 
         /// <summary>
-        /// Notifica el mensaje del hilo: proveedor -> tienda avisa al creador;
-        /// tienda -> proveedor avisa a los usuarios vinculados. Fail-open.
+        /// Notifica un mensaje del hilo: si lo envía el proveedor se avisa
+        /// al creador de la orden; si lo envía la tienda se avisa a los
+        /// usuarios vinculados al proveedor. Fail-open.
         /// </summary>
         private async Task NotificarMensajeAsync(OrdenesCompra orden, bool esProveedor)
         {
